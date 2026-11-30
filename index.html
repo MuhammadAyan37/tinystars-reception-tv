@@ -249,6 +249,9 @@ const CONFIG = {
   // Educator spotlight: a different educator every day, in this order (from the Lillio staff list, Nov 29, 2026).
   // First names only, because this page is public. Optional extras per person:
   //   photo: "assets/photos/name.webp", quote: "...", since: "With Tiny Stars since 2024"
+  // ---------- Children of the day: picked from the Lillio class lists (kept privately in Google Drive) ----------
+  childrenOfDay: true,   // 3 a day, everyone gets a turn before anyone is picked twice
+
   educators: {
     // A different note each day; {name} is replaced with the educator's name.
     notes: [
@@ -534,6 +537,22 @@ h1 em{font-style:normal;color:var(--gold)}
 .he-room{margin-top:20px;height:50px;font-size:21px}
 .he-quote{position:relative;margin:40px 0 0;padding-left:32px;border-left:4px solid rgba(245,196,81,.65);font-size:33px;line-height:1.5;font-weight:500;color:#F3EDFF;text-wrap:pretty}
 .he-sign{position:relative;margin:18px 0 auto;padding-left:36px;font-size:23px;font-weight:600;color:var(--gold)}
+/* children of the day (inside the educator card) */
+.hero-edu.kids .he-who{margin-top:24px;gap:32px}
+.hero-edu.kids .ring{width:150px;height:150px;padding:6px}
+.hero-edu.kids .ring .av{font-size:68px}
+.hero-edu.kids .he-name{font-size:80px}
+.hero-edu.kids .he-room{margin-top:14px;height:44px;font-size:19px}
+.hero-edu.kids .he-quote{margin-top:22px;font-size:27px;line-height:1.42}
+.hero-edu.kids .he-sign{margin:8px 0 0;font-size:19px}
+.kod{position:relative;margin-top:auto;padding-top:18px;border-top:1px solid rgba(255,255,255,.1)}
+.kod .kick{color:var(--berry-l)}
+.kod-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:12px}
+.kd{display:flex;flex-direction:column;align-items:center;text-align:center;min-width:0}
+.kd-ring{width:118px;height:118px;border-radius:50%;padding:5px;flex:none;background:conic-gradient(from 200deg,#F5C451,#E8467C,#8B5CF6,#F5C451);box-shadow:0 14px 34px rgba(0,0,0,.35),0 0 40px rgba(232,70,124,.18)}
+.kd-ring .av{width:100%;height:100%;font-size:50px;background:radial-gradient(circle at 30% 25%,#3A3180,#1C1838)}
+.kd b{display:block;max-width:100%;margin-top:10px;font-size:30px;font-weight:800;letter-spacing:-.02em;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kd span{display:block;max-width:100%;margin-top:3px;font-size:17px;font-weight:600;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* dates timeline */
 .tl{display:grid;gap:16px}
 .tli{display:grid;grid-template-columns:112px minmax(0,1fr);gap:16px}
@@ -913,7 +932,31 @@ function renderSpotlight(t) {
     <div class="he-who"><div class="ring"><div class="av">${e.photo ? `<img src="${esc(e.photo)}" alt="">` : esc(initial(e.name))}</div></div>
       <div><h3 class="he-name">${esc(e.name)}</h3><span class="chip he-room">${ico(/floating/i.test(e.room || "") ? "sparkle" : "blocks")}${esc(room(e.room))}</span></div></div>
     <p class="he-quote">${esc(note)}</p>
-    <div class="he-sign">From all of us at Tiny Stars</div>`;
+    <div class="he-sign">From all of us at Tiny Stars</div>${kidsHTML()}`;
+  $("spot").classList.toggle("kids", !!(kidsData && kidsData.length));
+  loadKids(t);
+}
+
+/* ---------- children of the day: 3 a day from the class lists, photo from their Lillio profile ---------- */
+let kidsData = null, kidsFor = "", kidsTry = 0;
+const kidsHTML = () => !(kidsData && kidsData.length) ? "" : `<div class="kod"><div class="kick">${ico("sparkle")}Children of the day</div>
+  <div class="kod-row">${kidsData.map(k => `<div class="kd"><div class="kd-ring"><div class="av">${k.photo ? `<img src="${k.photo}" alt="">` : esc((k.name || "?").charAt(0).toUpperCase())}</div></div>
+    <b>${esc(k.name)}</b>${k.room ? `<span>${esc(k.room)}</span>` : ""}</div>`).join("")}</div></div>`;
+async function loadKids(t) {
+  // only on open days; the picks stay the same all day (the feed keeps track of whose turn it is)
+  const want = C.childrenOfDay !== false && FEED && openDay(t) ? t.iso : "";
+  if (want === kidsFor || (want && Date.now() - kidsTry < 10 * 60000)) return;
+  kidsTry = Date.now();
+  if (!want) { kidsFor = ""; if (kidsData) { kidsData = null; renderSpotlight(t); } return; }
+  try {
+    const r = await feedGet("kids=1");
+    if (!r || r.date !== t.iso) throw 0;
+    const old = kidsData;
+    kidsData = await Promise.all((r.kids || []).slice(0, 3).map(async k => ({ name: k.name, room: k.room, photo: k.photo ? await b64Blob(k.photo, k.type || "image/jpeg").catch(() => "") : "" })));
+    kidsFor = want; kidsTry = 0;
+    (old || []).forEach(k => k.photo && URL.revokeObjectURL(k.photo));
+    renderSpotlight(now());
+  } catch (e) {}   // try again on a later visit (at most every 10 minutes)
 }
 
 /* ---------- story of the day: friendly animals in a snowy night scene ---------- */

@@ -7,7 +7,7 @@ A full-screen 1920×1080 welcome display for the Tiny Stars Daycare & OSC recept
 3. **Story time**: a short children's story with an animal friend in a snowy night scene. There are 30 stories, and a new one comes up every 10 minutes (`storyMinutes` in CONFIG). It only changes while another slide is showing, never while children are reading.
 4. **About Tiny Stars**: who we are, our rooms, classroom photos and a daily "Did you know?" fact
 5. **Moments at Tiny Stars**: photos and a montage of short video clips from the Google Drive folder "All tinystars". Every time the slide comes round it shows different photos, and the set changes every day.
-6. **Educator of the day & dates to remember**: a different educator every day from the Lillio staff list, with a thank-you note, the next three dates with a countdown, and days until winter break
+6. **Educator of the day, children of the day & dates to remember**: a different educator every day from the Lillio staff list, with a thank-you note; three children of the day with their Lillio profile photo (see below); the next three dates with a countdown, and days until winter break
 7. **Weekly learning & themes**: Infant & Toddler, Preschool & Pre-K and OSC, with each day's activity and today highlighted
 
 The display handles weekends, the time after closing, PD days and holiday closures by itself. Weather comes from Open-Meteo (no account or key needed) and refreshes every 15 minutes.
@@ -23,6 +23,12 @@ A small Google Apps Script ("Tiny Stars TV photo feed", owned by marketing@tinys
 - **To feature something:** star it in Google Drive. Starred photos and videos are always included.
 - **Food photos** come from Unsplash, matched to each dish on the menu, with the photographer's name shown. The Unsplash key is saved in the script's **Script Properties** (`UNSPLASH_ACCESS_KEY`), never in this code.
 - The Drive folder stays private. The TV only receives the day's picks, one file at a time.
+
+## Children of the day
+
+Each open day, three children are picked from the Lillio class lists and shown under the educator with their profile photo, first name and room. Everyone gets a turn before anyone is picked twice (about 8 weeks for the whole centre), and PD days, holidays and weekends don't use anyone's turn. If two children share a first name, their last initial is added. A child without a Lillio profile photo shows their initial.
+
+The class list and photos are kept privately in the Google Drive folder "TV · Children of the day (from Lillio)" (marketing@tinystars.ca), never in this code. The TV only receives today's three children. When children join or leave, the list is synced again from Lillio. To start the rotation over, run `resetKidsRotation` in the Apps Script editor. Set `childrenOfDay: false` in CONFIG to hide the row.
 
 ## Editing (staff)
 
