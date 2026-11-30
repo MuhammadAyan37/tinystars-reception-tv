@@ -1193,7 +1193,7 @@ function renderMoments() {
 function dropVideos() {
   moVideosOff = true;
   moClips.forEach(u => URL.revokeObjectURL(u)); moClips = [];
-  renderMoments();
+  if (curKey === "moments") renderMoments();   // otherwise the next visit redraws it
 }
 async function loadMoments() {
   if (!moSlide) return;
@@ -1206,17 +1206,17 @@ async function loadMoments() {
     };
     for (const id of ids.slice(0, 6)) await addPhoto(id);
     if (moPhotos.length < 2) return;
-    renderMoments();
+    if (curKey === "moments") renderMoments();   // otherwise each visit draws its own set (see show)
     delete moSlide.dataset.skip; syncDots();
     const asked = slides[(+new URLSearchParams(location.search).get("slide") || 0) - 1];
     if (asked === moSlide && curKey !== "moments") show(slides.indexOf(moSlide));   // ?slide= pointed here
-    await loadClips(day.videos || (day.video ? [day.video] : []));
-    // the rest of today's photos, one every few seconds and never while the slide is playing
-    const pause = ms => new Promise(r => setTimeout(r, ms));
-    for (const id of ids.slice(6)) {
+    loadClips(day.videos || (day.video ? [day.video] : []));   // clips and photos load side by side
+    // the rest of today's photos, two at a time and never while the slide is playing
+    const pause = ms => new Promise(r => setTimeout(r, ms)), rest = ids.slice(6);
+    for (let i = 0; i < rest.length; i += 2) {
       while (curKey === "moments") await pause(2000);
-      await pause(3000);
-      await addPhoto(id);
+      await Promise.all(rest.slice(i, i + 2).map(addPhoto));
+      await pause(1000);
     }
   } catch (e) {}
 }
@@ -1229,7 +1229,7 @@ async function loadClips(ids) {
     const url = await b64Blob(data.trim(), "video/mp4").catch(() => "");
     if (!url || moVideosOff) continue;
     moClips.push(url);
-    if (moClips.length === 1) renderMoments();
+    if (moClips.length === 1 && curKey === "moments") renderMoments();   // show the montage straight away
   }
 }
 // new TV-sized clips are made overnight (and sometimes during the day): if there were none
