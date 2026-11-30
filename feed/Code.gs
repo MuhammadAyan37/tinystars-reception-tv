@@ -1,0 +1,155 @@
+/**
+ * Tiny Stars reception TV: daily photo, video and food-photo feed.
+ *
+ * Runs as marketing@tinystars.ca. The Drive folder stays private; the TV only
+ * receives today's picks, one file at a time.
+ *
+ * Deploy: Deploy > New deployment > Web app
+ *         Execute as: Me    Who has access: Anyone
+ * Food photos: Project Settings > Script Properties > UNSPLASH_ACCESS_KEY
+ */
+const FOLDER_ID = '1TfKd5wzDB3Y629k69js-R-uzA4BfX12x'; // Drive folder "All tinystars"
+const PHOTOS_PER_DAY = 6;
+const SHORT_VIDEO_MB = 12;  // "short clips": videos up to this size can be shown
+const CLIPS_PER_DAY = 4;    // the TV plays these back to back as a ~10-second montage
+const TZ = 'America/Regina';
+
+function doGet(e) {
+  const p = (e && e.parameter) || {};
+  try {
+    if (p.photo) return out_(photo_(p.photo));
+    if (p.video) return out_(video_(p.video));
+    if (p.food) return out_(food_(p.food));
+    return out_(today_(p.date));
+  } catch (err) {
+    return out_({ error: String((err && err.message) || err) });
+  }
+}
+
+function out_(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
+}
+
+const hash_ = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
+
+// The best photos and videos in the folder (and its subfolders), cached for an hour.
+// New uploads are picked up automatically. "Best" means:
+//  - photos taken within 10 seconds of each other count as one shot (bursts, retakes),
+//    and only the best of each is used: a starred photo first, otherwise the
+//    sharpest-looking one (largest file, since blurry photos compress smaller);
+//  - small images (screenshots, thumbnails) and video clips under 2.5 seconds are skipped;
+//  - starred photos and videos are always included. Star a file in Drive to feature it.
+function library_() {
+  const cache = CacheService.getScriptCache();
+  const hit = cache.get('lib3');
+  if (hit) return JSON.parse(hit);
+  const auth = { headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() } };
+  const fields = 'nextPageToken,files(id,name,mimeType,size,starred,createdTime,imageMediaMetadata(time,width,height),videoMediaMetadata(durationMillis,width,height))';
+  const all = [], folders = [FOLDER_ID];
+  while (folders.length) {
+    const parent = folders.shift();
+    let page = '';
+    do {
+      const q = encodeURIComponent("'" + parent + "' in parents and trashed = false");
+      const r = JSON.parse(UrlFetchApp.fetch('https://www.googleapis.com/drive/v3/files?pageSize=1000&q=' + q + '&fields=' + encodeURIComponent(fields) + (page ? '&pageToken=' + page : ''), auth).getContentText());
+      (r.files || []).forEach(f => f.mimeType === 'application/vnd.google-apps.folder' ? folders.push(f.id) : all.push(f));
+      page = r.nextPageToken || '';
+    } while (page);
+  }
+  // when the photo was taken (from the camera), or null if unknown
+  const when = f => {
+    const t = f.imageMediaMetadata && f.imageMediaMetadata.time;          // "2026:10:31 10:15:03"
+    const d = t ? new Date(t.replace(/^(\d{4}):(\d{2}):(\d{2})/, '$1-$2-$3').replace(' ', 'T')) : null;
+    return d && !isNaN(d) ? d.getTime() : null;
+  };
+  const isPhoto = f => /^image\//.test(f.mimeType) || /\.(heic|heif|jpe?g|png|webp)$/i.test(f.name);
+  const isVideo = f => /^video\//.test(f.mimeType) || /\.(mov|mp4|m4v)$/i.test(f.name);
+  const bestOf = (list, score) => {
+    list.sort((a, b) => (when(a) || 0) - (when(b) || 0));
+    const picks = [];
+    let group = [];
+    const flush = () => { if (group.length) picks.push(group.sort((a, b) => score(b) - score(a))[0]); group = []; };
+    list.forEach(f => {
+      const prev = group[group.length - 1];
+      if (prev && !(when(f) !== null && when(prev) !== null && when(f) - when(prev) <= 10000)) flush();
+      group.push(f);
+    });
+    flush();
+    list.forEach(f => { if (f.starred && picks.indexOf(f) < 0) picks.push(f); });
+    return picks;
+  };
+  const photos = bestOf(all.filter(f => isPhoto(f) && !(f.imageMediaMetadata && Math.max(f.imageMediaMetadata.width || 0, f.imageMediaMetadata.height || 0) < 1200)),
+    f => (f.starred ? 1e12 : 0) + Number(f.size || 0)).map(f => [f.id, f.name]);
+  // videos: short clips that are long enough to enjoy; starred ones come first
+  const videos = all.filter(f => isVideo(f) && Number(f.size || 0) <= SHORT_VIDEO_MB * 1048576 && !(f.videoMediaMetadata && Number(f.videoMediaMetadata.durationMillis) < 2500))
+    .map(f => [f.id, f.name, Number(f.size || 0), f.starred ? 1 : 0]);
+  // a fixed shuffle, so each day mixes moments from different days and events
+  photos.sort((a, b) => hash_(a[0]) - hash_(b[0]));
+  videos.sort((a, b) => (b[3] - a[3]) || (hash_(a[0]) - hash_(b[0])));
+  const lib = { photos, videos, total: all.length };
+  const s = JSON.stringify(lib);
+  if (s.length < 95000) cache.put('lib3', s, 3600);
+  return lib;
+}
+
+function dayNo_(iso) {
+  const d = iso && /^\d{4}-\d{2}-\d{2}$/.test(iso) ? iso : Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
+  const [y, m, dd] = d.split('-').map(Number);
+  return Math.floor(Date.UTC(y, m - 1, dd) / 86400000);
+}
+
+// Today's picks: a new set of the best photos and a few short clips every day.
+function today_(date) {
+  const lib = library_(), n = dayNo_(date);
+  const photos = [];
+  const k = Math.min(PHOTOS_PER_DAY, lib.photos.length);
+  for (let i = 0; i < k; i++) photos.push(lib.photos[(n * k + i) % lib.photos.length][0]);
+  const videos = [];
+  const c = Math.min(CLIPS_PER_DAY, lib.videos.length);
+  for (let i = 0; i < c; i++) videos.push(lib.videos[(n * c + i) % lib.videos.length][0]);
+  return { day: n, photos, videos, counts: { files: lib.total, bestPhotos: lib.photos.length, bestVideos: lib.videos.length } };
+}
+
+function inLibrary_(id, kind) { return library_()[kind].some(x => x[0] === id); }
+
+// One photo as a JPEG (Drive converts iPhone HEIC photos for us).
+function photo_(id) {
+  if (!inLibrary_(id, 'photos')) throw new Error('not in folder');
+  const auth = { headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() } };
+  const meta = JSON.parse(UrlFetchApp.fetch('https://www.googleapis.com/drive/v3/files/' + id + '?fields=thumbnailLink', auth).getContentText());
+  if (!meta.thumbnailLink) throw new Error('preview not ready');
+  const img = UrlFetchApp.fetch(meta.thumbnailLink.replace(/=s\d+$/, '=s1600'), auth).getBlob();
+  return { id, type: img.getContentType() || 'image/jpeg', data: Utilities.base64Encode(img.getBytes()) };
+}
+
+// One short clip, sent whole.
+function video_(id) {
+  if (!inLibrary_(id, 'videos')) throw new Error('not in folder');
+  const f = DriveApp.getFileById(id);
+  if (f.getSize() > SHORT_VIDEO_MB * 1048576) throw new Error('too large');
+  return { id, type: f.getMimeType(), data: Utilities.base64Encode(f.getBlob().getBytes()) };
+}
+
+// A food photo from Unsplash for a dish name, cached for 6 hours.
+function food_(q) {
+  q = String(q).slice(0, 80);
+  const key = PropertiesService.getScriptProperties().getProperty('UNSPLASH_ACCESS_KEY');
+  if (!key) return { error: 'no key' };
+  const cache = CacheService.getScriptCache(), ck = 'food2:' + q.toLowerCase();
+  const hit = cache.get(ck);
+  if (hit) return JSON.parse(hit);
+  const auth = { headers: { Authorization: 'Client-ID ' + key, 'Accept-Version': 'v1' }, muteHttpExceptions: true };
+  const r = JSON.parse(UrlFetchApp.fetch('https://api.unsplash.com/search/photos?per_page=10&orientation=landscape&content_filter=high&query=' + encodeURIComponent(q), auth).getContentText());
+  // of the 5 best matches, use the one people liked most (usually the most beautiful)
+  const p = (r.results || []).slice(0, 5).sort((x, y) => (y.likes || 0) - (x.likes || 0))[0];
+  if (!p) return { error: 'none' };
+  UrlFetchApp.fetch(p.links.download_location, auth); // Unsplash asks apps to report each use
+  const res = { url: p.urls.raw + '&w=900&h=760&fit=crop&auto=format&q=75', credit: p.user.name, link: p.user.links.html + '?utm_source=tinystars_tv&utm_medium=referral' };
+  cache.put(ck, JSON.stringify(res), 21600);
+  return res;
+}
+
+// Run this once from the editor to check everything works.
+function test() {
+  Logger.log(JSON.stringify(today_()));
+}
