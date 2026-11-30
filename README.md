@@ -18,6 +18,7 @@ A small Google Apps Script ("Tiny Stars TV photo feed", owned by marketing@tinys
 
 - **To add photos or videos:** put them in the Google Drive folder **All tinystars**. Nothing else is needed: the TV picks a new set every day.
 - **Only the best ones are used.** Photos taken within 10 seconds of each other count as one shot, and only the sharpest of each is kept. Screenshots and small images are skipped, as are clips shorter than 2.5 seconds or larger than 12 MB.
+- **Videos must be 1080p or smaller.** 4K clips are too heavy for the Fire TV Stick and would stutter, so they're skipped. On iPhone: **Settings → Camera → Record Video → 1080p HD at 30 fps**. If a clip still stutters on the TV, the screen switches to photos for the rest of the day by itself.
 - **To feature something:** star it in Google Drive. Starred photos and videos are always included.
 - **Food photos** come from Unsplash, matched to each dish on the menu, with the photographer's name shown. The Unsplash key is saved in the script's **Script Properties** (`UNSPLASH_ACCESS_KEY`), never in this code.
 - The Drive folder stays private. The TV only receives the day's picks, one file at a time.

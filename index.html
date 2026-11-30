@@ -381,8 +381,9 @@ h1 em{font-style:normal;color:var(--gold)}
 .mt.big{grid-row:1/3}
 .mt img,.mt video{width:100%;height:100%;object-fit:cover;display:block;transition:opacity .6s}
 .mt img{animation:kb 16s ease-in-out infinite alternate}
+.mgrid.vid .mt img{animation:none}  /* keep the TV's graphics chip free for the video */
 @keyframes kb{from{transform:scale(1)}to{transform:scale(1.08)}}
-.mlive{position:absolute;left:20px;bottom:20px;display:inline-flex;align-items:center;gap:10px;height:48px;padding:0 18px;border-radius:999px;font-size:20px;font-weight:600;background:rgba(20,18,38,.6);border:1px solid rgba(255,255,255,.18);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.mlive{position:absolute;left:20px;bottom:20px;display:inline-flex;align-items:center;gap:10px;height:48px;padding:0 18px;border-radius:999px;font-size:20px;font-weight:600;background:rgba(20,18,38,.78);border:1px solid rgba(255,255,255,.18)}
 .mlive svg{color:var(--gold)}
 .mico{font-size:120px;color:var(--ac);opacity:.5;stroke-width:.9;filter:drop-shadow(0 0 28px var(--ac))}
 .alt{position:relative;display:flex;align-items:center;gap:12px;font-size:22px;color:var(--mute);margin:0 -34px;padding:16px 34px;border-top:1px solid var(--line);background:rgba(0,0,0,.12)}
@@ -474,15 +475,13 @@ h1 em{font-style:normal;color:var(--gold)}
 .wmstar{position:absolute;right:-90px;top:-80px;font-size:520px;color:rgba(245,196,81,.06);stroke-width:.8}
 .he-top{display:flex;justify-content:space-between;align-items:center;position:relative}
 .he-top .chip{height:48px;font-size:20px}
-.he-who{display:flex;align-items:center;gap:40px;margin-top:30px;position:relative}
+.he-who{display:flex;align-items:center;gap:40px;margin-top:auto;position:relative}
 .ring{width:224px;height:224px;border-radius:50%;padding:7px;flex:none;background:conic-gradient(from 200deg,#F5C451,#E8467C,#8B5CF6,#F5C451);box-shadow:0 26px 60px rgba(0,0,0,.45),0 0 90px rgba(245,196,81,.2)}
 .ring .av{width:100%;height:100%;font-size:100px;background:radial-gradient(circle at 30% 25%,#3A3180,#1C1838)}
 .he-name{margin:0;font-size:104px;font-weight:800;letter-spacing:-.04em;line-height:.95}
 .he-room{margin-top:20px;height:50px;font-size:21px}
 .he-quote{position:relative;margin:40px 0 0;padding-left:32px;border-left:4px solid rgba(245,196,81,.65);font-size:33px;line-height:1.5;font-weight:500;color:#F3EDFF;text-wrap:pretty}
-.he-sign{position:relative;margin-top:18px;padding-left:36px;font-size:23px;font-weight:600;color:var(--gold)}
-.he-next{position:relative;margin-top:auto;display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding-top:22px;border-top:1px solid var(--line)}
-.he-next .mute{font-size:20px;margin-right:6px}
+.he-sign{position:relative;margin:18px 0 auto;padding-left:36px;font-size:23px;font-weight:600;color:var(--gold)}
 /* dates timeline */
 .tl{display:grid;gap:16px}
 .tli{display:grid;grid-template-columns:112px minmax(0,1fr);gap:16px}
@@ -856,15 +855,13 @@ function renderSpotlight(t) {
   const dayNo = Math.floor(Date.UTC(t.y, t.m - 1, t.d) / 86400000), i = dayNo % list.length, e = list[i];
   const room = r => /floating/i.test(r || "") ? "Floating educator · all rooms" : `${r} room`;
   const initial = n => (n || "?").trim().charAt(0).toUpperCase();
-  const next = [1, 2, 3].map(k => list[(i + k) % list.length]);
   const note = (e.quote || (C.educators.notes[dayNo % C.educators.notes.length] || "")).split("{name}").join(e.name);
   $("spot").innerHTML = `${ico("star", "wmstar")}
     <div class="he-top"><div class="kick">${ico("star")}Educator of the day</div><span class="chip">${ico("calendar")}${esc(longDate(t))}</span></div>
     <div class="he-who"><div class="ring"><div class="av">${e.photo ? `<img src="${esc(e.photo)}" alt="">` : esc(initial(e.name))}</div></div>
       <div><h3 class="he-name">${esc(e.name)}</h3><span class="chip he-room">${ico(/floating/i.test(e.room || "") ? "sparkle" : "blocks")}${esc(room(e.room))}</span></div></div>
     <p class="he-quote">${esc(note)}</p>
-    <div class="he-sign">From all of us at Tiny Stars</div>
-    <div class="he-next"><span class="mute">Coming up next</span>${next.map(n => `<span class="mini"><b>${esc(initial(n.name))}</b>${esc(n.name)}</span>`).join("")}</div>`;
+    <div class="he-sign">From all of us at Tiny Stars</div>`;
 }
 
 /* ---------- story of the day: friendly animals in a snowy night scene ---------- */
@@ -952,6 +949,7 @@ function renderFact(t) {
 /* ---------- photo feed (Google Apps Script): daily Drive photos & video, food photos ---------- */
 const FEED = (C.feed && C.feed.url) || "";
 const feedGet = q => fetch(FEED + (FEED.includes("?") ? "&" : "?") + q, {credentials: "omit"}).then(r => r.json());
+const b64Blob = (data, type) => fetch(`data:${type};base64,${data}`).then(r => r.blob()).then(b => URL.createObjectURL(b));
 const b64Url = (data, type) => { const bin = atob(data), a = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); return URL.createObjectURL(new Blob([a], {type})); };
 // "Homestyle chicken noodle soup, whole wheat bread & cucumber" -> "chicken noodle soup food"
 const foodQuery = t => (String(t).split(/,|\swith\s/i)[0]
@@ -1141,10 +1139,11 @@ addEventListener("keydown", e => {
 /* ---------- moments: today's photos & one short video from Google Drive ---------- */
 const moSlide = slides.find(x => x.dataset.key === "moments");
 const syncDots = () => dots.forEach((d, i) => { d.hidden = !!slides[i].dataset.skip; });
-let moPhotos = [], moClips = [], moTimer = 0;
+let moPhotos = [], moClips = [], moTimer = 0, moVideosOff = false;
 function renderMoments() {
   const g = $("moGrid"); clearInterval(moTimer);
   const hasV = moClips.length > 0, small = hasV ? 4 : 5, shown = moPhotos.slice(0, small);
+  g.classList.toggle("vid", hasV);
   g.innerHTML = (hasV ? `<div class="mt big"><video id="moVid" muted playsinline preload="auto"></video><span class="mlive">${ico("camera")}Today's moments</span></div>` : "")
     + shown.map((u, i) => `<div class="mt${!hasV && i === 0 ? " big" : ""}"><img src="${u}" alt=""></div>`).join("");
   const v = $("moVid");
@@ -1160,6 +1159,16 @@ function renderMoments() {
     v.onended = next;
     v.ontimeupdate = () => { if (v.currentTime > 4) next(); };
     v.onerror = () => { moClips.splice((i - 1 + moClips.length) % Math.max(moClips.length, 1), 1); next(); };   // skip a clip the TV can't play
+    // never let a clip stutter: if the TV drops frames or keeps buffering, show photos only for the rest of the day
+    let stalls = 0, waitAt = 0;
+    v.onwaiting = () => { waitAt = performance.now(); };
+    v.onplaying = () => { if (waitAt && curKey === "moments" && performance.now() - waitAt > 700 && ++stalls >= 3) dropVideos(); waitAt = 0; };
+    const watch = setInterval(() => {
+      if (!document.body.contains(v)) { clearInterval(watch); return; }
+      if (curKey !== "moments" || v.paused || !v.getVideoPlaybackQuality) return;
+      const q = v.getVideoPlaybackQuality();
+      if (q.totalVideoFrames > 90 && q.droppedVideoFrames / q.totalVideoFrames > 0.08) { clearInterval(watch); dropVideos(); }
+    }, 2000);
     next();
   }
   // let the extra photos take turns in the small tiles
@@ -1172,6 +1181,11 @@ function renderMoments() {
       img.style.opacity = 0; setTimeout(() => { img.src = next; img.style.opacity = 1; }, 600);
     }, 4000);
   }
+}
+function dropVideos() {
+  moVideosOff = true;
+  moClips.forEach(u => URL.revokeObjectURL(u)); moClips = [];
+  renderMoments();
 }
 async function loadMoments() {
   if (!moSlide) return;
@@ -1190,9 +1204,12 @@ async function loadMoments() {
     if (asked === moSlide && curKey !== "moments") show(slides.indexOf(moSlide));   // ?slide= pointed here
     // clips start playing as soon as the first one arrives; the rest join the montage as they load
     for (const id of (day.videos || (day.video ? [day.video] : [])).slice(0, 4)) {
-      const v = await feedGet("video=" + encodeURIComponent(id)).catch(() => null);
-      if (!v || !v.data) continue;
-      moClips.push(b64Url(v.data, "video/mp4"));
+      if (moVideosOff) break;
+      const data = await fetch(FEED + (FEED.includes("?") ? "&" : "?") + "raw=1&video=" + encodeURIComponent(id), {credentials: "omit"}).then(r => r.ok ? r.text() : "").catch(() => "");
+      if (!/^[A-Za-z0-9+/=\s]{1000,}$/.test(data.slice(0, 2000))) continue;   // not a clip (e.g. an error message)
+      const url = await b64Blob(data.trim(), "video/mp4").catch(() => "");
+      if (!url || moVideosOff) continue;
+      moClips.push(url);
       if (moClips.length === 1) renderMoments();
     }
   } catch (e) {}
