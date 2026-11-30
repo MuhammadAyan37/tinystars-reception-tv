@@ -11,6 +11,7 @@
 const FOLDER_ID = '1TfKd5wzDB3Y629k69js-R-uzA4BfX12x'; // Drive folder "All tinystars"
 const PHOTOS_PER_DAY = 6;
 const SHORT_VIDEO_MB = 12;  // "short clips": videos up to this size can be shown
+const MAX_VIDEO_PX = 1920;  // 1080p at most: 4K clips are too heavy for the Fire TV Stick and lag
 const CLIPS_PER_DAY = 4;    // the TV plays these back to back as a ~10-second montage
 const TZ = 'America/Regina';
 
@@ -18,6 +19,7 @@ function doGet(e) {
   const p = (e && e.parameter) || {};
   try {
     if (p.photo) return out_(photo_(p.photo));
+    if (p.video && p.raw) return ContentService.createTextOutput(video_(p.video).data);   // plain base64, cheaper for the TV to decode
     if (p.video) return out_(video_(p.video));
     if (p.food) return out_(food_(p.food));
     return out_(today_(p.date));
@@ -37,11 +39,12 @@ const hash_ = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h 
 //  - photos taken within 10 seconds of each other count as one shot (bursts, retakes),
 //    and only the best of each is used: a starred photo first, otherwise the
 //    sharpest-looking one (largest file, since blurry photos compress smaller);
-//  - small images (screenshots, thumbnails) and video clips under 2.5 seconds are skipped;
+//  - small images (screenshots, thumbnails) and video clips under 2.5 seconds are skipped,
+//    and so are 4K clips (the TV can't play them smoothly; record in 1080p to include them);
 //  - starred photos and videos are always included. Star a file in Drive to feature it.
 function library_() {
   const cache = CacheService.getScriptCache();
-  const hit = cache.get('lib3');
+  const hit = cache.get('lib4');
   if (hit) return JSON.parse(hit);
   const auth = { headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() } };
   const fields = 'nextPageToken,files(id,name,mimeType,size,starred,createdTime,imageMediaMetadata(time,width,height),videoMediaMetadata(durationMillis,width,height))';
@@ -81,14 +84,20 @@ function library_() {
   const photos = bestOf(all.filter(f => isPhoto(f) && !(f.imageMediaMetadata && Math.max(f.imageMediaMetadata.width || 0, f.imageMediaMetadata.height || 0) < 1200)),
     f => (f.starred ? 1e12 : 0) + Number(f.size || 0)).map(f => [f.id, f.name]);
   // videos: short clips that are long enough to enjoy; starred ones come first
-  const videos = all.filter(f => isVideo(f) && Number(f.size || 0) <= SHORT_VIDEO_MB * 1048576 && !(f.videoMediaMetadata && Number(f.videoMediaMetadata.durationMillis) < 2500))
+  const vm = f => f.videoMediaMetadata || {};
+  const videos = all.filter(f => isVideo(f) && Number(f.size || 0) <= SHORT_VIDEO_MB * 1048576
+      && Number(vm(f).durationMillis || 0) >= 2500
+      && Math.max(Number(vm(f).width || 0), Number(vm(f).height || 0)) > 0
+      && Math.max(Number(vm(f).width || 0), Number(vm(f).height || 0)) <= MAX_VIDEO_PX)
     .map(f => [f.id, f.name, Number(f.size || 0), f.starred ? 1 : 0]);
+  const res = {};
+  all.filter(isVideo).forEach(f => { const k = Math.max(Number(vm(f).width || 0), Number(vm(f).height || 0)) || 'unknown'; res[k] = (res[k] || 0) + 1; });
   // a fixed shuffle, so each day mixes moments from different days and events
   photos.sort((a, b) => hash_(a[0]) - hash_(b[0]));
   videos.sort((a, b) => (b[3] - a[3]) || (hash_(a[0]) - hash_(b[0])));
-  const lib = { photos, videos, total: all.length };
+  const lib = { photos, videos, total: all.length, videoSizes: res };
   const s = JSON.stringify(lib);
-  if (s.length < 95000) cache.put('lib3', s, 3600);
+  if (s.length < 95000) cache.put('lib4', s, 3600);
   return lib;
 }
 
@@ -107,7 +116,7 @@ function today_(date) {
   const videos = [];
   const c = Math.min(CLIPS_PER_DAY, lib.videos.length);
   for (let i = 0; i < c; i++) videos.push(lib.videos[(n * c + i) % lib.videos.length][0]);
-  return { day: n, photos, videos, counts: { files: lib.total, bestPhotos: lib.photos.length, bestVideos: lib.videos.length } };
+  return { day: n, photos, videos, counts: { files: lib.total, bestPhotos: lib.photos.length, bestVideos: lib.videos.length, videoSizes: lib.videoSizes } };
 }
 
 function inLibrary_(id, kind) { return library_()[kind].some(x => x[0] === id); }
@@ -152,4 +161,13 @@ function food_(q) {
 // Run this once from the editor to check everything works.
 function test() {
   Logger.log(JSON.stringify(today_()));
+}
+
+// Run from the editor to see which clips the TV can use (1080p or smaller).
+function videoReport() {
+  const auth = { headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() } };
+  const q = encodeURIComponent("'" + FOLDER_ID + "' in parents and trashed = false and mimeType contains 'video/'");
+  const r = JSON.parse(UrlFetchApp.fetch('https://www.googleapis.com/drive/v3/files?pageSize=1000&q=' + q + '&fields=files(name,size,videoMediaMetadata)', auth).getContentText());
+  (r.files || []).filter(f => f.videoMediaMetadata && Math.max(f.videoMediaMetadata.width, f.videoMediaMetadata.height) <= MAX_VIDEO_PX)
+    .forEach(f => Logger.log(f.name + '  ' + Math.round(f.size / 1048576) + ' MB  ' + (f.videoMediaMetadata.durationMillis / 1000).toFixed(1) + ' s  ' + f.videoMediaMetadata.width + 'x' + f.videoMediaMetadata.height));
 }
