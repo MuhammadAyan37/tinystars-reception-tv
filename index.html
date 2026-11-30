@@ -24,7 +24,7 @@ const CONFIG = {
   // so "America/Regina" keeps the TV correct even on devices with older time-zone data.
   timeZone: "America/Regina",
   slideSeconds: 15,                // how long each slide stays up
-  slides: ["welcome", "menu", "moments", "learning", "dates"], // order; remove one to hide it
+  slides: ["welcome", "menu", "story", "about", "dates", "learning"], // order; remove one to hide it
   showSampleNotes: true,           // small "sample content" line on sections marked sample: true
   autoReloadHour: 3,               // reloads once a day at 3 AM to pick up your edits (null = off)
 
@@ -84,16 +84,75 @@ const CONFIG = {
     }
   },
 
-  // ---------- Slide 3: Classroom moments (save today's Lillio photos into assets/photos) ----------
-  moments: {
-    title: "Building, climbing and exploring together",
-    room: "All rooms",
+  // ---------- About Tiny Stars ----------
+  about: {
+    title: "A caring home away from home",
+    intro: "Tiny Stars is a nurturing early learning centre in Grande Prairie for infants, toddlers, preschoolers and school-age children. With play-based learning, warm routines and caring educators, every child is supported to explore, create and grow with confidence.",
+    stats: [
+      { value: "13", label: "classrooms" },
+      { value: "auto", label: "educators on our team" },   // "auto" counts the educators list below
+      { value: "0–12", label: "years: infants to OSC" }
+    ],
+    rooms: ["Twinkle Stars", "Comet Stars", "Nova Stars", "Galaxy Stars", "Cosmic Stars"],
+    facts: [   // one shows each day
+      "Our classrooms are named after the night sky: Twinkle Stars, Comet Stars, Nova Stars, Galaxy Stars and Cosmic Stars.",
+      "Our kitchen is nut-free, and every meal is adapted to each child's age and dietary needs.",
+      "We care for children from infancy right through to school age in our Out of School Care (OSC) program.",
+      "Our fenced outdoor play yard has slides, climbers and picnic tables for sunny-day fun.",
+      "Families can follow their child's day, photos and messages in the Lillio app."
+    ],
     photos: [
       { src: "assets/photos/playroom.webp",    caption: "Big play room" },
       { src: "assets/photos/outdoor.webp",     caption: "Outdoor play yard" },
       { src: "assets/photos/infant-room.webp", caption: "Cozy infant room" }
     ]
   },
+
+  // ---------- Story of the day (a new one every day; animals: bunny, bear, fox, owl, penguin, turtle) ----------
+  stories: [
+    { animal: "penguin", hero: "Pip the Penguin", title: "Pip's First Snowman",
+      text: "Pip wanted to build the biggest snowman in the whole park. He rolled and rolled until the snowball was too heavy to lift. Along came Bella Bear and Benny Bunny. \"Let's do it together!\" said Bella. One, two, three, LIFT! Soon a happy snowman with a carrot nose was smiling at them all.",
+      lesson: "Big jobs are easier together." },
+    { animal: "owl", hero: "Olive the Owl", title: "Olive Learns to Listen",
+      text: "Olive loved circle time so much that she always wanted to talk first. One day, she tried something new: she listened. She heard Finn's funny joke and Tilly's sleepy song. Olive giggled and hooted, \"Listening is fun too!\" Then everyone listened when it was Olive's turn.",
+      lesson: "Taking turns helps everyone feel heard." },
+    { animal: "bunny", hero: "Benny the Bunny", title: "The Missing Mitten",
+      text: "One snowy morning, Benny found a little red mitten in the snow. \"Somebody's paws must be cold,\" he thought. He hopped all around the meadow asking, \"Is this yours?\" At last, Tilly Turtle smiled. \"It's mine! Thank you, Benny!\" Benny's heart felt as warm as a mitten.",
+      lesson: "Helping others feels warm inside." },
+    { animal: "bear", hero: "Bella the Bear", title: "Bella's Big Feelings",
+      text: "When Bella's tall tower of blocks fell down, she felt a big, grumbly feeling. She stomped her paw. Then she remembered what to do. She took three slow bear breaths: in... and out. In... and out. The grumbly feeling got smaller and smaller, and Bella built her tower again.",
+      lesson: "Slow breaths help big feelings feel smaller." },
+    { animal: "fox", hero: "Finn the Fox", title: "Finn Shares His Snack",
+      text: "Finn Fox had three crunchy apples for snack time. His friend Pip had forgotten his snack at home and looked a little sad. Finn thought for a moment, then held out an apple. \"Let's share!\" Pip smiled so big that Finn felt happy all afternoon.",
+      lesson: "Sharing makes two friends smile." },
+    { animal: "turtle", hero: "Tilly the Turtle", title: "Tilly's Brave Day",
+      text: "It was Tilly's first day at a new playgroup, and she wanted to hide in her shell. Then Olive Owl waved a wing. \"Would you like to paint with me?\" Tilly peeked out, then slowly joined in. By home time, Tilly had painted a rainbow and made a brand-new friend.",
+      lesson: "Being brave can start with one small step." },
+    { animal: "penguin", hero: "Pip the Penguin", title: "Pip Says Sorry",
+      text: "Pip was zooming down the icy hill when, bump! He knocked over Benny's snow castle. Benny's ears drooped. Pip waddled over and said, \"I'm sorry, Benny. Can I help you build it again?\" Together they made a castle even taller than before.",
+      lesson: "Saying sorry helps fix things." },
+    { animal: "owl", hero: "Olive the Owl", title: "Shapes in the Stars",
+      text: "Olive Owl loved looking up at the night sky. \"That star looks like a little bunny,\" she whispered, \"and that one looks like a fish!\" Her friends came to look too, and everyone found a different shape. They counted twinkling stars together until it was time for bed.",
+      lesson: "Everyone sees the world in their own special way." },
+    { animal: "bunny", hero: "Benny the Bunny", title: "Benny Tries Something New",
+      text: "At lunch, Benny saw orange soup in his bowl. \"I only like carrots,\" he said. Bella Bear smiled. \"This soup is made of carrots!\" Benny took one tiny sip... then another, and another. \"Yum!\" he cheered. \"It tastes like a warm hug!\"",
+      lesson: "Trying new things can be delicious." },
+    { animal: "bear", hero: "Bella the Bear", title: "Bella's Cozy Goodnight",
+      text: "Winter was coming, and Bella Bear was getting very sleepy. She gathered soft leaves, a fluffy blanket and her favourite picture book. Before she curled up, she gave every friend a gentle hug. \"See you in the spring!\" she yawned, and she drifted off to sleep.",
+      lesson: "A hug makes goodbyes a little easier." },
+    { animal: "fox", hero: "Finn the Fox", title: "Finn's Winter Helpers",
+      text: "It snowed so much that the little birds couldn't find any seeds. Finn Fox had an idea. He and his friends hung pinecones filled with seeds on the trees. Soon the branches were full of happy birds, chirping and singing thank you.",
+      lesson: "Little helpers can make a big difference." },
+    { animal: "turtle", hero: "Tilly the Turtle", title: "Slow and Steady Tilly",
+      text: "Tilly Turtle walked slowly, one little step at a time. \"Hurry up, Tilly!\" called her friends from the sledding hill. Tilly kept going, step, step, step, and she spotted a frosty spiderweb sparkling in the sun. She showed her friends, and everyone said, \"Wow!\"",
+      lesson: "Going slowly helps you notice beautiful things." },
+    { animal: "penguin", hero: "Pip the Penguin", title: "The Special Snowflake",
+      text: "A tiny snowflake drifted down and landed right on Pip's beak. Pip held very still and looked closely. It had six sparkly arms and the prettiest pattern. \"No two snowflakes are the same,\" said Olive Owl, \"just like friends!\" Pip smiled. He liked being one of a kind.",
+      lesson: "Everyone is special in their own way." },
+    { animal: "owl", hero: "Olive the Owl", title: "The Paper Star Tree",
+      text: "The forest friends made paper stars for the big pine tree. Benny made a blue one, Bella made a gold one, and Finn made one covered in glitter. When they hung them all together, the tree twinkled just like the night sky.",
+      lesson: "When we make something together, it shines brighter." }
+  ],
 
   // ---------- Slide 4: Weekly learning & themes ----------
   learning: {
@@ -123,7 +182,16 @@ const CONFIG = {
   // First names only, because this page is public. Optional extras per person:
   //   photo: "assets/photos/name.webp", quote: "...", since: "With Tiny Stars since 2024"
   educators: {
-    message: "Thank you for filling our days with care, patience and fun.",
+    // A different note each day; {name} is replaced with the educator's name.
+    notes: [
+      "Thank you, {name}, for the warm smiles at drop-off, the gentle care at nap time and the patience that helps every child feel safe. Our little stars shine brighter because of you.",
+      "Every song, story and snack time is a little happier with {name} in the room. Thank you for turning ordinary moments into happy memories and for making every family feel welcome.",
+      "{name} brings kindness, calm and lots of fun to Tiny Stars. Thank you for cheering on every first step, every new word and every brave moment. We are so lucky to have you on our team.",
+      "Behind every happy day is an educator who cares. Thank you, {name}, for listening, comforting and celebrating each child just as they are. You help our little stars shine.",
+      "Thank you, {name}, for the high-fives, the hugs and the hundreds of little things you do every day. Your care helps children learn, play and feel right at home with us.",
+      "Families trust us with what matters most, and {name} honours that trust every single day. Thank you for your patience, your creativity and your big heart.",
+      "From the first hello to home time, {name} fills our rooms with encouragement and joy. Thank you for helping every child feel seen, safe and proud of who they are."
+    ],
     list: [
       { name: "Dona", room: "Yellow Comet Stars" },
       { name: "Febaa", room: "Purple Comet Stars" },
@@ -169,7 +237,7 @@ const CONFIG = {
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Fredoka:wght@500;600&display=swap" rel="stylesheet">
 <style>
 /* VOICE: calm, warm boutique childcare — a hotel-lobby welcome, not a cartoon.
    IDEA: a quiet night sky over the reception desk; Tiny Stars' gold and berry shine only where it matters.
@@ -277,8 +345,41 @@ h1 em{font-style:normal;color:var(--gold)}
 .closedbox h3{font-size:56px;margin:18px 0 8px}
 /* slide 3 */
 .s3{display:grid;grid-template-rows:auto 1fr;gap:28px;height:100%}
-.collage{display:grid;grid-template-columns:1100px minmax(0,1fr);grid-template-rows:1fr 1fr;gap:24px}
-.collage .photo:first-child{grid-row:span 2}
+/* about */
+.s6{display:grid;grid-template-columns:minmax(0,1fr) 820px;gap:28px;height:100%}
+.abl{display:flex;flex-direction:column;gap:24px}
+.intro{margin:16px 0 0;font-size:25px;line-height:1.5;color:var(--mute)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.stat{padding:22px 24px;display:flex;flex-direction:column;gap:4px}
+.stat b{font-size:56px;font-weight:700;letter-spacing:-.03em;line-height:1;color:var(--gold)}
+.stat span{font-size:20px;color:var(--mute)}
+.rooms{display:flex;flex-wrap:wrap;gap:12px}
+.rooms .chip{height:52px;font-size:21px;padding:0 20px}
+.fact{margin-top:auto;padding:24px 28px;display:flex;gap:18px;align-items:flex-start}
+.fact b{display:block;font-size:20px;color:var(--gold);margin-bottom:6px}
+.fact p{margin:0;font-size:23px;line-height:1.45}
+.abr{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:440px minmax(0,1fr);gap:20px}
+.abr .photo:first-child{grid-column:span 2}
+/* story of the day */
+.s7{display:grid;grid-template-columns:minmax(0,1fr) 760px;gap:28px;height:100%}
+.stl{display:flex;flex-direction:column;gap:22px}
+.sttl{font-family:"Fredoka","Plus Jakarta Sans",sans-serif;font-weight:600;font-size:66px;letter-spacing:0;color:var(--gold);margin-top:10px}
+.hero{display:inline-flex;margin-top:14px}
+.sttext{padding:36px 40px;flex:1;display:flex;align-items:center}
+.sttext p{margin:0;font-size:33px;line-height:1.58;font-weight:500}
+.sttext p::first-letter{font-family:"Fredoka",sans-serif;font-size:76px;color:var(--gold);float:left;line-height:.85;margin:6px 8px 0 0}
+.lesson{display:flex;align-items:center;gap:18px;padding:18px 24px;border-radius:24px;background:rgba(232,70,124,.12);border:1px solid rgba(232,70,124,.32)}
+.lesson .tile{font-size:26px}
+.lesson span.mute{display:block;font-size:19px}
+.lesson b{font-size:26px;font-weight:700}
+.scene{position:relative;overflow:hidden;padding:0;background:linear-gradient(180deg,#1d1940 0%,#28215a 55%,#3a3172 100%)}
+.scene>svg{position:absolute;inset:0;width:100%;height:100%}
+.tw{animation:tw 2.8s ease-in-out infinite}
+@keyframes tw{0%,100%{opacity:.25}50%{opacity:1}}
+.bob{animation:bob 3.4s ease-in-out infinite}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
+.flake{animation:fall linear infinite}
+@keyframes fall{from{transform:translateY(-60px)}to{transform:translateY(860px)}}
 .tags{display:flex;gap:12px}
 /* slide 4 */
 .s4{display:grid;grid-template-rows:auto 1fr auto;gap:26px;height:100%}
@@ -332,7 +433,7 @@ footer{position:absolute;left:64px;right:64px;bottom:22px;height:56px;display:fl
 .ctrls button{all:unset;cursor:pointer;width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:var(--card);border:1px solid var(--line);color:var(--ink);font-size:24px}
 .ctrls button:hover{background:rgba(255,255,255,.12)}
 .ctrls .pp{color:var(--gold)}
-@media (prefers-reduced-motion:reduce){.slide .rise,.photo img{transition:none!important;transform:none!important}}
+@media (prefers-reduced-motion:reduce){.slide .rise,.photo img{transition:none!important;transform:none!important}.tw,.bob,.flake{animation:none!important}}
 </style>
 </head>
 <body>
@@ -397,14 +498,28 @@ footer{position:absolute;left:64px;right:64px;bottom:22px;height:56px;display:fl
       </div>
     </section>
 
-    <!-- 3 · Classroom moments -->
-    <section class="slide" data-key="moments">
-      <div class="s3">
-        <div class="top rise">
-          <div><div class="kick"><svg class="i" data-i="camera"></svg>Classroom moments</div><h2 id="moTitle"></h2></div>
-          <div class="tags"><span class="chip"><svg class="i" data-i="blocks"></svg><span id="moRoom"></span></span><span class="chip"><svg class="i" data-i="calendar"></svg><span id="moDate"></span></span></div>
+    <!-- Story of the day -->
+    <section class="slide" data-key="story">
+      <div class="s7">
+        <div class="stl">
+          <div class="rise"><div class="kick"><svg class="i" data-i="book"></svg>Story of the day</div><h2 class="sttl" id="stTitle"></h2></div>
+          <div class="card sttext"><p id="stText"></p></div>
+          <div class="lesson"><span class="tile b"><svg class="i" data-i="heart"></svg></span><div><span class="mute">Today's little lesson</span><b id="stLesson"></b></div></div>
         </div>
-        <div class="collage" id="collage"></div>
+        <div class="card scene" id="stScene"></div>
+      </div>
+    </section>
+
+    <!-- About Tiny Stars -->
+    <section class="slide" data-key="about">
+      <div class="s6">
+        <div class="abl">
+          <div class="rise"><div class="kick"><svg class="i" data-i="heart"></svg>About Tiny Stars</div><h2 id="abTitle" style="margin-top:10px"></h2><p class="intro" id="abIntro"></p></div>
+          <div class="stats" id="abStats"></div>
+          <div><div class="label" style="margin-bottom:12px">Our rooms</div><div class="rooms" id="abRooms"></div></div>
+          <div class="card fact" id="abFact"></div>
+        </div>
+        <div class="abr" id="abPhotos"></div>
       </div>
     </section>
 
@@ -630,9 +745,91 @@ function renderSpotlight(t) {
   const next = [1, 2, 3].map(k => list[(i + k) % list.length]);
   $("spot").innerHTML = `<div class="kick">${ico("star")}Educator of the day</div>
     <div class="who"><div class="av">${e.photo ? `<img src="${esc(e.photo)}" alt="">` : esc(initial(e.name))}</div><div><h3>${esc(e.name)}</h3><p>${esc(room(e.room))}</p></div></div>
-    <p class="quote">${esc(e.quote || C.educators.message)}</p>
+    <p class="quote">${esc(e.quote || (C.educators.notes[dayNo % C.educators.notes.length] || "").split("{name}").join(e.name))}</p>
     ${e.since ? `<div class="chip" style="align-self:flex-start;font-size:20px;height:48px">${ico("heart")}${esc(e.since)}</div>` : ""}
     <div class="nextup"><span class="mute">Coming up next</span><div>${next.map(n => `<span class="mini"><b>${esc(initial(n.name))}</b>${esc(n.name)}</span>`).join("")}</div></div>`;
+}
+
+/* ---------- story of the day: friendly animals in a snowy night scene ---------- */
+const dayNumber = t => Math.floor(Date.UTC(t.y, t.m - 1, t.d) / 86400000);
+const eye = (x, y) => `<circle cx="${x}" cy="${y}" r="11" fill="#2B2147"/><circle cx="${x - 3.5}" cy="${y - 4}" r="3.6" fill="#fff"/>`;
+const blush = (x, y) => `<ellipse cx="${x}" cy="${y}" rx="15" ry="9" fill="#F7A1C4" opacity=".6"/>`;
+const smile = (x, y) => `<path d="M${x - 11} ${y}q11 11 22 0" fill="none" stroke="#2B2147" stroke-width="4.5" stroke-linecap="round"/>`;
+const ANIMALS = {
+  bunny: `<g transform="rotate(-12 160 100)"><ellipse cx="160" cy="100" rx="30" ry="82" fill="#F6F1FB"/><ellipse cx="160" cy="106" rx="15" ry="58" fill="#F7A1C4"/></g>
+    <g transform="rotate(12 240 100)"><ellipse cx="240" cy="100" rx="30" ry="82" fill="#F6F1FB"/><ellipse cx="240" cy="106" rx="15" ry="58" fill="#F7A1C4"/></g>
+    <ellipse cx="200" cy="318" rx="100" ry="70" fill="#E7DFF4"/><ellipse cx="200" cy="330" rx="60" ry="48" fill="#fff"/>
+    <ellipse cx="148" cy="380" rx="40" ry="16" fill="#F6F1FB"/><ellipse cx="252" cy="380" rx="40" ry="16" fill="#F6F1FB"/>
+    <circle cx="200" cy="205" r="88" fill="#F6F1FB"/>${eye(170, 198)}${eye(230, 198)}${blush(146, 232)}${blush(254, 232)}
+    <path d="M191 222h18l-9 10z" fill="#F07AA5"/><path d="M200 232v6M200 238q-8 8-15 2M200 238q8 8 15 2" fill="none" stroke="#2B2147" stroke-width="4" stroke-linecap="round"/>
+    <path d="M128 278q72 34 144 0l-2 24q-70 32-140 0z" fill="#E8467C"/><rect x="218" y="290" width="26" height="58" rx="11" fill="#E8467C" transform="rotate(-8 231 290)"/>`,
+  bear: `<circle cx="132" cy="132" r="38" fill="#B5835A"/><circle cx="132" cy="132" r="20" fill="#E8C9A4"/><circle cx="268" cy="132" r="38" fill="#B5835A"/><circle cx="268" cy="132" r="20" fill="#E8C9A4"/>
+    <ellipse cx="200" cy="318" rx="105" ry="72" fill="#A9764E"/><ellipse cx="200" cy="334" rx="64" ry="46" fill="#E8C9A4"/>
+    <ellipse cx="146" cy="382" rx="40" ry="15" fill="#9A6A45"/><ellipse cx="254" cy="382" rx="40" ry="15" fill="#9A6A45"/>
+    <circle cx="200" cy="205" r="90" fill="#B5835A"/><ellipse cx="200" cy="240" rx="44" ry="33" fill="#E8C9A4"/><ellipse cx="200" cy="226" rx="15" ry="11" fill="#3B2A2A"/>
+    ${smile(200, 246)}${eye(164, 194)}${eye(236, 194)}${blush(140, 236)}${blush(260, 236)}
+    <path d="M126 280q74 34 148 0l-2 24q-72 32-144 0z" fill="#F5C451"/><rect x="152" y="292" width="26" height="56" rx="11" fill="#F5C451" transform="rotate(8 165 292)"/>`,
+  fox: `<g transform="rotate(35 320 300)"><ellipse cx="320" cy="300" rx="44" ry="96" fill="#F08A3C"/><ellipse cx="320" cy="228" rx="26" ry="30" fill="#FFF8F0"/></g>
+    <ellipse cx="200" cy="320" rx="92" ry="68" fill="#F08A3C"/><ellipse cx="200" cy="328" rx="48" ry="50" fill="#FFF8F0"/>
+    <ellipse cx="152" cy="382" rx="34" ry="14" fill="#3B2A3F"/><ellipse cx="248" cy="382" rx="34" ry="14" fill="#3B2A3F"/>
+    <path d="M118 175L140 66L204 138z" fill="#F08A3C"/><path d="M140 158L150 96L186 140z" fill="#3B2A3F"/>
+    <path d="M282 175L260 66L196 138z" fill="#F08A3C"/><path d="M260 158L250 96L214 140z" fill="#3B2A3F"/>
+    <path d="M104 196Q200 100 296 196Q282 282 200 302Q118 282 104 196z" fill="#F08A3C"/>
+    <path d="M112 210Q160 222 200 302Q130 290 112 210z" fill="#FFF8F0"/><path d="M288 210Q240 222 200 302Q270 290 288 210z" fill="#FFF8F0"/>
+    ${eye(166, 204)}${eye(234, 204)}${blush(138, 242)}${blush(262, 242)}<ellipse cx="200" cy="290" rx="13" ry="9" fill="#3B2A3F"/>`,
+  owl: `<ellipse cx="96" cy="270" rx="30" ry="78" fill="#6A4BB0" transform="rotate(14 96 270)"/><ellipse cx="304" cy="270" rx="30" ry="78" fill="#6A4BB0" transform="rotate(-14 304 270)"/>
+    <path d="M104 160L114 92L162 140z" fill="#7C5CC4"/><path d="M296 160L286 92L238 140z" fill="#7C5CC4"/>
+    <ellipse cx="200" cy="250" rx="112" ry="135" fill="#7C5CC4"/><ellipse cx="200" cy="300" rx="70" ry="78" fill="#B9A3F0"/>
+    <path d="M176 290q8 8 16 0M208 290q8 8 16 0M192 316q8 8 16 0M176 342q8 8 16 0M208 342q8 8 16 0" fill="none" stroke="#9C83E0" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="158" cy="196" r="42" fill="#FFFDF9" stroke="#F5C451" stroke-width="9"/><circle cx="242" cy="196" r="42" fill="#FFFDF9" stroke="#F5C451" stroke-width="9"/>
+    <circle cx="162" cy="200" r="17" fill="#2B2147"/><circle cx="238" cy="200" r="17" fill="#2B2147"/><circle cx="156" cy="193" r="6" fill="#fff"/><circle cx="232" cy="193" r="6" fill="#fff"/>
+    <path d="M186 236h28l-14 24z" fill="#F5A43C"/>${blush(124, 244)}${blush(276, 244)}
+    <ellipse cx="172" cy="384" rx="22" ry="10" fill="#F5A43C"/><ellipse cx="228" cy="384" rx="22" ry="10" fill="#F5A43C"/>`,
+  penguin: `<ellipse cx="92" cy="262" rx="24" ry="72" fill="#4A4390" transform="rotate(22 92 262)"/><ellipse cx="308" cy="262" rx="24" ry="72" fill="#4A4390" transform="rotate(-22 308 262)"/>
+    <ellipse cx="166" cy="382" rx="32" ry="12" fill="#F5A43C"/><ellipse cx="234" cy="382" rx="32" ry="12" fill="#F5A43C"/>
+    <ellipse cx="200" cy="245" rx="110" ry="140" fill="#4A4390"/><ellipse cx="200" cy="285" rx="74" ry="96" fill="#FFFDF9"/>
+    <path d="M126 196Q200 118 274 196Q276 250 200 256Q124 250 126 196z" fill="#FFFDF9"/>
+    ${eye(172, 190)}${eye(228, 190)}${blush(150, 222)}${blush(250, 222)}<path d="M186 208h28l-14 20z" fill="#F5A43C"/>
+    <path d="M120 240q80 34 160 0l-3 26q-77 30-154 0z" fill="#E8467C"/><rect x="226" y="254" width="24" height="58" rx="10" fill="#E8467C" transform="rotate(-8 238 254)"/>
+    <path d="M140 138q60-80 120 0z" fill="#F5C451"/><rect x="134" y="128" width="132" height="22" rx="11" fill="#E8B23C"/><circle cx="200" cy="76" r="15" fill="#FFFDF9"/>`,
+  turtle: `<ellipse cx="112" cy="352" rx="30" ry="24" fill="#A8D8A0"/><ellipse cx="270" cy="352" rx="30" ry="24" fill="#A8D8A0"/><path d="M66 318l-26 8 28 8z" fill="#A8D8A0"/>
+    <path d="M62 330Q190 120 318 330z" fill="#4FA36B"/><circle cx="190" cy="252" r="34" fill="#7CC98F"/><circle cx="122" cy="302" r="20" fill="#7CC98F"/><circle cx="258" cy="302" r="20" fill="#7CC98F"/>
+    <rect x="54" y="320" width="272" height="26" rx="13" fill="#3E8A57"/>
+    <rect x="276" y="262" width="52" height="56" rx="22" fill="#A8D8A0"/><circle cx="326" cy="258" r="52" fill="#A8D8A0"/>
+    ${eye(340, 246)}${blush(354, 274)}${smile(334, 280)}`
+};
+function sceneSVG(animal) {
+  let seed = 7 + animal.length * 13; const r = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  const spark = (x, y, s, c, d) => `<path class="tw" style="animation-delay:${d}s" transform="translate(${x} ${y}) scale(${s / 24})" d="M12 2c.8 5.4 2.6 7.2 8 8-5.4.8-7.2 2.6-8 8-.8-5.4-2.6-7.2-8-8 5.4-.8 7.2-2.6 8-8z" fill="${c}"/>`;
+  let stars = "";
+  for (let i = 0; i < 16; i++) stars += spark(Math.round(r() * 720), Math.round(20 + r() * 420), 10 + r() * 16, i % 3 ? "#FFFDF9" : "#F5C451", (r() * 2.8).toFixed(2));
+  const tree = (x, b, h) => `<path d="M${x} ${b - h}L${x - h * .3} ${b - h * .4}H${x + h * .3}z" fill="#2B5E5A"/><path d="M${x} ${b - h * .7}L${x - h * .4} ${b}H${x + h * .4}z" fill="#24504F"/><path d="M${x} ${b - h}L${x - h * .13} ${b - h * .8}Q${x} ${b - h * .74} ${x + h * .13} ${b - h * .8}z" fill="#FFFDF9"/>`;
+  let flakes = "";
+  for (let i = 0; i < 18; i++) flakes += `<circle class="flake" style="animation-duration:${(7 + r() * 7).toFixed(1)}s;animation-delay:-${(r() * 12).toFixed(1)}s" cx="${Math.round(r() * 760)}" cy="0" r="${(2 + r() * 3.2).toFixed(1)}" fill="#fff" opacity=".8"/>`;
+  return `<svg viewBox="0 0 760 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <defs><mask id="moonCut"><rect width="760" height="800" fill="#fff"/><circle cx="626" cy="120" r="50" fill="#000"/></mask>
+    <radialGradient id="moonGlow"><stop offset="0" stop-color="#F5C451" stop-opacity=".32"/><stop offset="1" stop-color="#F5C451" stop-opacity="0"/></radialGradient></defs>
+    <circle cx="600" cy="140" r="140" fill="url(#moonGlow)"/><circle cx="600" cy="140" r="56" fill="#F5C451" mask="url(#moonCut)"/>
+    ${stars}
+    <path d="M0 600Q180 520 380 585T760 560V800H0z" fill="#332B66"/>
+    ${tree(90, 590, 150)}${tree(170, 572, 110)}${tree(640, 585, 160)}${tree(712, 565, 105)}
+    <path d="M0 690Q210 610 430 670T760 650V800H0z" fill="#E9E4F7"/><path d="M0 738Q240 694 480 732T760 722V800H0z" fill="#D7CFEE"/>
+    <ellipse cx="380" cy="714" rx="140" ry="18" fill="#BFB5E2" opacity=".75"/>
+    <g transform="translate(180 322)"><g class="bob">${ANIMALS[animal] || ANIMALS.bunny}</g></g>
+    ${flakes}
+  </svg>`;
+}
+function renderStory(t) {
+  const list = C.stories || []; if (!list.length) return;
+  const s = list[dayNumber(t) % list.length];
+  $("stTitle").textContent = s.title;
+  $("stText").textContent = s.text;
+  $("stLesson").textContent = s.lesson;
+  $("stScene").innerHTML = sceneSVG(s.animal) + `<div class="cap">${ico("star")}Starring ${esc(s.hero)}</div>`;
+}
+function renderFact(t) {
+  const f = (C.about && C.about.facts) || []; if (!f.length) return;
+  $("abFact").innerHTML = `<div class="tile">${ico("sparkle")}</div><div><b>Did you know?</b><p>${esc(f[dayNumber(t) % f.length])}</p></div>`;
 }
 
 /* ---------- daily content: menu, week, dates ---------- */
@@ -662,8 +859,8 @@ function renderDayContent(t) {
   } else {
     $("mBody").innerHTML = `<div class="card closedbox rise"><div><div class="tile" style="margin:auto;width:84px;height:84px;font-size:42px">${ico("lunch")}</div><h3>Menu coming soon</h3><p class="mute" style="font-size:26px;margin:0">Ask our team about today's meals.</p></div></div>`;
   }
-  // moments date chip
-  $("moDate").textContent = `${MON[t.m - 1]} ${t.d}`;
+  renderStory(t);
+  renderFact(t);
   // learning week (Mon–Fri; on weekends show the coming week)
   const mon = addDays(t, t.wd === 0 ? 1 : t.wd === 6 ? 2 : 1 - t.wd), fri = addDays(mon, 4);
   $("lWeek").textContent = `Week of ${MON[mon.m - 1]} ${mon.d} – ${mon.m === fri.m ? "" : MON[fri.m - 1] + " "}${fri.d}`;
@@ -676,10 +873,16 @@ function renderDayContent(t) {
   }).join("") : `<div class="card ev"><div><h4>No upcoming dates right now</h4><p>Check the parent board or Lillio for news.</p></div></div>`;
 }
 
-/* ---------- moments, learning, spotlight ---------- */
-$("moTitle").textContent = C.moments.title;
-$("moRoom").textContent = C.moments.room;
-$("collage").innerHTML = C.moments.photos.slice(0, 3).map(p => `<div class="photo"><img src="${esc(p.src)}" alt=""><div class="cap">${ico("camera")}${esc(p.caption)}</div></div>`).join("");
+/* ---------- about, learning ---------- */
+{
+  const A = C.about, nEdu = ((C.educators && C.educators.list) || []).length;
+  $("abTitle").textContent = A.title;
+  $("abIntro").textContent = A.intro;
+  $("abStats").innerHTML = A.stats.map(x => `<div class="card stat"><b class="num">${esc(x.value === "auto" ? nEdu : x.value)}</b><span>${esc(x.label)}</span></div>`).join("");
+  const roomCol = ["#F5C451", "#F58BB0", "#B9A3F0", "#7FB5FF", "#8FD6A8"];
+  $("abRooms").innerHTML = A.rooms.map((r, i) => `<span class="chip"><span style="color:${roomCol[i % roomCol.length]};display:inline-flex">${ico("star")}</span>${esc(r)}</span>`).join("");
+  $("abPhotos").innerHTML = A.photos.slice(0, 3).map(p => `<div class="photo"><img src="${esc(p.src)}" alt=""><div class="cap">${ico("camera")}${esc(p.caption)}</div></div>`).join("");
+}
 $("progs").innerHTML = C.learning.programs.map((p, i) => `<div class="card prog">${ico(p.icon, "wm")}
   <div class="ptop"><div class="tile${i === 1 ? " b" : ""}">${ico(p.icon)}</div><div class="label">${esc(p.name)}</div></div>
   <h3>${esc(p.theme)}</h3><p>${esc(p.about)}</p>
@@ -733,6 +936,19 @@ addEventListener("keydown", e => {
   else if (["ArrowLeft", "MediaTrackPrevious", "MediaRewind"].includes(e.key)) { show(idx - 1); e.preventDefault(); }
   else if ([" ", "Enter", "MediaPlayPause", "k", "K"].includes(e.key) || e.keyCode === 179) { setPaused(!paused); e.preventDefault(); }
 });
+
+/* pick up edits by itself: every 10 minutes, compare the live page with the one on screen and reload if it changed */
+{
+  const fetchText = url => fetch(url, {cache: "no-store"}).then(r => r.ok ? r.text() : null).catch(() => null);
+  let onScreen = null;
+  fetchText(location.href).then(t => { onScreen = t; });
+  setInterval(async () => {
+    const latest = await fetchText(location.pathname + "?check=" + Date.now());
+    if (!latest || onScreen === null || latest === onScreen) return;
+    const p = new URLSearchParams(location.search); p.set("v", Date.now());
+    location.replace(location.pathname + "?" + p.toString());   // fresh address so no old copy is reused
+  }, 10 * 60000);
+}
 
 /* keep the screen awake where the browser allows it */
 const keepAwake = async () => { try { if ("wakeLock" in navigator && document.visibilityState === "visible") await navigator.wakeLock.request("screen"); } catch (e) {} };
