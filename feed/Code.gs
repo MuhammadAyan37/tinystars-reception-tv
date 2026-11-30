@@ -7,17 +7,24 @@
  * Deploy: Deploy > New deployment > Web app
  *         Execute as: Me    Who has access: Anyone
  * Food photos: Project Settings > Script Properties > UNSPLASH_ACCESS_KEY
+ * TV-sized clips: a nightly GitHub workflow (tools/convert_clips.py) shrinks 4K clips to
+ *   720p and saves them in the subfolder "TV clips (made automatically)". It signs in with
+ *   the CONVERTER_TOKEN script property; run setupConverter() once to create it.
  */
 const FOLDER_ID = '1TfKd5wzDB3Y629k69js-R-uzA4BfX12x'; // Drive folder "All tinystars"
+const TV_FOLDER = 'TV clips (made automatically)';       // inside it, made by the converter
 const PHOTOS_PER_DAY = 6;
 const SHORT_VIDEO_MB = 12;  // "short clips": videos up to this size can be shown
 const MAX_VIDEO_PX = 1920;  // 1080p at most: 4K clips are too heavy for the Fire TV Stick and lag
+const MAX_SOURCE_MB = 25;   // 4K clips up to this size get a TV-sized copy
 const CLIPS_PER_DAY = 4;    // the TV plays these back to back as a ~10-second montage
 const TZ = 'America/Regina';
 
 function doGet(e) {
   const p = (e && e.parameter) || {};
   try {
+    if (p.todo) return out_(todo_(p.token));
+    if (p.src) return ContentService.createTextOutput(source_(p.src, p.token));
     if (p.photo) return out_(photo_(p.photo));
     if (p.video && p.raw) return ContentService.createTextOutput(video_(p.video).data);   // plain base64, cheaper for the TV to decode
     if (p.video) return out_(video_(p.video));
@@ -28,45 +35,67 @@ function doGet(e) {
   }
 }
 
+// The converter sends each finished TV-sized clip here.
+function doPost(e) {
+  try {
+    return out_(saveClip_(JSON.parse(e.postData.contents)));
+  } catch (err) {
+    return out_({ error: String((err && err.message) || err) });
+  }
+}
+
 function out_(obj) {
   return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
 }
 
 const hash_ = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
+const isPhoto_ = f => /^image\//.test(f.mimeType) || /\.(heic|heif|jpe?g|png|webp)$/i.test(f.name);
+const isVideo_ = f => /^video\//.test(f.mimeType) || /\.(mov|mp4|m4v)$/i.test(f.name);
+const vm_ = f => f.videoMediaMetadata || {};
+const px_ = f => Math.max(Number(vm_(f).width || 0), Number(vm_(f).height || 0));
+
+// Every file in the folder and its subfolders, with camera details. Files in the
+// TV clips folder are marked tvCopy.
+function allFiles_() {
+  const auth = { headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() } };
+  const fields = 'nextPageToken,files(id,name,mimeType,size,starred,createdTime,imageMediaMetadata(time,width,height),videoMediaMetadata(durationMillis,width,height))';
+  const all = [], folders = [[FOLDER_ID, false]];
+  while (folders.length) {
+    const [parent, tv] = folders.shift();
+    let page = '';
+    do {
+      const q = encodeURIComponent("'" + parent + "' in parents and trashed = false");
+      const r = JSON.parse(UrlFetchApp.fetch('https://www.googleapis.com/drive/v3/files?pageSize=1000&q=' + q + '&fields=' + encodeURIComponent(fields) + (page ? '&pageToken=' + page : ''), auth).getContentText());
+      (r.files || []).forEach(f => {
+        if (f.mimeType === 'application/vnd.google-apps.folder') folders.push([f.id, tv || f.name === TV_FOLDER]);
+        else { f.tvCopy = tv; all.push(f); }
+      });
+      page = r.nextPageToken || '';
+    } while (page);
+  }
+  return all;
+}
 
 // The best photos and videos in the folder (and its subfolders), cached for an hour.
 // New uploads are picked up automatically. "Best" means:
 //  - photos taken within 10 seconds of each other count as one shot (bursts, retakes),
 //    and only the best of each is used: a starred photo first, otherwise the
 //    sharpest-looking one (largest file, since blurry photos compress smaller);
-//  - small images (screenshots, thumbnails) and video clips under 2.5 seconds are skipped,
-//    and so are 4K clips (the TV can't play them smoothly; record in 1080p to include them);
+//  - small images (screenshots, thumbnails) and video clips under 2.5 seconds are skipped;
+//  - 4K clips are never sent to the TV (too heavy for the Fire TV Stick); their 720p
+//    copies from the TV clips folder are used instead;
 //  - starred photos and videos are always included. Star a file in Drive to feature it.
 function library_() {
   const cache = CacheService.getScriptCache();
-  const hit = cache.get('lib4');
+  const hit = cache.get('lib5');
   if (hit) return JSON.parse(hit);
-  const auth = { headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() } };
-  const fields = 'nextPageToken,files(id,name,mimeType,size,starred,createdTime,imageMediaMetadata(time,width,height),videoMediaMetadata(durationMillis,width,height))';
-  const all = [], folders = [FOLDER_ID];
-  while (folders.length) {
-    const parent = folders.shift();
-    let page = '';
-    do {
-      const q = encodeURIComponent("'" + parent + "' in parents and trashed = false");
-      const r = JSON.parse(UrlFetchApp.fetch('https://www.googleapis.com/drive/v3/files?pageSize=1000&q=' + q + '&fields=' + encodeURIComponent(fields) + (page ? '&pageToken=' + page : ''), auth).getContentText());
-      (r.files || []).forEach(f => f.mimeType === 'application/vnd.google-apps.folder' ? folders.push(f.id) : all.push(f));
-      page = r.nextPageToken || '';
-    } while (page);
-  }
+  const all = allFiles_();
   // when the photo was taken (from the camera), or null if unknown
   const when = f => {
     const t = f.imageMediaMetadata && f.imageMediaMetadata.time;          // "2026:10:31 10:15:03"
     const d = t ? new Date(t.replace(/^(\d{4}):(\d{2}):(\d{2})/, '$1-$2-$3').replace(' ', 'T')) : null;
     return d && !isNaN(d) ? d.getTime() : null;
   };
-  const isPhoto = f => /^image\//.test(f.mimeType) || /\.(heic|heif|jpe?g|png|webp)$/i.test(f.name);
-  const isVideo = f => /^video\//.test(f.mimeType) || /\.(mov|mp4|m4v)$/i.test(f.name);
   const bestOf = (list, score) => {
     list.sort((a, b) => (when(a) || 0) - (when(b) || 0));
     const picks = [];
@@ -81,23 +110,20 @@ function library_() {
     list.forEach(f => { if (f.starred && picks.indexOf(f) < 0) picks.push(f); });
     return picks;
   };
-  const photos = bestOf(all.filter(f => isPhoto(f) && !(f.imageMediaMetadata && Math.max(f.imageMediaMetadata.width || 0, f.imageMediaMetadata.height || 0) < 1200)),
+  const photos = bestOf(all.filter(f => isPhoto_(f) && !(f.imageMediaMetadata && Math.max(f.imageMediaMetadata.width || 0, f.imageMediaMetadata.height || 0) < 1200)),
     f => (f.starred ? 1e12 : 0) + Number(f.size || 0)).map(f => [f.id, f.name]);
-  // videos: short clips that are long enough to enjoy; starred ones come first
-  const vm = f => f.videoMediaMetadata || {};
-  const videos = all.filter(f => isVideo(f) && Number(f.size || 0) <= SHORT_VIDEO_MB * 1048576
-      && Number(vm(f).durationMillis || 0) >= 2500
-      && Math.max(Number(vm(f).width || 0), Number(vm(f).height || 0)) > 0
-      && Math.max(Number(vm(f).width || 0), Number(vm(f).height || 0)) <= MAX_VIDEO_PX)
+  // videos: short clips the TV can play smoothly (1080p or smaller); starred ones come first
+  const videos = all.filter(f => isVideo_(f) && Number(f.size || 0) <= SHORT_VIDEO_MB * 1048576
+      && Number(vm_(f).durationMillis || 0) >= 2500 && px_(f) > 0 && px_(f) <= MAX_VIDEO_PX)
     .map(f => [f.id, f.name, Number(f.size || 0), f.starred ? 1 : 0]);
   const res = {};
-  all.filter(isVideo).forEach(f => { const k = Math.max(Number(vm(f).width || 0), Number(vm(f).height || 0)) || 'unknown'; res[k] = (res[k] || 0) + 1; });
+  all.filter(isVideo_).forEach(f => { const k = px_(f) || 'unknown'; res[k] = (res[k] || 0) + 1; });
   // a fixed shuffle, so each day mixes moments from different days and events
   photos.sort((a, b) => hash_(a[0]) - hash_(b[0]));
   videos.sort((a, b) => (b[3] - a[3]) || (hash_(a[0]) - hash_(b[0])));
   const lib = { photos, videos, total: all.length, videoSizes: res };
   const s = JSON.stringify(lib);
-  if (s.length < 95000) cache.put('lib4', s, 3600);
+  if (s.length < 95000) cache.put('lib5', s, 3600);
   return lib;
 }
 
@@ -139,6 +165,67 @@ function video_(id) {
   return { id, type: f.getMimeType(), data: Utilities.base64Encode(f.getBlob().getBytes()) };
 }
 
+// ---------- TV-sized clips (used by the nightly converter) ----------
+
+function checkToken_(token) {
+  const key = PropertiesService.getScriptProperties().getProperty('CONVERTER_TOKEN');
+  if (!key || String(token || '') !== key) throw new Error('not allowed');
+}
+
+function tvFolder_() {
+  const parent = DriveApp.getFolderById(FOLDER_ID), it = parent.getFoldersByName(TV_FOLDER);
+  return it.hasNext() ? it.next() : parent.createFolder(TV_FOLDER);
+}
+
+// 4K clips that don't have a TV-sized copy yet.
+function sources_() {
+  const all = allFiles_(), done = {};
+  all.forEach(f => { const m = f.tvCopy && /^tv_(.+)\.mp4$/.exec(f.name); if (m) done[m[1]] = 1; });
+  return all.filter(f => !f.tvCopy && isVideo_(f) && px_(f) > MAX_VIDEO_PX && Number(vm_(f).durationMillis || 0) >= 2500
+    && Number(f.size || 0) <= MAX_SOURCE_MB * 1048576 && !done[f.id]);
+}
+
+function todo_(token) {
+  checkToken_(token);
+  const list = sources_();
+  return { todo: list.slice(0, 60).map(f => ({ id: f.id, name: f.name })), remaining: list.length };
+}
+
+// One 4K clip, whole, for the converter.
+function source_(id, token) {
+  checkToken_(token);
+  if (!sources_().some(f => f.id === id)) throw new Error('not a clip to convert');
+  return Utilities.base64Encode(DriveApp.getFileById(id).getBlob().getBytes());
+}
+
+// Save a finished TV-sized copy next to the others.
+function saveClip_(body) {
+  checkToken_(body.token);
+  const src = String(body.src || '');
+  const source = sources_().find(f => f.id === src);
+  if (!source) throw new Error('not a clip to convert');
+  const bytes = Utilities.base64Decode(String(body.data || ''));
+  if (bytes.length < 10000 || bytes.length > SHORT_VIDEO_MB * 1048576) throw new Error('bad size');
+  if (String.fromCharCode(bytes[4], bytes[5], bytes[6], bytes[7]) !== 'ftyp') throw new Error('not an MP4');
+  const file = tvFolder_().createFile(Utilities.newBlob(bytes, 'video/mp4', 'tv_' + src + '.mp4'));
+  file.setDescription('720p copy of ' + source.name + ' for the reception TV');
+  if (source.starred) file.setStarred(true);
+  CacheService.getScriptCache().remove('lib5');
+  return { ok: true, id: file.getId() };
+}
+
+// Run once from the editor: creates the converter's password and shows it in the log.
+function setupConverter() {
+  const props = PropertiesService.getScriptProperties();
+  let key = props.getProperty('CONVERTER_TOKEN');
+  if (!key) { key = Utilities.getUuid().replace(/-/g, '') + Utilities.getUuid().replace(/-/g, ''); props.setProperty('CONVERTER_TOKEN', key); }
+  tvFolder_();
+  Logger.log('Copy this into the GitHub secret FEED_TOKEN: ' + key);
+  Logger.log('4K clips waiting for a TV copy: ' + sources_().length);
+}
+
+// ---------- food photos ----------
+
 // A food photo from Unsplash for a dish name, cached for 6 hours.
 function food_(q) {
   q = String(q).slice(0, 80);
@@ -161,13 +248,4 @@ function food_(q) {
 // Run this once from the editor to check everything works.
 function test() {
   Logger.log(JSON.stringify(today_()));
-}
-
-// Run from the editor to see which clips the TV can use (1080p or smaller).
-function videoReport() {
-  const auth = { headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() } };
-  const q = encodeURIComponent("'" + FOLDER_ID + "' in parents and trashed = false and mimeType contains 'video/'");
-  const r = JSON.parse(UrlFetchApp.fetch('https://www.googleapis.com/drive/v3/files?pageSize=1000&q=' + q + '&fields=files(name,size,videoMediaMetadata)', auth).getContentText());
-  (r.files || []).filter(f => f.videoMediaMetadata && Math.max(f.videoMediaMetadata.width, f.videoMediaMetadata.height) <= MAX_VIDEO_PX)
-    .forEach(f => Logger.log(f.name + '  ' + Math.round(f.size / 1048576) + ' MB  ' + (f.videoMediaMetadata.durationMillis / 1000).toFixed(1) + ' s  ' + f.videoMediaMetadata.width + 'x' + f.videoMediaMetadata.height));
 }
