@@ -24,7 +24,8 @@ const CONFIG = {
   // so "America/Regina" keeps the TV correct even on devices with older time-zone data.
   timeZone: "America/Regina",
   slideSeconds: 15,                // how long each slide stays up
-  slides: ["welcome", "menu", "story", "about", "dates", "learning"], // order; remove one to hide it
+  slideSecondsFor: { story: 30, moments: 24 },  // slides that need longer (the story gets 30 seconds so kids can finish reading)
+  slides: ["welcome", "menu", "story", "about", "moments", "dates", "learning"], // order; remove one to hide it
   showSampleNotes: true,           // small "sample content" line on sections marked sample: true
   autoReloadHour: 3,               // reloads once a day at 3 AM to pick up your edits (null = off)
 
@@ -52,12 +53,23 @@ const CONFIG = {
 
   // Days the centre is closed (holidays, PD days). The TV shows "Closed" and skips to the next open day.
   closures: [
-    { from: "2026-12-25", to: "2027-01-03", title: "Merry Christmas!", text: "Centre closed for the holidays · reopens Monday, January 4, 2027" }
+    // status = the header chip on that day; the "we reopen ..." line is worked out automatically.
+    { from: "2026-11-30", to: "2026-11-30", title: "PD Day", status: "Closed for PD Day",
+      text: "Our team is spending the day on professional development, learning new ways to help your child shine." },
+    { from: "2026-12-25", to: "2027-01-03", title: "Merry Christmas!", status: "Closed for the holidays", reminder: "Holiday break",
+      text: "Wishing all our Tiny Stars families a cozy, joyful holiday season." }
   ],
+
+  // ---------- Daily photos & videos (Google Drive) and food photos (Unsplash) ----------
+  // A small Google Apps Script under marketing@tinystars.ca picks a new set every day from
+  // the Drive folder "All tinystars" (just add photos/videos there), and finds a food photo
+  // for each meal on the menu. Its code is in feed/Code.gs. Leave url empty to turn this off.
+  feed: { url: "https://script.google.com/macros/s/AKfycbwGgOxEgSPli_8ZgGHWldHk1LWD44RA1yWECYlajjvgeYTyTLAJOrr0IODsQcSouPD2/exec" },
 
   // ---------- Slide 2: Today's menu (November & December 2026 menus) ----------
   menu: {
     labels: { morning: "Breakfast", lunch: "Lunch", afternoon: "Evening snack" },
+    taglines: { morning: "A warm start to the day", lunch: "Hot lunch, made fresh", afternoon: "A little boost before home time" },
     nutFree: true,
     note: "Please tell us about any changes to your child's allergies or dietary restrictions. Meals are adapted to age and dietary needs.",
     // Use " / " to add a second option (shown as "Or: ...").
@@ -157,24 +169,31 @@ const CONFIG = {
   // ---------- Slide 4: Weekly learning & themes ----------
   learning: {
     sample: true,
+    // week: one activity per weekday (keep each under ~28 characters). Closed days fill in automatically.
     programs: [
-      { name: "Infant & Toddler", icon: "bottle", theme: "Snowy senses",
+      { name: "Infant & Toddler", ages: "Ages 0–3", icon: "bottle", theme: "Snowy senses",
         about: "Exploring warm and cold, soft and crunchy, with songs and sensory bins.",
+        week: { mon: "Ice & water sensory bins", tue: "Soft & crunchy textures", wed: "Snowflake songs & shakers", thu: "Cotton-ball snow painting", fri: "Cozy blanket story time" },
         focus: ["Sensory play", "Music", "First words"] },
-      { name: "Preschool & Pre-K", icon: "blocks", theme: "Winter animals",
+      { name: "Preschool & Pre-K", ages: "Ages 3–5", icon: "blocks", theme: "Winter animals",
         about: "Who hibernates, who migrates, and how animals stay warm in the cold.",
+        week: { mon: "Who hibernates? Bear dens", tue: "Penguin waddle counting", wed: "Animal tracks in the snow", thu: "Blubber glove experiment", fri: "Arctic animal puppet show" },
         focus: ["Science", "Early literacy", "Counting"] },
-      { name: "OSC", icon: "backpack", theme: "Kindness project",
+      { name: "OSC", ages: "Ages 5–12", icon: "backpack", theme: "Kindness project",
         about: "Designing handmade cards and crafts to share with our community.",
+        week: { mon: "Brainstorm: who to thank", tue: "Design handmade cards", wed: "Write kindness notes", thu: "Kindness garland craft", fri: "Share & deliver our gifts" },
         focus: ["Art & design", "Teamwork", "Writing"] }
     ]
   },
 
   // ---------- Slide 5: Upcoming dates & educator spotlight ----------
   dates: {
-    items: [   // past dates hide automatically; the first 4 upcoming ones show
+    // Past dates hide automatically; the next 3 show. highlight: true marks closures.
+    // countdown: "..." shows a big "days until" counter for that date.
+    items: [
+      { date: "2026-11-30", title: "PD Day",                  detail: "Centre closed for staff professional development.", highlight: true },
       { date: "2026-12-24", title: "Holiday turkey feast",    detail: "Turkey, mashed potatoes, gravy & dinner rolls at lunch." },
-      { date: "2026-12-25", title: "Holiday closure begins",  detail: "Centre closed December 25 – January 3." },
+      { date: "2026-12-25", title: "Holiday closure begins",  detail: "Centre closed December 25 – January 3.", highlight: true, countdown: "winter break" },
       { date: "2027-01-04", title: "Welcome back!",           detail: "We reopen for the new year." }
     ]
   },
@@ -330,15 +349,46 @@ h1 em{font-style:normal;color:var(--gold)}
 .pill svg{font-size:26px;color:var(--berry-l)}
 #mBody{display:grid;min-height:0}
 .meals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;height:100%}
-.meal{padding:36px;display:flex;flex-direction:column;gap:26px;position:relative;overflow:hidden}
-.meal.hi{background:rgba(255,255,255,.085);border-color:rgba(245,196,81,.32)}
-.meal .label{font-size:24px}
-.meal h3{margin:0;font-size:58px;line-height:1.16;font-weight:700;letter-spacing:-.02em;text-wrap:balance;position:relative}
 .wm{position:absolute;right:-26px;bottom:-34px;font-size:300px;color:rgba(255,253,249,.045);stroke-width:1.2}
 .ptop{display:flex;align-items:center;gap:18px}
-.alt{position:relative}
-.alt{margin-top:auto;display:flex;align-items:center;gap:12px;font-size:23px;color:var(--mute);padding-top:20px;border-top:1px solid var(--line)}
-.alt svg{color:var(--berry-l);font-size:26px}
+#mBody{min-height:0}
+.meal{min-height:0;padding:32px 34px 0;display:flex;flex-direction:column;gap:20px;position:relative;overflow:hidden}
+.meal.mb{--ac:#F5C451;--acs:rgba(245,196,81,.15);background:radial-gradient(520px 340px at 100% 100%,rgba(245,166,35,.20),transparent 70%),var(--card)}
+.meal.ml{--ac:#F58BB0;--acs:rgba(232,70,124,.17);background:radial-gradient(520px 340px at 100% 100%,rgba(232,70,124,.20),transparent 70%),rgba(255,255,255,.075);border-color:rgba(245,139,176,.30)}
+.meal.ms{--ac:#B9A2FF;--acs:rgba(139,92,246,.2);background:radial-gradient(520px 340px at 100% 100%,rgba(139,92,246,.22),transparent 70%),var(--card)}
+.meal::before{content:"";position:absolute;inset:0 0 auto 0;height:6px;background:linear-gradient(90deg,var(--ac),transparent 85%)}
+.meal .tile{background:var(--acs);color:var(--ac)}
+.meal .label{font-size:26px;color:var(--ac)}
+.meal .tagline{font-size:18px;color:var(--faint);margin-top:2px}
+.meal h3{margin:0;font-size:52px;line-height:1.12;font-weight:800;letter-spacing:-.025em;text-wrap:balance;position:relative}
+.meal h3.m{font-size:44px}.meal h3.l{font-size:38px}
+.side{display:flex;align-items:center;gap:10px;font-size:22px;font-weight:600;color:var(--ac);margin-top:-6px}
+.side svg{font-size:22px}
+.fg{display:flex;flex-wrap:wrap;gap:8px;position:relative}
+.fg span{display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 14px;border-radius:999px;font-size:18px;font-weight:600;background:rgba(255,255,255,.07);border:1px solid var(--line)}
+.fg i{width:10px;height:10px;border-radius:50%;display:block}
+/* photo slot: shows the dish photo when one is available, otherwise a soft glow with a fine line icon */
+.mslot{flex:1 1 0;min-height:0;margin:4px -34px 0;position:relative;display:grid;place-items:center;border-top:1px solid var(--line);background:radial-gradient(55% 75% at 50% 110%,var(--acs),transparent 72%),repeating-linear-gradient(135deg,rgba(255,255,255,.018) 0 2px,transparent 2px 14px);background-size:cover;background-position:center}
+.mslot.has{background-size:cover;background-position:center}
+.mslot.has .mico{display:none}
+.mslot.has::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(28,24,56,.55),transparent 28%,transparent 75%,rgba(0,0,0,.25))}
+.credit{position:absolute;right:12px;bottom:10px;font-size:13px;font-weight:500;color:rgba(255,255,255,.8);background:rgba(10,8,24,.45);padding:4px 10px;border-radius:999px}
+/* moments */
+.s8{display:grid;grid-template-rows:auto minmax(0,1fr);gap:26px;height:100%}
+.mtop{display:flex;align-items:flex-end;justify-content:space-between}
+.mgrid{display:grid;grid-template-columns:1.9fr 1fr 1fr;grid-template-rows:1fr 1fr;gap:20px;min-height:0}
+.mt{position:relative;border-radius:26px;overflow:hidden;background:#1C1838;border:1px solid var(--line);box-shadow:0 24px 48px rgba(6,4,20,.35)}
+.mt.big{grid-row:1/3}
+.mt img,.mt video{width:100%;height:100%;object-fit:cover;display:block;transition:opacity .6s}
+.mt img{animation:kb 16s ease-in-out infinite alternate}
+@keyframes kb{from{transform:scale(1)}to{transform:scale(1.08)}}
+.mlive{position:absolute;left:20px;bottom:20px;display:inline-flex;align-items:center;gap:10px;height:48px;padding:0 18px;border-radius:999px;font-size:20px;font-weight:600;background:rgba(20,18,38,.6);border:1px solid rgba(255,255,255,.18);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.mlive svg{color:var(--gold)}
+.mico{font-size:120px;color:var(--ac);opacity:.5;stroke-width:.9;filter:drop-shadow(0 0 28px var(--ac))}
+.alt{position:relative;display:flex;align-items:center;gap:12px;font-size:22px;color:var(--mute);margin:0 -34px;padding:16px 34px;border-top:1px solid var(--line);background:rgba(0,0,0,.12)}
+.alt svg{color:#7DD3A0;font-size:26px}
+.alt b{color:var(--ink);font-weight:600}
+.reopen{display:inline-flex;align-items:center;gap:12px;margin-top:26px;padding:14px 26px;border-radius:999px;background:var(--gold-s);border:1px solid rgba(245,196,81,.35);color:var(--gold);font-size:26px;font-weight:700}
 .note{display:flex;align-items:center;gap:12px;font-size:21px;color:var(--mute)}
 .note svg{font-size:24px;color:var(--gold)}
 .closedbox{display:grid;place-items:center;text-align:center;padding:40px;height:100%}
@@ -383,57 +433,90 @@ h1 em{font-style:normal;color:var(--gold)}
 .tags{display:flex;gap:12px}
 /* slide 4 */
 .s4{display:grid;grid-template-rows:auto 1fr auto;gap:26px;height:100%}
-.progs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
-.prog{padding:36px;display:flex;flex-direction:column;gap:20px;position:relative;overflow:hidden}
-.prog .label{font-size:24px}
-.prog h3{margin:10px 0 0;font-size:54px;font-weight:700;letter-spacing:-.02em;line-height:1.08;position:relative}
-.prog p{margin:0;font-size:26px;line-height:1.45;color:var(--mute);position:relative}
+.progs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;min-height:0}
+.prog{padding:30px 32px;display:flex;flex-direction:column;gap:18px;position:relative;overflow:hidden}
+.prog.p0{--ac:#F5C451;--acs:rgba(245,196,81,.14);--acb:rgba(245,196,81,.45)}
+.prog.p1{--ac:#F58BB0;--acs:rgba(232,70,124,.16);--acb:rgba(245,139,176,.5)}
+.prog.p2{--ac:#B9A2FF;--acs:rgba(139,92,246,.2);--acb:rgba(185,162,255,.5)}
+.prog::before{content:"";position:absolute;inset:0 0 auto 0;height:6px;background:linear-gradient(90deg,var(--ac),transparent 85%)}
+.prog .tile{background:var(--acs);color:var(--ac)}
+.prog .label{font-size:25px;color:var(--ac)}
+.age{margin-left:auto;font-size:18px;font-weight:600;padding:8px 14px;border-radius:999px;background:rgba(255,255,255,.07);border:1px solid var(--line);color:var(--mute);white-space:nowrap}
+.theme small{display:block;font-size:16px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--faint)}
+.theme h3{margin:6px 0 0;font-size:48px;font-weight:800;letter-spacing:-.025em;line-height:1.05}
+.theme p{margin:10px 0 0;font-size:21px;line-height:1.4;color:var(--mute)}
+.days{display:grid;gap:7px}
+.dr{display:grid;grid-template-columns:58px minmax(0,1fr) auto;align-items:center;gap:12px;height:52px;padding:0 14px 0 6px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.05)}
+.dd{display:flex;flex-direction:column;align-items:center;line-height:1}
+.dd b{font-size:14px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--ac)}
+.dd em{font-style:normal;font-size:21px;font-weight:700;margin-top:4px}
+.dt{font-size:21px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dr.today{background:var(--acs);border-color:var(--acb);box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.dr.today .dt{font-weight:700}
+.tg{font-size:14px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;padding:6px 10px;border-radius:999px;background:var(--ac);color:#1B1733}
+.dr.past{opacity:.48}
+.ck{color:var(--ac);font-size:22px}
+.dr.closed{background:rgba(232,70,124,.08);border-color:rgba(232,70,124,.25)}
+.dr.closed .dt{color:var(--berry-l);font-weight:600}
 .prog .chips{margin-top:auto;position:relative}
-.prog .chips span{font-size:20px;padding:10px 16px}
+.prog .chips span{font-size:17px;padding:7px 13px}
 .chips{display:flex;flex-wrap:wrap;gap:10px}
 .chips span{font-size:18px;font-weight:600;padding:8px 14px;border-radius:999px;background:rgba(255,255,255,.07);border:1px solid var(--line)}
 /* slide 5 */
-.s5{display:grid;grid-template-columns:minmax(0,1fr) 700px;gap:28px;height:100%}
-.up{display:grid;grid-template-rows:auto 1fr auto;gap:24px}
-.list{display:grid;gap:18px;align-content:start;grid-auto-rows:minmax(120px,168px)}
-.ev{display:flex;align-items:center;gap:24px;padding:16px 26px 16px 16px}
-.cal{width:104px;height:104px;border-radius:20px;background:rgba(255,255,255,.07);border:1px solid var(--line);display:grid;place-content:center;text-align:center;flex:none}
-.cal span{font-size:20px;font-weight:600;color:var(--gold)}
-.cal b{font-size:46px;font-weight:700;line-height:1;letter-spacing:-.03em}
-.ev h4{margin:0;font-size:32px;font-weight:700;letter-spacing:-.01em}
-.ev p{margin:8px 0 0;font-size:22px;color:var(--mute)}
-.ev .cal{width:120px;height:120px}
-.ev .wd{margin-left:auto;font-size:20px;color:var(--faint);white-space:nowrap}
-.spot{padding:36px;display:flex;flex-direction:column;gap:18px}
-.who{display:flex;align-items:center;gap:26px;margin-top:6px}
-.av{width:150px;height:150px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:54px;font-weight:700;color:#fff;background:linear-gradient(140deg,var(--berry),#7a3fa8);box-shadow:0 0 0 6px rgba(245,196,81,.35);overflow:hidden}
+.s5{display:grid;grid-template-columns:1040px minmax(0,1fr);gap:28px;height:100%}
+.up{display:flex;flex-direction:column;gap:22px}
+.av{border-radius:50%;flex:none;display:grid;place-items:center;font-weight:800;color:#FFFDF9;overflow:hidden}
 .av img{width:100%;height:100%;object-fit:cover}
-.who h3{margin:0;font-size:56px;font-weight:700;letter-spacing:-.02em;line-height:1.05}
-.nextup{margin-top:auto;padding-top:22px;border-top:1px solid var(--line)}
-.nextup .mute{font-size:20px}
-.nextup>div{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
 .mini{display:inline-flex;align-items:center;gap:10px;height:54px;padding:0 18px 0 7px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid var(--line);font-size:21px;font-weight:600}
 .mini b{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--gold-s);color:var(--gold);font-size:19px}
-.who p{margin:6px 0 0;font-size:21px;color:var(--mute);line-height:1.4}
-.quote{font-size:33px;line-height:1.38;font-weight:600;letter-spacing:-.01em;margin:10px 0 0;text-wrap:balance}
-.quote::before{content:"“";color:var(--gold);font-size:56px;line-height:0;vertical-align:-.38em;margin-right:6px}
-.fav{display:grid;gap:12px;margin-top:auto}
-.fav div{display:flex;justify-content:space-between;gap:16px;font-size:21px;padding-top:12px;border-top:1px solid var(--line)}
-.fav span{color:var(--mute)}.fav b{font-weight:600;text-align:right}
+/* educator of the day: hero card */
+.hero-edu{position:relative;overflow:hidden;padding:40px 48px;display:flex;flex-direction:column;background:radial-gradient(640px 460px at 0% 0%,rgba(245,196,81,.15),transparent 62%),radial-gradient(680px 520px at 100% 100%,rgba(232,70,124,.18),transparent 62%),linear-gradient(150deg,rgba(255,255,255,.09),rgba(255,255,255,.03))!important;border-color:rgba(245,196,81,.28)!important}
+.wmstar{position:absolute;right:-90px;top:-80px;font-size:520px;color:rgba(245,196,81,.06);stroke-width:.8}
+.he-top{display:flex;justify-content:space-between;align-items:center;position:relative}
+.he-top .chip{height:48px;font-size:20px}
+.he-who{display:flex;align-items:center;gap:40px;margin-top:30px;position:relative}
+.ring{width:224px;height:224px;border-radius:50%;padding:7px;flex:none;background:conic-gradient(from 200deg,#F5C451,#E8467C,#8B5CF6,#F5C451);box-shadow:0 26px 60px rgba(0,0,0,.45),0 0 90px rgba(245,196,81,.2)}
+.ring .av{width:100%;height:100%;font-size:100px;background:radial-gradient(circle at 30% 25%,#3A3180,#1C1838)}
+.he-name{margin:0;font-size:104px;font-weight:800;letter-spacing:-.04em;line-height:.95}
+.he-room{margin-top:20px;height:50px;font-size:21px}
+.he-quote{position:relative;margin:40px 0 0;padding-left:32px;border-left:4px solid rgba(245,196,81,.65);font-size:33px;line-height:1.5;font-weight:500;color:#F3EDFF;text-wrap:pretty}
+.he-sign{position:relative;margin-top:18px;padding-left:36px;font-size:23px;font-weight:600;color:var(--gold)}
+.he-next{position:relative;margin-top:auto;display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding-top:22px;border-top:1px solid var(--line)}
+.he-next .mute{font-size:20px;margin-right:6px}
+/* dates timeline */
+.tl{display:grid;gap:16px}
+.tli{display:grid;grid-template-columns:112px minmax(0,1fr);gap:16px}
+.tld{border-radius:22px;background:rgba(255,255,255,.06);border:1px solid var(--line);display:grid;place-content:center;text-align:center;padding:12px 0}
+.tld span{font-size:19px;font-weight:600;color:var(--gold)}
+.tld b{font-size:48px;font-weight:800;line-height:1;letter-spacing:-.03em}
+.tld em{font-style:normal;font-size:17px;color:var(--faint);margin-top:4px}
+.tlc{border-radius:22px;padding:18px 22px;background:rgba(255,255,255,.05);border:1px solid var(--line);display:flex;flex-direction:column;justify-content:center}
+.tlh{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.tlc h4{margin:0;font-size:27px;font-weight:700;letter-spacing:-.01em}
+.when{flex:none;font-size:17px;font-weight:700;color:var(--gold);background:var(--gold-s);padding:6px 12px;border-radius:999px;white-space:nowrap}
+.tlc p{margin:6px 0 0;font-size:20px;color:var(--mute);line-height:1.35}
+.tli.hl .tld{background:rgba(232,70,124,.16);border-color:rgba(232,70,124,.4)}
+.tli.hl .tld span{color:var(--berry-l)}
+.tli.hl .when{color:#FFE3EE;background:var(--berry-s)}
+.cdown{display:flex;align-items:center;gap:26px;padding:24px 30px;background:linear-gradient(135deg,rgba(245,196,81,.16),rgba(232,70,124,.12))!important;border-color:rgba(245,196,81,.3)!important}
+.cdown b{font-size:96px;font-weight:800;letter-spacing:-.05em;line-height:.9;color:var(--gold)}
+.cdown span{display:block;font-size:20px;color:var(--mute)}
+.cdown strong{display:block;font-size:30px;font-weight:700;margin-top:2px}
+
 /* footer */
 footer{position:absolute;left:64px;right:64px;bottom:22px;height:56px;display:flex;align-items:center;z-index:3}
 .addr{font-size:19px;color:var(--faint);display:flex;align-items:center;gap:10px;width:600px}
 .addr svg{color:var(--gold);font-size:20px}
 .dots{position:absolute;left:50%;transform:translateX(-50%);display:flex;gap:12px;align-items:center}
 .dots button{all:unset;cursor:pointer;width:12px;height:12px;border-radius:999px;background:rgba(255,255,255,.22);overflow:hidden;position:relative;transition:width .5s ease,background .5s ease}
-.dots button.on{width:64px;background:rgba(255,255,255,.14)}
+.dots button[hidden]{display:none}.dots button.on{width:64px;background:rgba(255,255,255,.14)}
 .dots i{position:absolute;inset:0;background:linear-gradient(90deg,var(--gold),#F7D27A);transform-origin:left;transform:scaleX(0)}
 .ctrls{margin-left:auto;display:flex;gap:10px;opacity:.45;transition:opacity .4s}
 .ctrls.awake,.ctrls.paused{opacity:1}
 .ctrls button{all:unset;cursor:pointer;width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:var(--card);border:1px solid var(--line);color:var(--ink);font-size:24px}
 .ctrls button:hover{background:rgba(255,255,255,.12)}
 .ctrls .pp{color:var(--gold)}
-@media (prefers-reduced-motion:reduce){.slide .rise,.photo img{transition:none!important;transform:none!important}.tw,.bob,.flake{animation:none!important}}
+@media (prefers-reduced-motion:reduce){.slide .rise,.photo img{transition:none!important;transform:none!important}.tw,.bob,.flake,.mt img{animation:none!important}}
 </style>
 </head>
 <body>
@@ -533,16 +616,29 @@ footer{position:absolute;left:64px;right:64px;bottom:22px;height:56px;display:fl
     </section>
 
     <!-- 5 · Upcoming dates & educator spotlight -->
-    <section class="slide" data-key="dates">
-      <div class="s5">
-        <div class="up">
-          <div class="rise"><div class="kick"><svg class="i" data-i="calendar"></svg>Upcoming dates</div><h2 style="margin-top:10px">Coming up at Tiny Stars</h2></div>
-          <div class="list" id="evList"></div>
-          <div class="sample" id="dSample"></div>
+    <!-- Moments: today's photos & a short video from Google Drive -->
+    <section class="slide" data-key="moments">
+      <div class="s8">
+        <div class="mtop rise">
+          <div><div class="kick"><svg class="i" data-i="camera"></svg>Moments at Tiny Stars</div><h2>A peek into our days</h2></div>
+          <div class="chip"><svg class="i" data-i="sparkle"></svg>New photos every day</div>
         </div>
-        <div class="card spot rise" id="spot"></div>
+        <div class="mgrid rise" id="moGrid"></div>
       </div>
     </section>
+
+    <section class="slide" data-key="dates">
+      <div class="s5">
+        <div class="card hero-edu rise" id="spot"></div>
+        <div class="up">
+          <div class="rise"><div class="kick"><svg class="i" data-i="calendar"></svg>Coming up</div><h2 style="margin-top:10px;font-size:48px">Dates to remember</h2></div>
+          <div class="tl" id="evList"></div>
+          <div id="countdown" style="margin-top:auto"></div>
+          <div class="sample" id="dSample"></div>
+        </div>
+      </div>
+    </section>
+
   </main>
 
   <footer>
@@ -584,6 +680,8 @@ const I = {
   blocks:'<rect x="3.5" y="13" width="7.5" height="7.5" rx="1.2"/><rect x="13" y="13" width="7.5" height="7.5" rx="1.2"/><rect x="8.2" y="3.5" width="7.5" height="7.5" rx="1.2"/>',
   backpack:'<path d="M6 9a6 6 0 0 1 12 0v11.5H6zM9.5 5.2V4a2.5 2.5 0 0 1 5 0v1.2M9 14h6v3H9z"/>',
   chat:'<path d="M4 5h16v11H9.5L4.5 20V5z"/>',
+  check:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>',
   prev:'<path d="M15 6l-6 6 6 6"/>', next:'<path d="M9 6l6 6-6 6"/>',
   pause:'<path d="M9 5.5v13M15 5.5v13"/>', play:'<path d="M8 5.5l11 6.5-11 6.5z"/>',
   sun:'<circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/>',
@@ -640,7 +738,17 @@ $("wHead").innerHTML = esc(C.welcome.headline).replace("Tiny Stars", "<em>Tiny S
 $("wSub").textContent = C.welcome.subline;
 $("wPhoto").src = C.welcome.photo;
 $("wCap").innerHTML = ico("camera") + esc(C.welcome.photoCaption);
-$("rem").innerHTML = C.welcome.reminders.map((r, i) => `<div class="card"><div class="tile${i === 1 ? " b" : ""}">${ico(r.icon)}</div><div><b>${esc(r.title)}</b> <span>· ${esc(r.text)}</span></div></div>`).join("");
+function renderReminders(t) {
+  const list = C.welcome.reminders.map((r, i) => ({...r, berry: i === 1}));
+  const today = Math.floor(Date.UTC(t.y, t.m - 1, t.d) / 86400000);
+  const up = (C.closures || []).find(c => { const f = fromIso(c.from); return c.from > t.iso && Math.floor(Date.UTC(f.y, f.m - 1, f.d) / 86400000) - today <= 7; });
+  if (up) {
+    const f = fromIso(up.from), n = Math.floor(Date.UTC(f.y, f.m - 1, f.d) / 86400000) - today, back = reopenText(up);
+    list.unshift({icon: "calendar", title: `Closed ${n === 1 ? "tomorrow" : DAYNAME[f.wd]}`, text: `${up.reminder || up.title}${back ? ` · back ${back}` : ""}`, berry: true});
+    list.forEach((r, i) => { if (i) r.berry = false; });
+  }
+  $("rem").innerHTML = list.slice(0, 3).map(r => `<div class="card"><div class="tile${r.berry ? " b" : ""}">${ico(r.icon)}</div><div><b>${esc(r.title)}</b> <span>· ${esc(r.text)}</span></div></div>`).join("");
+}
 $("wPlace").textContent = C.weather.place;
 $("qrTitle").textContent = C.review.title;
 $("qrImg").src = C.review.qr;
@@ -661,6 +769,11 @@ function renderHours() {
 }
 const closureFor = iso => (C.closures || []).find(c => iso >= c.from && iso <= c.to);
 const openDay = d => !!C.hours[DAYS[d.wd]] && !closureFor(d.iso);
+// "we reopen Tuesday, December 1" for a closure
+function reopenText(c) {
+  const r = nextOpen(fromIso(c.to));
+  return r ? `${DAYNAME[r.d.wd]}, ${MON[r.d.m - 1]} ${r.d.d}` : "";
+}
 function nextOpen(t) { for (let n = 1; n <= 45; n++) { const d = addDays(t, n); if (openDay(d)) return {d, n}; } return null; }
 function openStatus(t) {
   const today = openDay(t) ? C.hours[DAYS[t.wd]] : null, mins = t.hh * 60 + t.mm;
@@ -670,7 +783,8 @@ function openStatus(t) {
   if (!nx) return {open: false, text: "Closed"};
   const h = C.hours[DAYS[nx.d.wd]];
   const when = nx.n === 1 ? "tomorrow" : nx.n < 7 ? DAYNAME[nx.d.wd] : `${DAYNAME[nx.d.wd].slice(0, 3)}, ${MON[nx.d.m - 1].slice(0, 3)} ${nx.d.d}`;
-  return {open: false, text: `${closureFor(t.iso) ? "Closed for the holidays" : "Closed"} · opens ${when} ${ampm(h[0])}`};
+  const c = closureFor(t.iso);
+  return {open: false, text: `${c ? c.status || "Closed today" : "Closed"} · opens ${when} ${ampm(h[0])}`};
 }
 
 /* ---------- clock (updates every second, redraws on minute change) ---------- */
@@ -743,11 +857,14 @@ function renderSpotlight(t) {
   const room = r => /floating/i.test(r || "") ? "Floating educator · all rooms" : `${r} room`;
   const initial = n => (n || "?").trim().charAt(0).toUpperCase();
   const next = [1, 2, 3].map(k => list[(i + k) % list.length]);
-  $("spot").innerHTML = `<div class="kick">${ico("star")}Educator of the day</div>
-    <div class="who"><div class="av">${e.photo ? `<img src="${esc(e.photo)}" alt="">` : esc(initial(e.name))}</div><div><h3>${esc(e.name)}</h3><p>${esc(room(e.room))}</p></div></div>
-    <p class="quote">${esc(e.quote || (C.educators.notes[dayNo % C.educators.notes.length] || "").split("{name}").join(e.name))}</p>
-    ${e.since ? `<div class="chip" style="align-self:flex-start;font-size:20px;height:48px">${ico("heart")}${esc(e.since)}</div>` : ""}
-    <div class="nextup"><span class="mute">Coming up next</span><div>${next.map(n => `<span class="mini"><b>${esc(initial(n.name))}</b>${esc(n.name)}</span>`).join("")}</div></div>`;
+  const note = (e.quote || (C.educators.notes[dayNo % C.educators.notes.length] || "")).split("{name}").join(e.name);
+  $("spot").innerHTML = `${ico("star", "wmstar")}
+    <div class="he-top"><div class="kick">${ico("star")}Educator of the day</div><span class="chip">${ico("calendar")}${esc(longDate(t))}</span></div>
+    <div class="he-who"><div class="ring"><div class="av">${e.photo ? `<img src="${esc(e.photo)}" alt="">` : esc(initial(e.name))}</div></div>
+      <div><h3 class="he-name">${esc(e.name)}</h3><span class="chip he-room">${ico(/floating/i.test(e.room || "") ? "sparkle" : "blocks")}${esc(room(e.room))}</span></div></div>
+    <p class="he-quote">${esc(note)}</p>
+    <div class="he-sign">From all of us at Tiny Stars</div>
+    <div class="he-next"><span class="mute">Coming up next</span>${next.map(n => `<span class="mini"><b>${esc(initial(n.name))}</b>${esc(n.name)}</span>`).join("")}</div>`;
 }
 
 /* ---------- story of the day: friendly animals in a snowy night scene ---------- */
@@ -832,6 +949,68 @@ function renderFact(t) {
   $("abFact").innerHTML = `<div class="tile">${ico("sparkle")}</div><div><b>Did you know?</b><p>${esc(f[dayNumber(t) % f.length])}</p></div>`;
 }
 
+/* ---------- photo feed (Google Apps Script): daily Drive photos & video, food photos ---------- */
+const FEED = (C.feed && C.feed.url) || "";
+const feedGet = q => fetch(FEED + (FEED.includes("?") ? "&" : "?") + q, {credentials: "omit"}).then(r => r.json());
+const b64Url = (data, type) => { const bin = atob(data), a = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); return URL.createObjectURL(new Blob([a], {type})); };
+// "Homestyle chicken noodle soup, whole wheat bread & cucumber" -> "chicken noodle soup food"
+const foodQuery = t => (String(t).split(/,|\swith\s/i)[0]
+  .replace(/\b(homestyle|mini|festive|golden|mild|classic|warm|soft|fluffy|age-appropriate|nut-free|holiday|italian-style|swedish-style|oven-baked|cheesy|creamy|whole wheat|whole grain|homemade|christmas morning)\b/gi, " ")
+  .replace(/\s+/g, " ").trim() || String(t)) + " food";
+const foodMem = {}, foodReq = {};
+function loadFood() {
+  if (!FEED) return;
+  document.querySelectorAll(".mslot[data-q]").forEach(async el => {
+    const key = "tsFood:" + el.dataset.q.toLowerCase();
+    let f = foodMem[key];
+    if (!f) { try { const c = JSON.parse(localStorage.getItem(key) || "null"); if (c && c.url && Date.now() - c.t < 7 * 864e5) f = c; } catch (e) {} }
+    if (!f) {
+      if (!foodReq[key]) foodReq[key] = feedGet("food=" + encodeURIComponent(el.dataset.q)).then(r => {
+        if (!r || !r.url) { delete foodReq[key]; return null; }
+        const v = {url: r.url, credit: r.credit || "", t: Date.now()};
+        try { localStorage.setItem(key, JSON.stringify(v)); } catch (e) {}
+        return v;
+      }).catch(() => { delete foodReq[key]; return null; });
+      f = await foodReq[key];
+    }
+    if (!f) return;
+    foodMem[key] = f;
+    const img = new Image();
+    img.onload = () => {
+      el.style.backgroundImage = `url("${f.url}")`; el.classList.add("has");
+      if (!el.querySelector(".credit")) el.insertAdjacentHTML("beforeend", `<span class="credit">Photo: ${esc(f.credit)} / Unsplash</span>`);
+    };
+    img.src = f.url;
+  });
+}
+
+/* ---------- menu helpers: food groups ---------- */
+const FOOD = [
+  ["Fruit",   "#F58BB0", /fruit|berr|banana|apple|pear|orange|grape|melon|mango|peach/i],
+  ["Veggies", "#7DD3A0", /veg|cucumber|carrot|\bpeas?\b|broccoli|corn|green beans|zucchini|salsa|tomato|spinach|potato/i],
+  ["Grains",  "#F5C451", /oat|toast|bread|pancake|waffle|muffin|cereal|rice|pasta|macaroni|tortilla|cracker|pita|noodle|lasagna|pizza|roll|wrap|graham|sandwich|nacho|alfredo|grilled cheese|pie\b/i],
+  ["Protein", "#F59E52", /\beggs?\b|chicken|turkey|(?<!green )beans?\b|lentil|fish|hummus|meatball|meatloa|beef|tofu/i],
+  ["Dairy",   "#93C5FD", /milk|chees|yogurt|cream|alfredo|mozzarella/i]
+];
+
+/* ---------- weekly learning: one plan per program, today highlighted ---------- */
+function renderLearning(t, mon) {
+  const keys = ["mon", "tue", "wed", "thu", "fri"], days = keys.map((k, n) => addDays(mon, n));
+  $("progs").innerHTML = C.learning.programs.map((p, i) => {
+    const rows = days.map((d, n) => {
+      const c = closureFor(d.iso), today = d.iso === t.iso, past = d.iso < t.iso;
+      const txt = c ? `${c.title} · centre closed` : (p.week && p.week[keys[n]]) || "";
+      return `<div class="dr${today ? " today" : ""}${past ? " past" : ""}${c ? " closed" : ""}"><span class="dd"><b>${DAYNAME[d.wd].slice(0, 3)}</b><em>${d.d}</em></span><span class="dt">${esc(txt)}</span>${today ? `<span class="tg">Today</span>` : past && !c ? ico("check", "ck") : ""}</div>`;
+    }).join("");
+    return `<div class="card prog p${i % 3}">
+      <div class="ptop"><div class="tile">${ico(p.icon)}</div><div class="label">${esc(p.name)}</div>${p.ages ? `<span class="age">${esc(p.ages)}</span>` : ""}</div>
+      <div class="theme"><small>Theme of the week</small><h3>${esc(p.theme)}</h3>${p.about ? `<p>${esc(p.about)}</p>` : ""}</div>
+      <div class="days">${rows}</div>
+      ${p.focus && p.focus.length ? `<div class="chips">${p.focus.map(f => `<span>${esc(f)}</span>`).join("")}</div>` : ""}</div>`;
+  }).join("");
+  paintIcons($("progs"));
+}
+
 /* ---------- daily content: menu, week, dates ---------- */
 function renderDayContent(t) {
   // menu: today, or the next open day on weekends / after closing time; a holiday closure shows its own card
@@ -844,18 +1023,31 @@ function renderDayContent(t) {
       else if (openDay(x)) { d = x; label = n === 1 ? "Tomorrow's menu" : `${DAYNAME[x.wd]}'s menu`; break; }
     }
   }
-  $("mKick").textContent = closure ? "Holiday break" : label;
-  $("mDate").textContent = longDate(closure ? t : d);
+  const cday = closure ? (closureFor(t.iso) ? t : addDays(t, [1, 2, 3, 4, 5, 6, 7].find(n => closureFor(addDays(t, n).iso) === closure))) : null;
+  const cn = cday ? dayNumber(cday) - dayNumber(t) : 0;
+  $("mKick").textContent = closure ? (cn === 0 ? "Closed today" : cn === 1 ? "Closed tomorrow" : `Closed ${DAYNAME[cday.wd]}`) : label;
+  $("mDate").textContent = longDate(closure ? cday : d);
   $("nutFree").style.display = C.menu.nutFree && !closure ? "" : "none";
-  const day = closure ? null : C.menu.days[d.iso], L = C.menu.labels;
+  const day = closure ? null : C.menu.days[d.iso], L = C.menu.labels, TL = C.menu.taglines || {};
   if (closure) {
-    $("mBody").innerHTML = `<div class="card closedbox rise"><div><div class="tile" style="margin:auto;width:84px;height:84px;font-size:42px">${ico("star")}</div><h3>${esc(closure.title)}</h3><p class="mute" style="font-size:28px;margin:0">${esc(closure.text)}</p></div></div>`;
+    const back = reopenText(closure);
+    $("mBody").innerHTML = `<div class="card closedbox rise"><div><div class="tile b" style="margin:auto;width:96px;height:96px;font-size:48px">${ico("star")}</div><h3>${esc(closure.title)}</h3><p class="mute" style="font-size:28px;margin:0 auto;max-width:1100px;line-height:1.45">${esc(closure.text)}</p>${back ? `<div class="reopen">${ico("calendar")}We reopen ${esc(back)} at ${ampm(C.hours[DAYS[nextOpen(fromIso(closure.to)).d.wd]][0])}</div>` : ""}</div></div>`;
   } else if (day) {
-    const meal = (k, icon, hi) => {
+    const meal = (k, cls, icon) => {
       const [main, alt] = String(day[k] || "").split(" / ");
-      return `<div class="card meal${hi ? " hi" : ""}">${ico(icon, "wm")}<div class="ptop"><div class="tile${hi ? " b" : ""}">${ico(icon)}</div><div class="label">${esc(L[k])}</div></div><h3>${esc(main || "To be announced")}</h3>${alt ? `<div class="alt">${ico("leaf")}<span>Or: ${esc(alt)}</span></div>` : ""}</div>`;
+      const [title, ...extra] = (main || "To be announced").split(/\s+\+\s+/);
+      const size = title.length > 58 ? " l" : title.length > 34 ? " m" : "";
+      const groups = FOOD.filter(g => g[2].test(main || "")).map(g => `<span><i style="background:${g[1]}"></i>${g[0]}</span>`).join("");
+      return `<div class="card meal ${cls}">
+        <div class="ptop"><div class="tile">${ico(icon)}</div><div><div class="label">${esc(L[k])}</div>${TL[k] ? `<div class="tagline">${esc(TL[k])}</div>` : ""}</div></div>
+        <h3 class="${size.trim()}">${esc(title)}</h3>
+        ${extra.length ? `<div class="side">${ico("plus")}Served with ${esc(extra.join(" & ").replace(/^fruits$/i, "fresh fruit"))}</div>` : ""}
+        ${groups ? `<div class="fg">${groups}</div>` : ""}
+        <div class="mslot" data-q="${esc(foodQuery(title))}">${ico(icon, "mico")}</div>
+        ${alt ? `<div class="alt">${ico("leaf")}<span>Vegetarian option: <b>${esc(alt)}</b></span></div>` : ""}</div>`;
     };
-    $("mBody").innerHTML = `<div class="meals rise">${meal("morning", "breakfast")}${meal("lunch", "lunch", true)}${meal("afternoon", "apple")}</div>`;
+    $("mBody").innerHTML = `<div class="meals rise">${meal("morning", "mb", "breakfast")}${meal("lunch", "ml", "lunch")}${meal("afternoon", "ms", "apple")}</div>`;
+    loadFood();
   } else {
     $("mBody").innerHTML = `<div class="card closedbox rise"><div><div class="tile" style="margin:auto;width:84px;height:84px;font-size:42px">${ico("lunch")}</div><h3>Menu coming soon</h3><p class="mute" style="font-size:26px;margin:0">Ask our team about today's meals.</p></div></div>`;
   }
@@ -864,13 +1056,19 @@ function renderDayContent(t) {
   // learning week (Mon–Fri; on weekends show the coming week)
   const mon = addDays(t, t.wd === 0 ? 1 : t.wd === 6 ? 2 : 1 - t.wd), fri = addDays(mon, 4);
   $("lWeek").textContent = `Week of ${MON[mon.m - 1]} ${mon.d} – ${mon.m === fri.m ? "" : MON[fri.m - 1] + " "}${fri.d}`;
+  renderLearning(t, mon);
+  renderReminders(t);
   renderSpotlight(t);
-  // upcoming dates
-  const items = C.dates.items.filter(e => e.date >= t.iso).slice(0, 4);
+  // upcoming dates: a timeline of the next 3, plus a countdown
+  const until = iso => { const n = dayNumber(fromIso(iso)) - dayNumber(t); return n === 0 ? "Today" : n === 1 ? "Tomorrow" : `In ${n} days`; };
+  const items = C.dates.items.filter(e => e.date >= t.iso).slice(0, 3);
   $("evList").innerHTML = items.length ? items.map(e => {
     const x = fromIso(e.date);
-    return `<div class="card ev"><div class="cal"><span>${MON[x.m - 1].slice(0, 3)}</span><b class="num">${x.d}</b></div><div><h4>${esc(e.title)}</h4><p>${esc(e.detail)}</p></div><div class="wd">${DAYNAME[x.wd]}</div></div>`;
-  }).join("") : `<div class="card ev"><div><h4>No upcoming dates right now</h4><p>Check the parent board or Lillio for news.</p></div></div>`;
+    return `<div class="tli${e.highlight ? " hl" : ""}"><div class="tld"><span>${MON[x.m - 1].slice(0, 3)}</span><b class="num">${x.d}</b><em>${DAYNAME[x.wd].slice(0, 3)}</em></div><div class="tlc"><div class="tlh"><h4>${esc(e.title)}</h4><span class="when">${until(e.date)}</span></div><p>${esc(e.detail)}</p></div></div>`;
+  }).join("") : `<div class="tlc"><h4>No upcoming dates right now</h4><p>Check the parent board or Lillio for news.</p></div>`;
+  const cd = C.dates.items.find(e => e.countdown && e.date > t.iso);
+  if (cd) { const n = dayNumber(fromIso(cd.date)) - dayNumber(t); $("countdown").innerHTML = `<div class="card cdown"><b class="num">${n}</b><div><span>${n === 1 ? "day" : "days"} until</span><strong>${esc(cd.countdown)}</strong></div></div>`; }
+  else $("countdown").innerHTML = "";
 }
 
 /* ---------- about, learning ---------- */
@@ -883,10 +1081,6 @@ function renderDayContent(t) {
   $("abRooms").innerHTML = A.rooms.map((r, i) => `<span class="chip"><span style="color:${roomCol[i % roomCol.length]};display:inline-flex">${ico("star")}</span>${esc(r)}</span>`).join("");
   $("abPhotos").innerHTML = A.photos.slice(0, 3).map(p => `<div class="photo"><img src="${esc(p.src)}" alt=""><div class="cap">${ico("camera")}${esc(p.caption)}</div></div>`).join("");
 }
-$("progs").innerHTML = C.learning.programs.map((p, i) => `<div class="card prog">${ico(p.icon, "wm")}
-  <div class="ptop"><div class="tile${i === 1 ? " b" : ""}">${ico(p.icon)}</div><div class="label">${esc(p.name)}</div></div>
-  <h3>${esc(p.theme)}</h3><p>${esc(p.about)}</p>
-  <div class="chips">${p.focus.map(f => `<span>${esc(f)}</span>`).join("")}</div></div>`).join("");
 $("lSample").innerHTML = sampleLine(C.learning.sample);
 $("dSample").innerHTML = sampleLine(C.dates.sample);
 renderHours();
@@ -898,15 +1092,22 @@ const slides = C.slides.map(k => all.find(s => s.dataset.key === k)).filter(Bool
 all.forEach(s => { if (!slides.includes(s)) s.remove(); });
 $("dots").innerHTML = slides.map((s, i) => `<button tabindex="-1" aria-label="Show slide ${i + 1}"><i></i></button>`).join("");
 const dots = [...$("dots").children];
-const dur = Math.max(5, C.slideSeconds) * 1000;
+const durFor = i => Math.max(5, (C.slideSecondsFor || {})[slides[i].dataset.key] || C.slideSeconds) * 1000;
 let idx = -1, startAt = 0, before = 0, paused = false;
-function show(n) {
+function show(n, dir = 1) {
+  // skip slides that have nothing to show yet (e.g. moments before today's photos arrive)
+  for (let k = 0; k < slides.length; k++) {
+    const j = (((n + k * dir) % slides.length) + slides.length) % slides.length;
+    if (!slides[j].dataset.skip) { n = j; break; }
+  }
   idx = (n + slides.length) % slides.length;
   slides.forEach((s, i) => s.classList.toggle("on", i === idx));
   dots.forEach((d, i) => { d.classList.toggle("on", i === idx); d.firstChild.style.transform = "scaleX(0)"; });
   curKey = slides[idx].dataset.key;
-  if (curKey === "menu" || curKey === "dates") renderDayContent(now());
+  if (curKey === "menu" || curKey === "dates" || curKey === "learning") renderDayContent(now());
   headerRight(now(), openStatus(now()));
+  const mv = $("moVid");
+  if (mv) { if (curKey === "moments") mv.play().catch(() => {}); else mv.pause(); }
   before = 0; startAt = performance.now();
 }
 function setPaused(p) {
@@ -918,12 +1119,12 @@ function setPaused(p) {
 }
 function frame(t) {
   if (!paused) {
-    const p = (before + t - startAt) / dur;
+    const p = (before + t - startAt) / durFor(idx);
     if (p >= 1) show(idx + 1); else dots[idx].firstChild.style.transform = `scaleX(${p.toFixed(4)})`;
   }
   requestAnimationFrame(frame);
 }
-$("bPrev").onclick = () => show(idx - 1);
+$("bPrev").onclick = () => show(idx - 1, -1);
 $("bNext").onclick = () => show(idx + 1);
 $("bPause").onclick = () => setPaused(!paused);
 dots.forEach((d, i) => d.onclick = () => show(i));
@@ -933,9 +1134,68 @@ addEventListener("mousemove", wake);
 addEventListener("keydown", e => {
   wake();
   if (["ArrowRight", "MediaTrackNext", "MediaFastForward"].includes(e.key)) { show(idx + 1); e.preventDefault(); }
-  else if (["ArrowLeft", "MediaTrackPrevious", "MediaRewind"].includes(e.key)) { show(idx - 1); e.preventDefault(); }
+  else if (["ArrowLeft", "MediaTrackPrevious", "MediaRewind"].includes(e.key)) { show(idx - 1, -1); e.preventDefault(); }
   else if ([" ", "Enter", "MediaPlayPause", "k", "K"].includes(e.key) || e.keyCode === 179) { setPaused(!paused); e.preventDefault(); }
 });
+
+/* ---------- moments: today's photos & one short video from Google Drive ---------- */
+const moSlide = slides.find(x => x.dataset.key === "moments");
+const syncDots = () => dots.forEach((d, i) => { d.hidden = !!slides[i].dataset.skip; });
+let moPhotos = [], moClips = [], moTimer = 0;
+function renderMoments() {
+  const g = $("moGrid"); clearInterval(moTimer);
+  const hasV = moClips.length > 0, small = hasV ? 4 : 5, shown = moPhotos.slice(0, small);
+  g.innerHTML = (hasV ? `<div class="mt big"><video id="moVid" muted playsinline preload="auto"></video><span class="mlive">${ico("camera")}Today's moments</span></div>` : "")
+    + shown.map((u, i) => `<div class="mt${!hasV && i === 0 ? " big" : ""}"><img src="${u}" alt=""></div>`).join("");
+  const v = $("moVid");
+  if (v) {
+    // a ~10-second montage: today's clips one after another (up to 4 s each), on repeat
+    let i = 0, switching = false;
+    const next = () => {
+      if (switching) return;
+      if (!moClips.length) { renderMoments(); return; }
+      switching = true; v.style.opacity = 0;
+      setTimeout(() => { v.src = moClips[i++ % moClips.length]; if (curKey === "moments") v.play().catch(() => {}); v.style.opacity = 1; switching = false; }, 300);
+    };
+    v.onended = next;
+    v.ontimeupdate = () => { if (v.currentTime > 4) next(); };
+    v.onerror = () => { moClips.splice((i - 1 + moClips.length) % Math.max(moClips.length, 1), 1); next(); };   // skip a clip the TV can't play
+    next();
+  }
+  // let the extra photos take turns in the small tiles
+  if (moPhotos.length > shown.length) {
+    const imgs = [...g.querySelectorAll(".mt:not(.big) img")];
+    let k = shown.length, slot = 0;
+    moTimer = setInterval(() => {
+      if (curKey !== "moments" || !imgs.length) return;
+      const img = imgs[slot++ % imgs.length], next = moPhotos[k++ % moPhotos.length];
+      img.style.opacity = 0; setTimeout(() => { img.src = next; img.style.opacity = 1; }, 600);
+    }, 4000);
+  }
+}
+async function loadMoments() {
+  if (!moSlide) return;
+  moSlide.dataset.skip = "1"; syncDots();
+  if (!FEED) return;
+  try {
+    const day = await feedGet("date=" + now().iso);
+    const urls = [];
+    for (const id of day.photos || []) {
+      try { const p = await feedGet("photo=" + encodeURIComponent(id)); if (p && p.data) urls.push(b64Url(p.data, p.type || "image/jpeg")); } catch (e) {}
+    }
+    if (urls.length < 2) return;
+    moPhotos = urls; renderMoments();
+    delete moSlide.dataset.skip; syncDots();
+    const asked = slides[(+new URLSearchParams(location.search).get("slide") || 0) - 1];
+    if (asked === moSlide && curKey !== "moments") show(slides.indexOf(moSlide));   // ?slide= pointed here
+    const clips = [];
+    for (const id of (day.videos || (day.video ? [day.video] : [])).slice(0, 4)) {
+      const v = await feedGet("video=" + encodeURIComponent(id)).catch(() => null);
+      if (v && v.data) clips.push(b64Url(v.data, "video/mp4"));
+    }
+    if (clips.length) { moClips = clips; renderMoments(); }
+  } catch (e) {}
+}
 
 /* pick up edits by itself: every 10 minutes, compare the live page with the one on screen and reload if it changed */
 {
@@ -957,6 +1217,7 @@ document.addEventListener("visibilitychange", keepAwake); keepAwake();
 /* start: ?slide=3 opens a given slide, ?pause=1 starts paused (handy when editing) */
 const q = new URLSearchParams(location.search);
 tick(); setInterval(tick, 1000);
+loadMoments();
 renderWeather(); loadWeather(); setInterval(loadWeather, Math.max(5, C.weather.refreshMinutes) * 60000);
 show(Math.max(0, (+q.get("slide") || 1) - 1));
 if (q.get("pause") === "1") setPaused(true);
