@@ -13,11 +13,11 @@
  */
 const FOLDER_ID = '1TfKd5wzDB3Y629k69js-R-uzA4BfX12x'; // Drive folder "All tinystars"
 const TV_FOLDER = 'TV clips (made automatically)';       // inside it, made by the converter
-const PHOTOS_PER_DAY = 6;
+const PHOTOS_PER_DAY = 60;  // the TV shows a new handful each time the slide comes round
 const SHORT_VIDEO_MB = 12;  // "short clips": videos up to this size can be shown
 const MAX_VIDEO_PX = 1920;  // 1080p at most: 4K clips are too heavy for the Fire TV Stick and lag
 const MAX_SOURCE_MB = 25;   // 4K clips up to this size get a TV-sized copy
-const CLIPS_PER_DAY = 4;    // the TV plays these back to back as a ~10-second montage
+const CLIPS_PER_DAY = 8;    // the TV plays these back to back as a montage
 const TZ = 'America/Regina';
 
 function doGet(e) {
