@@ -26,7 +26,7 @@ A small Google Apps Script ("Tiny Stars TV photo feed", owned by marketing@tinys
 
 ## Children of the day
 
-Each open day, three children are picked from the Lillio class lists and shown under the educator with their profile photo, first name and room. Everyone gets a turn before anyone is picked twice (about 8 weeks for the whole centre), and PD days, holidays and weekends don't use anyone's turn. If two children share a first name, their last initial is added. A child without a Lillio profile photo shows their initial.
+Each open day, three children are picked from the Lillio class lists and shown under the educator with their profile photo, first name and room. Everyone gets a turn before anyone is picked twice (about 8 weeks for the whole centre), and PD days, holidays and weekends don't use anyone's turn: on a closed day the TV shows the next open day's children as "Tomorrow's children of the day" (or "Monday's" on a weekend), the same three who are shown on that day. If two children share a first name, their last initial is added. A child without a Lillio profile photo shows their initial.
 
 The class list and photos are kept privately in the Google Drive folder "TV · Children of the day (from Lillio)" (marketing@tinystars.ca), never in this code. The TV only receives today's three children. When children join or leave, the list is synced again from Lillio. To start the rotation over, run `resetKidsRotation` in the Apps Script editor. Set `childrenOfDay: false` in CONFIG to hide the row.
 
@@ -44,7 +44,7 @@ Open `index.html` in any text editor. Everything you can change is in the **CONF
 
 Sections marked `sample: true` show a small "Sample content" note on screen. Change them to `false` once you've written your own content.
 
-Save the file (on GitHub: the pencil icon, then **Commit changes**). The TV checks for changes every 10 minutes and reloads by itself, so updates appear within about 10–20 minutes. It also reloads every day at 3 AM.
+Save the file (on GitHub: the pencil icon, then **Commit changes**). The TV checks for changes every 10 minutes and reloads by itself, so updates appear within about 10–20 minutes. It also starts fresh every day at 3 AM (or as soon as it can after that, if the TV was asleep), so the new day's photos, clips and children are ready before families arrive. The clock, greeting, date, weather, menu and children switch to the new day by themselves.
 
 ## Remote control
 

@@ -859,6 +859,10 @@ function openStatus(t) {
 
 /* ---------- clock (updates every second, redraws on minute change) ---------- */
 let lastMin = "", lastDay = "";
+// the daily fresh start (new day's photos, clips, children): once the clock passes autoReloadHour,
+// even if the TV was busy or asleep at that exact minute
+const reloadPeriod = t => C.autoReloadHour == null ? "" : t.hh >= C.autoReloadHour ? t.iso : addDays(t, -1).iso;
+const loadedPeriod = reloadPeriod(now());
 function tick() {
   const t = now(), key = t.iso + t.hh + ":" + t.mm;
   if (key === lastMin) return; lastMin = key;
@@ -870,7 +874,7 @@ function tick() {
   $("hStatus").innerHTML = `<span class="dot${st.open ? "" : " closed"}"></span>${esc(st.text)}`;
   headerRight(t, st);
   if (t.iso !== lastDay) { lastDay = t.iso; renderDayContent(t); }
-  if (C.autoReloadHour != null && t.hh === C.autoReloadHour && t.mm === 0 && performance.now() > 120000) location.reload();
+  if (C.autoReloadHour != null && reloadPeriod(t) !== loadedPeriod && performance.now() > 120000) location.reload();
 }
 
 /* ---------- weather (Open-Meteo, no key needed) ---------- */
@@ -939,18 +943,22 @@ function renderSpotlight(t) {
 
 /* ---------- children of the day: 3 a day from the class lists, photo from their Lillio profile ---------- */
 let kidsData = null, kidsFor = "", kidsTry = 0;
-const kidsHTML = () => !(kidsData && kidsData.length) ? "" : `<div class="kod"><div class="kick">${ico("sparkle")}Children of the day</div>
+// on closed days (PD days, weekends, evenings before a closed day) it shows the next open day's children
+const kidsDayFor = t => { if (openDay(t)) return t; const nx = nextOpen(t); return nx && nx.n <= 4 ? nx.d : null; };
+const kidsLabel = () => { const n = kidsFor ? Math.round((Date.parse(kidsFor) - Date.parse(now().iso)) / 864e5) : 0;
+  return n <= 0 ? "Children of the day" : n === 1 ? "Tomorrow's children of the day" : `${DAYNAME[new Date(kidsFor + "T12:00:00Z").getUTCDay()]}'s children of the day`; };
+const kidsHTML = () => !(kidsData && kidsData.length) ? "" : `<div class="kod"><div class="kick">${ico("sparkle")}${esc(kidsLabel())}</div>
   <div class="kod-row">${kidsData.map(k => `<div class="kd"><div class="kd-ring"><div class="av">${k.photo ? `<img src="${k.photo}" alt="">` : esc((k.name || "?").charAt(0).toUpperCase())}</div></div>
     <b>${esc(k.name)}</b>${k.room ? `<span>${esc(k.room)}</span>` : ""}</div>`).join("")}</div></div>`;
 async function loadKids(t) {
-  // only on open days; the picks stay the same all day (the feed keeps track of whose turn it is)
-  const want = C.childrenOfDay !== false && FEED && openDay(t) ? t.iso : "";
+  // the picks stay the same all day (the feed keeps track of whose turn it is)
+  const d = C.childrenOfDay !== false && FEED ? kidsDayFor(t) : null, want = d ? d.iso : "";
   if (want === kidsFor || (want && Date.now() - kidsTry < 10 * 60000)) return;
   kidsTry = Date.now();
   if (!want) { kidsFor = ""; if (kidsData) { kidsData = null; renderSpotlight(t); } return; }
   try {
-    const r = await feedGet("kids=1");
-    if (!r || r.date !== t.iso) throw 0;
+    const r = await feedGet("kids=1&date=" + want);
+    if (!r || r.date !== want) throw 0;
     const old = kidsData;
     kidsData = await Promise.all((r.kids || []).slice(0, 3).map(async k => ({ name: k.name, room: k.room, photo: k.photo ? await b64Blob(k.photo, k.type || "image/jpeg").catch(() => "") : "" })));
     kidsFor = want; kidsTry = 0;
