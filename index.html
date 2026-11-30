@@ -1202,18 +1202,28 @@ async function loadMoments() {
     delete moSlide.dataset.skip; syncDots();
     const asked = slides[(+new URLSearchParams(location.search).get("slide") || 0) - 1];
     if (asked === moSlide && curKey !== "moments") show(slides.indexOf(moSlide));   // ?slide= pointed here
-    // clips start playing as soon as the first one arrives; the rest join the montage as they load
-    for (const id of (day.videos || (day.video ? [day.video] : [])).slice(0, 4)) {
-      if (moVideosOff) break;
-      const data = await fetch(FEED + (FEED.includes("?") ? "&" : "?") + "raw=1&video=" + encodeURIComponent(id), {credentials: "omit"}).then(r => r.ok ? r.text() : "").catch(() => "");
-      if (!/^[A-Za-z0-9+/=\s]{1000,}$/.test(data.slice(0, 2000))) continue;   // not a clip (e.g. an error message)
-      const url = await b64Blob(data.trim(), "video/mp4").catch(() => "");
-      if (!url || moVideosOff) continue;
-      moClips.push(url);
-      if (moClips.length === 1) renderMoments();
-    }
+    await loadClips(day.videos || (day.video ? [day.video] : []));
   } catch (e) {}
 }
+// clips start playing as soon as the first one arrives; the rest join the montage as they load
+async function loadClips(ids) {
+  for (const id of ids.slice(0, 4)) {
+    if (moVideosOff) break;
+    const data = await fetch(FEED + (FEED.includes("?") ? "&" : "?") + "raw=1&video=" + encodeURIComponent(id), {credentials: "omit"}).then(r => r.ok ? r.text() : "").catch(() => "");
+    if (!/^[A-Za-z0-9+/=\s]{1000,}$/.test(data.slice(0, 2000))) continue;   // not a clip (e.g. an error message)
+    const url = await b64Blob(data.trim(), "video/mp4").catch(() => "");
+    if (!url || moVideosOff) continue;
+    moClips.push(url);
+    if (moClips.length === 1) renderMoments();
+  }
+}
+// new TV-sized clips are made overnight (and sometimes during the day): if there were none
+// when the page loaded, look again every 30 minutes
+setInterval(async () => {
+  if (!FEED || moClips.length || moVideosOff || !moPhotos.length || curKey === "moments") return;
+  const day = await feedGet("date=" + now().iso).catch(() => null);
+  if (day && day.videos && day.videos.length) loadClips(day.videos);
+}, 30 * 60000);
 
 /* pick up edits by itself: every 10 minutes, compare the live page with the one on screen and reload if it changed */
 {
