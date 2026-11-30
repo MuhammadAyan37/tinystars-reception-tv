@@ -1167,7 +1167,7 @@ function renderMoments() {
       if (!document.body.contains(v)) { clearInterval(watch); return; }
       if (curKey !== "moments" || v.paused || !v.getVideoPlaybackQuality) return;
       const q = v.getVideoPlaybackQuality();
-      if (q.totalVideoFrames > 90 && q.droppedVideoFrames / q.totalVideoFrames > 0.08) { clearInterval(watch); dropVideos(); }
+      if (q.totalVideoFrames > 90 && q.droppedVideoFrames / q.totalVideoFrames > 0.15) { clearInterval(watch); dropVideos(); }
     }, 2000);
     next();
   }
