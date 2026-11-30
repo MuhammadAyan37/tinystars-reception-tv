@@ -10,6 +10,9 @@
  * TV-sized clips: a nightly GitHub workflow (tools/convert_clips.py) shrinks 4K clips to
  *   720p and saves them in the subfolder "TV clips (made automatically)". It signs in with
  *   the CONVERTER_TOKEN script property; run setupConverter() once to create it.
+ * Children of the day: the class lists and profile photos come from Lillio and are kept in
+ *   the private Drive folder "TV · Children of the day (from Lillio)" (not inside All tinystars).
+ *   The TV only ever receives today's 3 children: first name, room and a small photo.
  */
 const FOLDER_ID = '1TfKd5wzDB3Y629k69js-R-uzA4BfX12x'; // Drive folder "All tinystars"
 const TV_FOLDER = 'TV clips (made automatically)';       // inside it, made by the converter
@@ -19,6 +22,8 @@ const MAX_VIDEO_PX = 1920;  // 1080p at most: 4K clips are too heavy for the Fir
 const MAX_SOURCE_MB = 25;   // 4K clips up to this size get a TV-sized copy
 const CLIPS_PER_DAY = 8;    // the TV plays these back to back as a montage
 const TZ = 'America/Regina';
+const KIDS_FOLDER = 'TV · Children of the day (from Lillio)';
+const KIDS_PER_DAY = 3;     // everyone gets a turn before anyone is picked twice
 
 function doGet(e) {
   const p = (e && e.parameter) || {};
@@ -29,6 +34,7 @@ function doGet(e) {
     if (p.video && p.raw) return ContentService.createTextOutput(video_(p.video).data);   // plain base64, cheaper for the TV to decode
     if (p.video) return out_(video_(p.video));
     if (p.food) return out_(food_(p.food));
+    if (p.kids) return out_(kids_());
     return out_(today_(p.date));
   } catch (err) {
     return out_({ error: String((err && err.message) || err) });
@@ -243,6 +249,98 @@ function food_(q) {
   const res = { url: p.urls.raw + '&w=900&h=760&fit=crop&auto=format&q=75', credit: p.user.name, link: p.user.links.html + '?utm_source=tinystars_tv&utm_medium=referral' };
   cache.put(ck, JSON.stringify(res), 21600);
   return res;
+}
+
+// ---------- Children of the day ----------
+function kidsFolder_() {
+  const it = DriveApp.getFoldersByName(KIDS_FOLDER);
+  return it.hasNext() ? it.next() : DriveApp.createFolder(KIDS_FOLDER);
+}
+function roster_() {
+  const it = kidsFolder_().getFilesByName('roster.json');
+  return it.hasNext() ? JSON.parse(it.next().getBlob().getDataAsString()) : [];
+}
+const shuffle_ = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+// Saves the class list from Lillio: [{id, name, room, photo}], where photo is the Lillio
+// profile-picture link (those links work for 36 hours). Run again whenever children join or leave.
+function importKids_(list) {
+  const folder = kidsFolder_(), old = roster_(), oldFile = {}, oldSrc = {};
+  old.forEach(k => { if (k.file) { oldFile[k.id] = k.file; oldSrc[k.id] = k.src; } });
+  const out = list.filter(k => k && k.id && k.name).map(k => {
+    const src = String(k.photo || '').split('?')[0];   // the same picture keeps the same address
+    let file = src && src === oldSrc[k.id] ? oldFile[k.id] : '';
+    if (k.photo && !file) {
+      try {
+        const r = UrlFetchApp.fetch(k.photo, { muteHttpExceptions: true });
+        if (r.getResponseCode() === 200 && /^image\//.test(r.getHeaders()['Content-Type'] || 'image/jpeg')) file = folder.createFile(r.getBlob().setName(k.id + '.jpg')).getId();
+      } catch (e) {}
+    }
+    return { id: String(k.id), name: String(k.name).slice(0, 30), room: String(k.room || '').slice(0, 40), file: file || oldFile[k.id] || '', src: file ? src : (oldSrc[k.id] || '') };
+  });
+  // photos that are no longer used (replaced, or the child has left) go to the trash
+  const used = {}; out.forEach(k => { used[k.file] = 1; });
+  Object.keys(oldFile).forEach(id => { if (!used[oldFile[id]]) { try { DriveApp.getFileById(oldFile[id]).setTrashed(true); } catch (e) {} } });
+  const it = folder.getFilesByName('roster.json'), json = JSON.stringify(out);
+  if (it.hasNext()) it.next().setContent(json); else folder.createFile('roster.json', json, 'application/json');
+  CacheService.getScriptCache().remove('kids:' + Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd'));
+  const res = { children: out.length, withPhoto: out.filter(k => k.file).length };
+  Logger.log(JSON.stringify(res));
+  return res;
+}
+
+// Today's children. The first request of a new day takes the next 3 from a shuffled list; when
+// everyone has had a turn, the list is shuffled again. New children join the current round.
+// The TV only asks on open days, so a PD day or holiday doesn't use anyone's turn.
+function kids_() {
+  const now = new Date(), day = Utilities.formatDate(now, TZ, 'yyyy-MM-dd');
+  if (Number(Utilities.formatDate(now, TZ, 'u')) > 5) return { date: day, kids: [] };   // weekend
+  const cache = CacheService.getScriptCache(), ck = 'kids:' + day, hit = cache.get(ck);
+  if (hit) return JSON.parse(hit);
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const hit2 = cache.get(ck);
+    if (hit2) return JSON.parse(hit2);
+    const roster = roster_(), byId = {};
+    roster.forEach(k => { byId[k.id] = k; });
+    if (!roster.length) return { date: day, kids: [] };
+    const props = PropertiesService.getScriptProperties();
+    let st = JSON.parse(props.getProperty('KIDS_STATE') || '{}');
+    if (st.date !== day || !(st.picks || []).every(id => byId[id])) {
+      const ids = roster.map(k => k.id);
+      let order = (st.order || []).filter(id => byId[id]), pos = Math.min(st.pos || 0, order.length);
+      const seen = {}; order.forEach(id => { seen[id] = 1; });
+      shuffle_(ids.filter(id => !seen[id])).forEach(id => order.splice(pos + Math.floor(Math.random() * (order.length - pos + 1)), 0, id));
+      let picks = order.slice(pos, pos + KIDS_PER_DAY);
+      pos += picks.length;
+      if (picks.length < KIDS_PER_DAY) {   // end of a round: start a new one; today's children go last in it
+        const got = {}; picks.forEach(id => { got[id] = 1; });
+        order = shuffle_(ids.filter(id => !got[id])).concat(shuffle_(picks.slice()));
+        const more = order.slice(0, Math.min(KIDS_PER_DAY - picks.length, Math.max(0, order.length - picks.length)));
+        picks = picks.concat(more);
+        pos = more.length;
+      }
+      st = { date: day, picks: picks, order: order, pos: pos };
+      props.setProperty('KIDS_STATE', JSON.stringify(st));
+    }
+    const kids = st.picks.map(id => byId[id]).filter(Boolean).map(k => {
+      let photo = '', type = '';
+      if (k.file) { try { const b = DriveApp.getFileById(k.file).getBlob(); photo = Utilities.base64Encode(b.getBytes()); type = b.getContentType(); } catch (e) {} }
+      return { name: k.name, room: k.room, photo: photo, type: type };
+    });
+    const res = { date: day, kids: kids };
+    cache.put(ck, JSON.stringify(res), 21600);
+    return res;
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+// Run from the editor to start the children's rotation over (everyone gets a fresh turn).
+function resetKidsRotation() {
+  PropertiesService.getScriptProperties().deleteProperty('KIDS_STATE');
+  CacheService.getScriptCache().remove('kids:' + Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd'));
 }
 
 // Run this once from the editor to check everything works.
