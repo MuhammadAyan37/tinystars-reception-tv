@@ -34,7 +34,7 @@ function doGet(e) {
     if (p.video && p.raw) return ContentService.createTextOutput(video_(p.video).data);   // plain base64, cheaper for the TV to decode
     if (p.video) return out_(video_(p.video));
     if (p.food) return out_(food_(p.food));
-    if (p.kids) return out_(kids_());
+    if (p.kids) return out_(kids_(p.date));
     return out_(today_(p.date));
   } catch (err) {
     return out_({ error: String((err && err.message) || err) });
@@ -283,18 +283,26 @@ function importKids_(list) {
   Object.keys(oldFile).forEach(id => { if (!used[oldFile[id]]) { try { DriveApp.getFileById(oldFile[id]).setTrashed(true); } catch (e) {} } });
   const it = folder.getFilesByName('roster.json'), json = JSON.stringify(out);
   if (it.hasNext()) it.next().setContent(json); else folder.createFile('roster.json', json, 'application/json');
-  CacheService.getScriptCache().remove('kids:' + Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd'));
+  clearKidsCache_();
   const res = { children: out.length, withPhoto: out.filter(k => k.file).length };
   Logger.log(JSON.stringify(res));
   return res;
 }
 
-// Today's children. The first request of a new day takes the next 3 from a shuffled list; when
-// everyone has had a turn, the list is shuffled again. New children join the current round.
-// The TV only asks on open days, so a PD day or holiday doesn't use anyone's turn.
-function kids_() {
-  const now = new Date(), day = Utilities.formatDate(now, TZ, 'yyyy-MM-dd');
-  if (Number(Utilities.formatDate(now, TZ, 'u')) > 5) return { date: day, kids: [] };   // weekend
+// The children for a day. The first request for a new day takes the next 3 from a shuffled list;
+// when everyone has had a turn, the list is shuffled again. New children join the current round.
+// The TV asks for today on open days and for the next open day on closed days (up to 4 days
+// ahead), so a PD day or holiday doesn't use anyone's turn. Each day's picks are kept, so they
+// stay the same whether they're asked for early or on the day.
+function kids_(want) {
+  const today = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
+  let day = today;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(String(want || ''))) {
+    const ahead = (Date.parse(want) - Date.parse(today)) / 86400000;
+    if (ahead >= 0 && ahead <= 4) day = String(want);
+  }
+  const wd = new Date(day + 'T12:00:00Z').getUTCDay();
+  if (wd === 0 || wd === 6) return { date: day, kids: [] };   // weekend
   const cache = CacheService.getScriptCache(), ck = 'kids:' + day, hit = cache.get(ck);
   if (hit) return JSON.parse(hit);
   const lock = LockService.getScriptLock();
@@ -307,7 +315,9 @@ function kids_() {
     if (!roster.length) return { date: day, kids: [] };
     const props = PropertiesService.getScriptProperties();
     let st = JSON.parse(props.getProperty('KIDS_STATE') || '{}');
-    if (st.date !== day || !(st.picks || []).every(id => byId[id])) {
+    const days = {};   // picks already made for today and the next few days
+    Object.keys(st.days || {}).forEach(d => { if (d >= today) days[d] = st.days[d]; });
+    if (!days[day] || !days[day].every(id => byId[id])) {
       const ids = roster.map(k => k.id);
       let order = (st.order || []).filter(id => byId[id]), pos = Math.min(st.pos || 0, order.length);
       const seen = {}; order.forEach(id => { seen[id] = 1; });
@@ -321,10 +331,11 @@ function kids_() {
         picks = picks.concat(more);
         pos = more.length;
       }
-      st = { date: day, picks: picks, order: order, pos: pos };
+      days[day] = picks;
+      st = { days: days, order: order, pos: pos };
       props.setProperty('KIDS_STATE', JSON.stringify(st));
     }
-    const kids = st.picks.map(id => byId[id]).filter(Boolean).map(k => {
+    const kids = days[day].map(id => byId[id]).filter(Boolean).map(k => {
       let photo = '', type = '';
       if (k.file) { try { const b = DriveApp.getFileById(k.file).getBlob(); photo = Utilities.base64Encode(b.getBytes()); type = b.getContentType(); } catch (e) {} }
       return { name: k.name, room: k.room, photo: photo, type: type };
@@ -340,7 +351,12 @@ function kids_() {
 // Run from the editor to start the children's rotation over (everyone gets a fresh turn).
 function resetKidsRotation() {
   PropertiesService.getScriptProperties().deleteProperty('KIDS_STATE');
-  CacheService.getScriptCache().remove('kids:' + Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd'));
+  clearKidsCache_();
+}
+function clearKidsCache_() {
+  const keys = [];
+  for (let i = 0; i <= 5; i++) keys.push('kids:' + Utilities.formatDate(new Date(Date.now() + i * 86400000), TZ, 'yyyy-MM-dd'));
+  CacheService.getScriptCache().removeAll(keys);
 }
 
 // Run this once from the editor to check everything works.
