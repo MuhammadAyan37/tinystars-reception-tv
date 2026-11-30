@@ -101,19 +101,13 @@ const CONFIG = {
     programs: [
       { name: "Infant & Toddler", icon: "bottle", theme: "Snowy senses",
         about: "Exploring warm and cold, soft and crunchy, with songs and sensory bins.",
-        activities: ["Snow & ice sensory bins", "Winter songs with shakers", "Mitten matching game"],
-        focus: ["Sensory play", "Music", "First words"],
-        prompts: ["What did the snow feel like today?", "Can you sing me the snowflake song?"] },
+        focus: ["Sensory play", "Music", "First words"] },
       { name: "Preschool & Pre-K", icon: "blocks", theme: "Winter animals",
         about: "Who hibernates, who migrates, and how animals stay warm in the cold.",
-        activities: ["Animal tracks in play dough", "Build a bear's winter den", "Counting penguins"],
-        focus: ["Science", "Early literacy", "Counting"],
-        prompts: ["Which animal sleeps all winter?", "How do animals keep warm?"] },
+        focus: ["Science", "Early literacy", "Counting"] },
       { name: "OSC", icon: "backpack", theme: "Kindness project",
         about: "Designing handmade cards and crafts to share with our community.",
-        activities: ["Holiday cards for seniors", "Kindness jar challenge", "Team mural planning"],
-        focus: ["Art & design", "Teamwork", "Writing"],
-        prompts: ["Who did you make a card for?", "What's one kind thing you did today?"] }
+        focus: ["Art & design", "Teamwork", "Writing"] }
     ]
   },
 
@@ -125,15 +119,50 @@ const CONFIG = {
       { date: "2027-01-04", title: "Welcome back!",           detail: "We reopen for the new year." }
     ]
   },
-  spotlight: {
-    sample: true,
-    name: "Ms. Amara",
-    role: "Early Childhood Educator",
-    room: "Twinkle Stars room",
-    since: "With Tiny Stars since 2024",
-    photo: "",   // e.g. "assets/photos/amara.webp" — leave empty to show initials
-    quote: "I love watching little ones discover something new every single day.",
-    favourites: [["Favourite book", "Goodnight Moon"], ["Favourite activity", "Sensory play"], ["Superpower", "Calming nap-time songs"]]
+  // Educator spotlight: a different educator every day, in this order (from the Lillio staff list, Nov 29, 2026).
+  // First names only, because this page is public. Optional extras per person:
+  //   photo: "assets/photos/name.webp", quote: "...", since: "With Tiny Stars since 2024"
+  educators: {
+    message: "Thank you for filling our days with care, patience and fun.",
+    list: [
+      { name: "Dona", room: "Yellow Comet Stars" },
+      { name: "Febaa", room: "Purple Comet Stars" },
+      { name: "Meenakshi", room: "Floating Staff" },
+      { name: "Sylvie", room: "Floating Staff" },
+      { name: "Amelia", room: "Floating Staff" },
+      { name: "Candice", room: "Floating Staff" },
+      { name: "Aimee", room: "Floating Staff" },
+      { name: "Antonina", room: "Blue Nova Stars" },
+      { name: "Gigi", room: "Purple Twinkle Stars" },
+      { name: "Amber", room: "Cosmic Stars" },
+      { name: "Jomitha", room: "Purple Twinkle Stars" },
+      { name: "Dina", room: "Purple Comet Stars" },
+      { name: "Harshit", room: "Purple Nova Stars" },
+      { name: "Kyla", room: "Green Comet Stars" },
+      { name: "Stella", room: "Floating Staff" },
+      { name: "Baljit", room: "Purple Comet Stars" },
+      { name: "Jasjit", room: "Blue Twinkle Stars" },
+      { name: "Pahul", room: "Yellow Comet Stars" },
+      { name: "Parminder", room: "Floating Staff" },
+      { name: "Ramandeep", room: "Floating Staff" },
+      { name: "Sarvjit", room: "Floating Staff" },
+      { name: "J'lyn", room: "Red Nova Stars" },
+      { name: "Debra", room: "Floating Staff" },
+      { name: "Sabrina", room: "Floating Staff" },
+      { name: "Niketaben", room: "Floating Staff" },
+      { name: "Manisha", room: "Blue Nova Stars" },
+      { name: "Elin", room: "Purple Twinkle Stars" },
+      { name: "Ravita", room: "Blue Twinkle Stars" },
+      { name: "Krysten", room: "Green Comet Stars" },
+      { name: "Heather", room: "Galaxy Stars Map" },
+      { name: "Navjot", room: "Yellow Comet Stars" },
+      { name: "Rachel", room: "Green Comet Stars" },
+      { name: "Gurinder", room: "Floating Staff" },
+      { name: "Gurpreet", room: "Floating Staff" },
+      { name: "Rebecca", room: "Purple Nova Stars" },
+      { name: "Emma", room: "Blue Twinkle Stars" },
+      { name: "Alan", room: "Blue Nova Stars" }
+    ]
   }
 };
 /* ======================= END OF EDITABLE SECTION ======================= */
@@ -237,7 +266,7 @@ h1 em{font-style:normal;color:var(--gold)}
 .meal.hi{background:rgba(255,255,255,.085);border-color:rgba(245,196,81,.32)}
 .meal .label{font-size:24px}
 .meal h3{margin:0;font-size:58px;line-height:1.16;font-weight:700;letter-spacing:-.02em;text-wrap:balance;position:relative}
-.meal .wm{position:absolute;right:-26px;bottom:-34px;font-size:300px;color:rgba(255,253,249,.045);stroke-width:1.2}
+.wm{position:absolute;right:-26px;bottom:-34px;font-size:300px;color:rgba(255,253,249,.045);stroke-width:1.2}
 .ptop{display:flex;align-items:center;gap:18px}
 .alt{position:relative}
 .alt{margin-top:auto;display:flex;align-items:center;gap:12px;font-size:23px;color:var(--mute);padding-top:20px;border-top:1px solid var(--line)}
@@ -254,19 +283,14 @@ h1 em{font-style:normal;color:var(--gold)}
 /* slide 4 */
 .s4{display:grid;grid-template-rows:auto 1fr auto;gap:26px;height:100%}
 .progs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
-.prog{padding:30px;display:flex;flex-direction:column;gap:16px}
-.prog .label{font-size:22px}
-.prog h3{margin:4px 0 0;font-size:44px;font-weight:700;letter-spacing:-.02em}
-.prog p{margin:0;font-size:22px;line-height:1.45;color:var(--mute)}
-.acts{list-style:none;margin:2px 0 0;padding:0;display:grid;gap:10px}
-.acts li{display:flex;align-items:center;gap:12px;font-size:22px;font-weight:500}
-.acts svg{color:var(--gold);font-size:20px}
+.prog{padding:36px;display:flex;flex-direction:column;gap:20px;position:relative;overflow:hidden}
+.prog .label{font-size:24px}
+.prog h3{margin:10px 0 0;font-size:54px;font-weight:700;letter-spacing:-.02em;line-height:1.08;position:relative}
+.prog p{margin:0;font-size:26px;line-height:1.45;color:var(--mute);position:relative}
+.prog .chips{margin-top:auto;position:relative}
+.prog .chips span{font-size:20px;padding:10px 16px}
 .chips{display:flex;flex-wrap:wrap;gap:10px}
 .chips span{font-size:18px;font-weight:600;padding:8px 14px;border-radius:999px;background:rgba(255,255,255,.07);border:1px solid var(--line)}
-.ask{margin-top:auto;padding:20px 22px;border-radius:20px;background:rgba(232,70,124,.10);border:1px solid rgba(232,70,124,.28)}
-.ask .label{color:var(--berry-l);font-size:19px;margin-bottom:10px}
-.ask q{display:block;font-size:22px;font-weight:500;line-height:1.4;quotes:"“" "”"}
-.ask q+q{margin-top:8px}
 /* slide 5 */
 .s5{display:grid;grid-template-columns:minmax(0,1fr) 700px;gap:28px;height:100%}
 .up{display:grid;grid-template-rows:auto 1fr auto;gap:24px}
@@ -283,7 +307,12 @@ h1 em{font-style:normal;color:var(--gold)}
 .who{display:flex;align-items:center;gap:26px;margin-top:6px}
 .av{width:150px;height:150px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:54px;font-weight:700;color:#fff;background:linear-gradient(140deg,var(--berry),#7a3fa8);box-shadow:0 0 0 6px rgba(245,196,81,.35);overflow:hidden}
 .av img{width:100%;height:100%;object-fit:cover}
-.who h3{margin:0;font-size:44px;font-weight:700;letter-spacing:-.02em}
+.who h3{margin:0;font-size:56px;font-weight:700;letter-spacing:-.02em;line-height:1.05}
+.nextup{margin-top:auto;padding-top:22px;border-top:1px solid var(--line)}
+.nextup .mute{font-size:20px}
+.nextup>div{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.mini{display:inline-flex;align-items:center;gap:10px;height:54px;padding:0 18px 0 7px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid var(--line);font-size:21px;font-weight:600}
+.mini b{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--gold-s);color:var(--gold);font-size:19px}
 .who p{margin:6px 0 0;font-size:21px;color:var(--mute);line-height:1.4}
 .quote{font-size:33px;line-height:1.38;font-weight:600;letter-spacing:-.01em;margin:10px 0 0;text-wrap:balance}
 .quote::before{content:"“";color:var(--gold);font-size:56px;line-height:0;vertical-align:-.38em;margin-right:6px}
@@ -591,6 +620,21 @@ function headerRight(t, st) {
   $("hright").innerHTML = `<span class="chip">${ico("clock")}<span class="num">${h12}:${mm} ${t.hh >= 12 ? "PM" : "AM"}</span></span>${w}`;
 }
 
+/* ---------- educator of the day: a new educator each calendar day, in list order ---------- */
+function renderSpotlight(t) {
+  const list = (C.educators && C.educators.list) || [];
+  if (!list.length) { $("spot").innerHTML = ""; return; }
+  const dayNo = Math.floor(Date.UTC(t.y, t.m - 1, t.d) / 86400000), i = dayNo % list.length, e = list[i];
+  const room = r => /floating/i.test(r || "") ? "Floating educator · all rooms" : `${r} room`;
+  const initial = n => (n || "?").trim().charAt(0).toUpperCase();
+  const next = [1, 2, 3].map(k => list[(i + k) % list.length]);
+  $("spot").innerHTML = `<div class="kick">${ico("star")}Educator of the day</div>
+    <div class="who"><div class="av">${e.photo ? `<img src="${esc(e.photo)}" alt="">` : esc(initial(e.name))}</div><div><h3>${esc(e.name)}</h3><p>${esc(room(e.room))}</p></div></div>
+    <p class="quote">${esc(e.quote || C.educators.message)}</p>
+    ${e.since ? `<div class="chip" style="align-self:flex-start;font-size:20px;height:48px">${ico("heart")}${esc(e.since)}</div>` : ""}
+    <div class="nextup"><span class="mute">Coming up next</span><div>${next.map(n => `<span class="mini"><b>${esc(initial(n.name))}</b>${esc(n.name)}</span>`).join("")}</div></div>`;
+}
+
 /* ---------- daily content: menu, week, dates ---------- */
 function renderDayContent(t) {
   // menu: today, or the next open day on weekends / after closing time; a holiday closure shows its own card
@@ -623,6 +667,7 @@ function renderDayContent(t) {
   // learning week (Mon–Fri; on weekends show the coming week)
   const mon = addDays(t, t.wd === 0 ? 1 : t.wd === 6 ? 2 : 1 - t.wd), fri = addDays(mon, 4);
   $("lWeek").textContent = `Week of ${MON[mon.m - 1]} ${mon.d} – ${mon.m === fri.m ? "" : MON[fri.m - 1] + " "}${fri.d}`;
+  renderSpotlight(t);
   // upcoming dates
   const items = C.dates.items.filter(e => e.date >= t.iso).slice(0, 4);
   $("evList").innerHTML = items.length ? items.map(e => {
@@ -635,23 +680,12 @@ function renderDayContent(t) {
 $("moTitle").textContent = C.moments.title;
 $("moRoom").textContent = C.moments.room;
 $("collage").innerHTML = C.moments.photos.slice(0, 3).map(p => `<div class="photo"><img src="${esc(p.src)}" alt=""><div class="cap">${ico("camera")}${esc(p.caption)}</div></div>`).join("");
-$("progs").innerHTML = C.learning.programs.map((p, i) => `<div class="card prog">
+$("progs").innerHTML = C.learning.programs.map((p, i) => `<div class="card prog">${ico(p.icon, "wm")}
   <div class="ptop"><div class="tile${i === 1 ? " b" : ""}">${ico(p.icon)}</div><div class="label">${esc(p.name)}</div></div>
   <h3>${esc(p.theme)}</h3><p>${esc(p.about)}</p>
-  <ul class="acts">${(p.activities || []).map(a => `<li>${ico("sparkle")}${esc(a)}</li>`).join("")}</ul>
-  <div class="chips">${p.focus.map(f => `<span>${esc(f)}</span>`).join("")}</div>
-  <div class="ask"><div class="label">${ico("chat")}Ask me at pick-up</div>${p.prompts.map(q => `<q>${esc(q)}</q>`).join("")}</div></div>`).join("");
+  <div class="chips">${p.focus.map(f => `<span>${esc(f)}</span>`).join("")}</div></div>`).join("");
 $("lSample").innerHTML = sampleLine(C.learning.sample);
 $("dSample").innerHTML = sampleLine(C.dates.sample);
-{
-  const s = C.spotlight, initials = s.name.replace(/^(Ms|Mr|Mrs|Miss|Mx)\.?\s+/i, "").split(/\s+/).map(w => w[0]).join("").slice(0, 2).toUpperCase();
-  $("spot").innerHTML = `<div class="kick">${ico("star")}Educator spotlight</div>
-    <div class="who"><div class="av">${s.photo ? `<img src="${esc(s.photo)}" alt="">` : esc(initials)}</div><div><h3>${esc(s.name)}</h3><p>${esc(s.role)}<br><span style="color:var(--gold)">${esc(s.room || "")}</span></p></div></div>
-    <p class="quote">${esc(s.quote)}</p>
-    <div class="chip" style="align-self:flex-start;font-size:20px;height:48px">${ico("heart")}${esc(s.since)}</div>
-    <div class="fav">${s.favourites.map(f => `<div><span>${esc(f[0])}</span><b>${esc(f[1])}</b></div>`).join("")}</div>
-    ${s.sample && C.showSampleNotes ? `<div class="sample">${sampleLine(true)}</div>` : ""}`;
-}
 renderHours();
 paintIcons(document);
 

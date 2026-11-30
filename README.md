@@ -5,8 +5,8 @@ A full-screen 1920×1080 welcome display for the Tiny Stars Daycare & OSC recept
 1. **Welcome & live dashboard**: greeting, parent reminders, classroom photo, live clock, Grande Prairie weather, opening hours, Google review QR code
 2. **Today's menu**: breakfast, lunch and evening snack for the day, with a nut-free badge (November & December 2026 menus are already entered)
 3. **Classroom moments**: a 3-photo collage with captions
-4. **Weekly learning & themes**: Infant & Toddler, Preschool & Pre-K and OSC, with "Ask me at pick-up" prompts
-5. **Upcoming dates & educator spotlight**
+4. **Weekly learning & themes**: Infant & Toddler, Preschool & Pre-K and OSC
+5. **Upcoming dates & educator of the day**: a different educator every day, from the Lillio staff list
 
 The display handles weekends, the time after closing and holiday closures by itself. Weather comes from Open-Meteo (no account or key needed) and refreshes every 15 minutes.
 
@@ -17,7 +17,8 @@ Open `index.html` in any text editor. Everything you can change is in the **CONF
 - **Menu:** add each day as `"YYYY-MM-DD": { morning: "...", lunch: "...", afternoon: "..." }`. Write `" / "` between two options to show a second choice (for example, a vegetarian option).
 - **Closures:** add holidays and PD days to `closures`.
 - **Photos:** save new photos (for example, today's Lillio photos) into `assets/photos/`, then change the file names under `moments`. Only show photos of children whose families have agreed to it.
-- **Learning themes, upcoming dates, educator spotlight:** edit the text. Sections marked `sample: true` show a small "Sample content" note on screen. Change them to `false` once you've written your own content.
+- **Educators:** the `educators` list rotates automatically, one educator per day. Add or remove people when staff join or leave (first names only, because the page is public). You can give anyone an optional `photo`, `quote` or `since` line.
+- **Learning themes and upcoming dates:** edit the text. Sections marked `sample: true` show a small "Sample content" note on screen. Change them to `false` once you've written your own content.
 
 Save the file and upload it again to wherever the display is hosted. The TV reloads itself every day at 3 AM, or you can reload it by hand.
 
