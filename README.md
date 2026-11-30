@@ -3,10 +3,10 @@
 A full-screen 1920×1080 welcome display for the Tiny Stars Daycare & OSC reception TV. Seven slides rotate every 15 seconds. The story stays up for 30 seconds so children can finish reading, and the moments slide stays up for 24 seconds:
 
 1. **Welcome & live dashboard**: greeting, parent reminders (an upcoming closure is added automatically a week ahead), classroom photo, live clock, Grande Prairie weather, opening hours, Google review QR code
-2. **Today's menu**: breakfast, lunch and evening snack, each with food-group tags and a food photo picked automatically for that day's dish, plus a nut-free badge (November & December 2026 menus are already entered)
+2. **Today's menu**: today's meals, or tomorrow's (or the next open day's) after closing time, on weekends and on PD days, with a note when the centre is closed: breakfast, lunch and evening snack, each with food-group tags and a food photo picked automatically for that day's dish, plus a nut-free badge (November & December 2026 menus are already entered)
 3. **Story of the day**: a short children's story with an animal friend in a snowy night scene. There are 14 stories, and a new one shows each day.
 4. **About Tiny Stars**: who we are, our rooms, classroom photos and a daily "Did you know?" fact
-5. **Moments at Tiny Stars**: new photos every day, plus a short montage of video clips, taken automatically from the Google Drive folder "All tinystars"
+5. **Moments at Tiny Stars**: photos and a montage of short video clips from the Google Drive folder "All tinystars". Every time the slide comes round it shows different photos, and the set changes every day.
 6. **Educator of the day & dates to remember**: a different educator every day from the Lillio staff list, with a thank-you note, the next three dates with a countdown, and days until winter break
 7. **Weekly learning & themes**: Infant & Toddler, Preschool & Pre-K and OSC, with each day's activity and today highlighted
 

@@ -347,6 +347,9 @@ h1 em{font-style:normal;color:var(--gold)}
 .top h2{margin-top:10px}
 .pill{display:inline-flex;align-items:center;gap:12px;height:60px;padding:0 24px;border-radius:999px;font-size:22px;font-weight:600;border:1px solid rgba(232,70,124,.45);background:var(--berry-s);color:#FFE3EE}
 .pill svg{font-size:26px;color:var(--berry-l)}
+.pills{display:flex;align-items:center;gap:14px}
+.pill[hidden]{display:none}
+.pill.cl{border-color:rgba(245,196,81,.45);background:var(--gold-s)}.pill.cl svg{color:var(--gold)}
 #mBody{display:grid;min-height:0}
 .meals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;height:100%}
 .wm{position:absolute;right:-26px;bottom:-34px;font-size:300px;color:rgba(255,253,249,.045);stroke-width:1.2}
@@ -573,7 +576,7 @@ footer{position:absolute;left:64px;right:64px;bottom:22px;height:56px;display:fl
       <div class="s2">
         <div class="top rise">
           <div><div class="kick"><svg class="i" data-i="lunch"></svg><span id="mKick"></span></div><h2 id="mDate"></h2></div>
-          <div class="pill" id="nutFree"><svg class="i" data-i="shield"></svg>Nut-free kitchen</div>
+          <div class="pills"><div class="pill cl" id="mClosed" hidden><svg class="i" data-i="calendar"></svg><span></span></div><div class="pill" id="nutFree"><svg class="i" data-i="shield"></svg>Nut-free kitchen</div></div>
         </div>
         <div id="mBody"></div>
         <div class="note"><svg class="i" data-i="info"></svg><span id="mNote"></span></div>
@@ -1011,23 +1014,25 @@ function renderLearning(t, mon) {
 
 /* ---------- daily content: menu, week, dates ---------- */
 function renderDayContent(t) {
-  // menu: today, or the next open day on weekends / after closing time; a holiday closure shows its own card
-  let d = t, label = "Today's menu", closure = closureFor(t.iso);
+  // menu: today, or the next open day (weekends, after closing time, PD days). If the centre is
+  // closed today or before that day, a small note says so. A long closure with no menu yet
+  // (like the holidays) shows its own card instead.
   const done = openDay(t) && t.hh * 60 + t.mm >= hm(C.hours[DAYS[t.wd]][1]);
-  if (!closure && (!openDay(t) || done)) {
-    for (let n = 1; n <= 7 && !closure; n++) {
-      const x = addDays(t, n);
-      if (closureFor(x.iso) && C.hours[DAYS[x.wd]]) closure = closureFor(x.iso);
-      else if (openDay(x)) { d = x; label = n === 1 ? "Tomorrow's menu" : `${DAYNAME[x.wd]}'s menu`; break; }
-    }
-  }
-  const cday = closure ? (closureFor(t.iso) ? t : addDays(t, [1, 2, 3, 4, 5, 6, 7].find(n => closureFor(addDays(t, n).iso) === closure))) : null;
+  let d = t, ahead = 0;
+  if (!openDay(t) || done) { const nx = nextOpen(t); if (nx) { d = nx.d; ahead = nx.n; } }
+  const label = ahead === 0 ? "Today's menu" : ahead === 1 ? "Tomorrow's menu" : `${DAYNAME[d.wd]}'s menu`;
+  let closure = null, cday = null;
+  for (let k = 0; k <= ahead && !closure; k++) { const x = addDays(t, k); if (closureFor(x.iso) && C.hours[DAYS[x.wd]]) { closure = closureFor(x.iso); cday = x; } }
   const cn = cday ? dayNumber(cday) - dayNumber(t) : 0;
-  $("mKick").textContent = closure ? (cn === 0 ? "Closed today" : cn === 1 ? "Closed tomorrow" : `Closed ${DAYNAME[cday.wd]}`) : label;
-  $("mDate").textContent = longDate(closure ? cday : d);
-  $("nutFree").style.display = C.menu.nutFree && !closure ? "" : "none";
-  const day = closure ? null : C.menu.days[d.iso], L = C.menu.labels, TL = C.menu.taglines || {};
-  if (closure) {
+  const closedWhen = cn === 0 ? "Closed today" : cn === 1 ? "Closed tomorrow" : cday ? `Closed ${DAYNAME[cday.wd]}` : "";
+  const day = C.menu.days[d.iso], L = C.menu.labels, TL = C.menu.taglines || {};
+  const showMenu = !!day || !closure;
+  $("mKick").textContent = showMenu ? label : closedWhen;
+  $("mDate").textContent = longDate(showMenu ? d : cday);
+  $("nutFree").style.display = C.menu.nutFree && showMenu ? "" : "none";
+  $("mClosed").hidden = !(showMenu && closure);
+  if (showMenu && closure) $("mClosed").querySelector("span").textContent = `${closedWhen} · ${closure.title}`;
+  if (!showMenu) {
     const back = reopenText(closure);
     $("mBody").innerHTML = `<div class="card closedbox rise"><div><div class="tile b" style="margin:auto;width:96px;height:96px;font-size:48px">${ico("star")}</div><h3>${esc(closure.title)}</h3><p class="mute" style="font-size:28px;margin:0 auto;max-width:1100px;line-height:1.45">${esc(closure.text)}</p>${back ? `<div class="reopen">${ico("calendar")}We reopen ${esc(back)} at ${ampm(C.hours[DAYS[nextOpen(fromIso(closure.to)).d.wd]][0])}</div>` : ""}</div></div>`;
   } else if (day) {
@@ -1104,6 +1109,7 @@ function show(n, dir = 1) {
   curKey = slides[idx].dataset.key;
   if (curKey === "menu" || curKey === "dates" || curKey === "learning") renderDayContent(now());
   headerRight(now(), openStatus(now()));
+  if (curKey === "moments" && moPhotos.length) renderMoments();   // new photos on every visit
   const mv = $("moVid");
   if (mv) { if (curKey === "moments") mv.play().catch(() => {}); else mv.pause(); }
   before = 0; startAt = performance.now();
@@ -1139,26 +1145,28 @@ addEventListener("keydown", e => {
 /* ---------- moments: today's photos & one short video from Google Drive ---------- */
 const moSlide = slides.find(x => x.dataset.key === "moments");
 const syncDots = () => dots.forEach((d, i) => { d.hidden = !!slides[i].dataset.skip; });
-let moPhotos = [], moClips = [], moTimer = 0, moVideosOff = false;
+let moPhotos = [], moShown = 0, moClips = [], moClipIdx = 0, moTimer = 0, moVideosOff = false;
+// photos are used in turn, so every visit to the slide shows ones that weren't just on screen
+const nextPhotos = n => { const out = []; for (let i = 0; i < n && moPhotos.length; i++) out.push(moPhotos[moShown++ % moPhotos.length]); return out; };
 function renderMoments() {
   const g = $("moGrid"); clearInterval(moTimer);
-  const hasV = moClips.length > 0, small = hasV ? 4 : 5, shown = moPhotos.slice(0, small);
+  const hasV = moClips.length > 0, small = hasV ? 4 : 5, shown = nextPhotos(small);
   g.classList.toggle("vid", hasV);
   g.innerHTML = (hasV ? `<div class="mt big"><video id="moVid" muted playsinline preload="auto"></video><span class="mlive">${ico("camera")}Today's moments</span></div>` : "")
     + shown.map((u, i) => `<div class="mt${!hasV && i === 0 ? " big" : ""}"><img src="${u}" alt=""></div>`).join("");
   const v = $("moVid");
   if (v) {
-    // a ~10-second montage: today's clips one after another (up to 4 s each), on repeat
-    let i = 0, switching = false;
+    // a montage: today's clips one after another (up to 4 s each), carrying on where the last visit stopped
+    let switching = false;
     const next = () => {
       if (switching) return;
       if (!moClips.length) { renderMoments(); return; }
       switching = true; v.style.opacity = 0;
-      setTimeout(() => { v.src = moClips[i++ % moClips.length]; if (curKey === "moments") v.play().catch(() => {}); v.style.opacity = 1; switching = false; }, 300);
+      setTimeout(() => { v.src = moClips[moClipIdx++ % moClips.length]; if (curKey === "moments") v.play().catch(() => {}); v.style.opacity = 1; switching = false; }, 300);
     };
     v.onended = next;
     v.ontimeupdate = () => { if (v.currentTime > 4) next(); };
-    v.onerror = () => { moClips.splice((i - 1 + moClips.length) % Math.max(moClips.length, 1), 1); next(); };   // skip a clip the TV can't play
+    v.onerror = () => { moClips.splice((moClipIdx - 1 + moClips.length) % Math.max(moClips.length, 1), 1); next(); };   // skip a clip the TV can't play
     // never let a clip stutter: if the TV drops frames or keeps buffering, show photos only for the rest of the day
     let stalls = 0, waitAt = 0;
     v.onwaiting = () => { waitAt = performance.now(); };
@@ -1171,15 +1179,15 @@ function renderMoments() {
     }, 2000);
     next();
   }
-  // let the extra photos take turns in the small tiles
-  if (moPhotos.length > shown.length) {
+  // while the slide is up, one small tile at a time changes to the next photo
+  if (moPhotos.length > shown.length * 2) {
     const imgs = [...g.querySelectorAll(".mt:not(.big) img")];
-    let k = shown.length, slot = 0;
+    let slot = 0;
     moTimer = setInterval(() => {
       if (curKey !== "moments" || !imgs.length) return;
-      const img = imgs[slot++ % imgs.length], next = moPhotos[k++ % moPhotos.length];
+      const img = imgs[slot++ % imgs.length], next = nextPhotos(1)[0];
       img.style.opacity = 0; setTimeout(() => { img.src = next; img.style.opacity = 1; }, 600);
-    }, 4000);
+    }, 6000);
   }
 }
 function dropVideos() {
@@ -1192,22 +1200,29 @@ async function loadMoments() {
   moSlide.dataset.skip = "1"; syncDots();
   if (!FEED) return;
   try {
-    const day = await feedGet("date=" + now().iso);
-    const urls = [];
-    for (const id of day.photos || []) {
-      try { const p = await feedGet("photo=" + encodeURIComponent(id)); if (p && p.data) urls.push(b64Url(p.data, p.type || "image/jpeg")); } catch (e) {}
-    }
-    if (urls.length < 2) return;
-    moPhotos = urls; renderMoments();
+    const day = await feedGet("date=" + now().iso), ids = day.photos || [];
+    const addPhoto = async id => {
+      try { const p = await feedGet("photo=" + encodeURIComponent(id)); if (p && p.data) moPhotos.push(await b64Blob(p.data, p.type || "image/jpeg")); } catch (e) {}
+    };
+    for (const id of ids.slice(0, 6)) await addPhoto(id);
+    if (moPhotos.length < 2) return;
+    renderMoments();
     delete moSlide.dataset.skip; syncDots();
     const asked = slides[(+new URLSearchParams(location.search).get("slide") || 0) - 1];
     if (asked === moSlide && curKey !== "moments") show(slides.indexOf(moSlide));   // ?slide= pointed here
     await loadClips(day.videos || (day.video ? [day.video] : []));
+    // the rest of today's photos, one every few seconds and never while the slide is playing
+    const pause = ms => new Promise(r => setTimeout(r, ms));
+    for (const id of ids.slice(6)) {
+      while (curKey === "moments") await pause(2000);
+      await pause(3000);
+      await addPhoto(id);
+    }
   } catch (e) {}
 }
 // clips start playing as soon as the first one arrives; the rest join the montage as they load
 async function loadClips(ids) {
-  for (const id of ids.slice(0, 4)) {
+  for (const id of ids.slice(0, 8)) {
     if (moVideosOff) break;
     const data = await fetch(FEED + (FEED.includes("?") ? "&" : "?") + "raw=1&video=" + encodeURIComponent(id), {credentials: "omit"}).then(r => r.ok ? r.text() : "").catch(() => "");
     if (!/^[A-Za-z0-9+/=\s]{1000,}$/.test(data.slice(0, 2000))) continue;   // not a clip (e.g. an error message)
