@@ -120,7 +120,8 @@ const CONFIG = {
     ]
   },
 
-  // ---------- Story of the day (a new one every day; animals: bunny, bear, fox, owl, penguin, turtle) ----------
+  // ---------- Story time (a new story every storyMinutes; animals: bunny, bear, fox, owl, penguin, turtle) ----------
+  storyMinutes: 10,   // how often the story changes (it only changes while another slide is showing)
   stories: [
     { animal: "penguin", hero: "Pip the Penguin", title: "Pip's First Snowman",
       text: "Pip wanted to build the biggest snowman in the whole park. He rolled and rolled until the snowball was too heavy to lift. Along came Bella Bear and Benny Bunny. \"Let's do it together!\" said Bella. One, two, three, LIFT! Soon a happy snowman with a carrot nose was smiling at them all.",
@@ -163,7 +164,55 @@ const CONFIG = {
       lesson: "Everyone is special in their own way." },
     { animal: "owl", hero: "Olive the Owl", title: "The Paper Star Tree",
       text: "The forest friends made paper stars for the big pine tree. Benny made a blue one, Bella made a gold one, and Finn made one covered in glitter. When they hung them all together, the tree twinkled just like the night sky.",
-      lesson: "When we make something together, it shines brighter." }
+      lesson: "When we make something together, it shines brighter." },
+    { animal: "bunny", hero: "Benny the Bunny", title: "Benny's Bedtime Count",
+      text: "Benny Bunny couldn't fall asleep. His toes wiggled and his ears twitched. So he looked out the window and counted snowflakes: one, two, three... By the time he reached ten, his eyes felt heavy. By twelve, Benny was snoring softly, dreaming of a snowy carrot patch.",
+      lesson: "Quiet moments help us rest." },
+    { animal: "fox", hero: "Finn the Fox", title: "Finn Waits His Turn",
+      text: "Finn Fox wanted to go down the big slide right now! But Tilly and Pip were already in line. Finn took a deep breath and waited. He watched Tilly zoom down, then Pip. When it was his turn, Finn whooshed down and laughed. \"Waiting made it even more fun!\"",
+      lesson: "Taking turns is fair for everyone." },
+    { animal: "owl", hero: "Olive the Owl", title: "Olive Asks for Help",
+      text: "Olive Owl was trying to zip up her snowsuit, but the zipper kept getting stuck. She tugged and tugged. \"Can you help me, please?\" she asked Bella Bear. Bella showed her a trick: hold the bottom, then pull up slowly. Zip! Olive was ready to play in the snow.",
+      lesson: "It's okay to ask for help." },
+    { animal: "penguin", hero: "Pip the Penguin", title: "Pip's Tidy-Up Song",
+      text: "When playtime was over, blocks and books were everywhere. Pip the Penguin started a silly song: \"Clean up, clean up, waddle, waddle, hop!\" Soon everyone was singing and tidying. In no time at all, the room was neat, and Pip did a happy little dance.",
+      lesson: "Tidying up is quicker when we all help." },
+    { animal: "turtle", hero: "Tilly the Turtle", title: "Tilly's Kind Words",
+      text: "Benny Bunny's painting had a big drippy splotch, and he felt sad about it. Tilly Turtle looked closely. \"That splotch looks like a happy cloud!\" she said. Benny looked again and smiled. He added a sun and a rainbow, and it became his favourite painting ever.",
+      lesson: "Kind words can turn a frown around." },
+    { animal: "bear", hero: "Bella the Bear", title: "Bella's Snowy Footprints",
+      text: "After a fresh snowfall, Bella Bear went for a walk. She looked back and saw big footprints following her. \"Those are mine!\" she laughed. Then she spotted tiny prints: hop, hop, hop. \"Those must be Benny's!\" Bella followed them and found Benny building a snow bunny.",
+      lesson: "Looking closely helps us discover things." },
+    { animal: "fox", hero: "Finn the Fox", title: "Finn Keeps Trying",
+      text: "Finn Fox wanted to skate like Pip, but every time he tried, his paws went slip, slide, BUMP! He wanted to give up. \"Try again,\" said Pip. \"I fell lots too!\" Finn got up again and again. By the end of the day, Finn was gliding across the frozen pond.",
+      lesson: "Practice helps us learn new things." },
+    { animal: "bunny", hero: "Benny the Bunny", title: "Benny's Thank-You Card",
+      text: "Benny Bunny wanted to thank Bella Bear for teaching him to build snow forts. He folded a piece of paper, drew a big heart and wrote B-E-N-N-Y very carefully. When Bella opened it, she gave him the biggest bear hug. \"I'll keep it forever!\" she said.",
+      lesson: "Saying thank you makes friends feel loved." },
+    { animal: "owl", hero: "Olive the Owl", title: "Olive's Morning Plan",
+      text: "Every morning, Olive Owl had a plan: wash her face, eat her breakfast and put on her warm hat. One day she forgot her hat, and her ears got chilly! The next morning, Olive drew a picture list by the door so she would remember every step.",
+      lesson: "Little routines help our days go smoothly." },
+    { animal: "penguin", hero: "Pip the Penguin", title: "Room for One More",
+      text: "Pip and Finn were playing catch when they saw Tilly Turtle watching. \"Can I play too?\" she asked quietly. Finn wasn't sure, but Pip said, \"Of course! More friends, more fun!\" Tilly threw the ball slowly but carefully, and soon all three were laughing together.",
+      lesson: "There's always room for one more friend." },
+    { animal: "turtle", hero: "Tilly the Turtle", title: "Tilly's Mixed-Up Mittens",
+      text: "Tilly Turtle put her mittens on her feet and her boots on her hands! \"That's not right,\" she giggled. Her friends laughed too, but in a kind way. Tilly laughed along, then swapped everything around. \"Even mix-ups can be fun,\" she said, wiggling her warm toes.",
+      lesson: "It's okay to make mistakes and laugh." },
+    { animal: "bear", hero: "Bella the Bear", title: "Bella's Gentle Paws",
+      text: "Bella Bear was big and strong, and sometimes her hugs were a little too squeezy. \"Ouch!\" said Benny Bunny. Bella felt sorry. She practised soft, gentle paws, as if she were holding a snowflake. The next time she hugged Benny, it was just right: warm and cozy.",
+      lesson: "Gentle hands keep our friends safe." },
+    { animal: "fox", hero: "Finn the Fox", title: "Finn's Rainbow Lunch",
+      text: "Finn Fox looked at his lunch plate: red apples, orange carrots, yellow corn, green peas and purple grapes. \"It's a rainbow!\" he gasped. He ate one colour at a time, counting as he went. When he finished, he felt strong enough to run all the way across the meadow.",
+      lesson: "Colourful food helps us grow strong." },
+    { animal: "bunny", hero: "Benny the Bunny", title: "Benny Speaks Up",
+      text: "Benny Bunny had a quiet, whispery voice. At show-and-tell, nobody could hear him talk about his shiny pinecone. Olive Owl whispered, \"Pretend you're calling across the snowy field!\" Benny took a big breath and spoke loud and clear. Everyone clapped for his pinecone.",
+      lesson: "Your voice matters, so let it be heard." },
+    { animal: "owl", hero: "Olive the Owl", title: "The Dancing Sky",
+      text: "One cold night, the sky began to glow green and pink. \"What is it?\" whispered Pip. \"The northern lights!\" said Olive Owl. The friends lay in the snow and watched the colours swirl and dance across the sky. It was the most magical night of the whole winter.",
+      lesson: "Wonder is all around us." },
+    { animal: "penguin", hero: "Pip the Penguin", title: "Pip Takes a Rest",
+      text: "After sledding all morning, Pip the Penguin felt tired and a little grumpy. He sat down on a soft snowbank. \"My body is telling me to rest,\" he said. Pip had a drink of water and a cozy nap. When he woke up, he felt bright and bouncy again.",
+      lesson: "Rest helps our bodies feel good." }
   ],
 
   // ---------- Slide 4: Weekly learning & themes ----------
@@ -583,11 +632,11 @@ footer{position:absolute;left:64px;right:64px;bottom:22px;height:56px;display:fl
       </div>
     </section>
 
-    <!-- Story of the day -->
+    <!-- Story time -->
     <section class="slide" data-key="story">
       <div class="s7">
         <div class="stl">
-          <div class="rise"><div class="kick"><svg class="i" data-i="book"></svg>Story of the day</div><h2 class="sttl" id="stTitle"></h2></div>
+          <div class="rise"><div class="kick"><svg class="i" data-i="book"></svg>Story time</div><h2 class="sttl" id="stTitle"></h2></div>
           <div class="card sttext"><p id="stText"></p></div>
           <div class="lesson"><span class="tile b"><svg class="i" data-i="heart"></svg></span><div><span class="mute">Today's little lesson</span><b id="stLesson"></b></div></div>
         </div>
@@ -936,9 +985,16 @@ function sceneSVG(animal) {
     ${flakes}
   </svg>`;
 }
-function renderStory(t) {
+// a new story every C.storyMinutes (10), worked out from the clock so it's the same after a reload;
+// it only changes as the slide comes up, never while children are reading it
+let storyShown = -1;
+function renderStory(t, comingUp) {
   const list = C.stories || []; if (!list.length) return;
-  const s = list[dayNumber(t) % list.length];
+  const per = Math.max(1, C.storyMinutes || 10), blocks = Math.floor(1440 / per);
+  const n = (dayNumber(t) * blocks + Math.floor((t.hh * 60 + t.mm) / per)) % list.length;
+  if (n === storyShown || (curKey === "story" && !comingUp && storyShown >= 0)) return;
+  storyShown = n;
+  const s = list[n];
   $("stTitle").textContent = s.title;
   $("stText").textContent = s.text;
   $("stLesson").textContent = s.lesson;
@@ -1109,6 +1165,7 @@ function show(n, dir = 1) {
   curKey = slides[idx].dataset.key;
   if (curKey === "menu" || curKey === "dates" || curKey === "learning") renderDayContent(now());
   headerRight(now(), openStatus(now()));
+  if (curKey === "story") renderStory(now(), true);   // a new story every 10 minutes
   if (curKey === "moments" && moPhotos.length) renderMoments();   // new photos on every visit
   const mv = $("moVid");
   if (mv) { if (curKey === "moments") mv.play().catch(() => {}); else mv.pause(); }
