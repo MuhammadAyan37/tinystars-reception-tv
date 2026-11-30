@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Tiny Stars Reception TV</title>
+<script>
+/* =====================================================================
+   TINY STARS RECEPTION TV — EDIT THIS SECTION ONLY
+   Change the text between the quotes, save, and reload the TV page.
+   Dates are written as "YYYY-MM-DD". Times for hours are 24-hour "HH:MM".
+   ===================================================================== */
+const CONFIG = {
+  centre: {
+    name: "Tiny Stars Daycare & OSC",
+    city: "Grande Prairie, Alberta",
+    address: "10629 West Side Drive",
+    phone: "(780) 230-1599",
+    logo: "assets/logo.webp"
+  },
+
+  // Alberta Time is UTC-6 all year (since Nov 1, 2026) — the same clock as Regina,
+  // so "America/Regina" keeps the TV correct even on devices with older time-zone data.
+  timeZone: "America/Regina",
+  slideSeconds: 15,                // how long each slide stays up
+  slides: ["welcome", "menu", "moments", "learning", "dates"], // order; remove one to hide it
+  showSampleNotes: true,           // small "sample content" line on sections marked sample: true
+  autoReloadHour: 3,               // reloads once a day at 3 AM to pick up your edits (null = off)
+
+  hours: {                         // null = closed that day
+    mon: ["06:30", "18:00"], tue: ["06:30", "18:00"], wed: ["06:30", "18:00"],
+    thu: ["06:30", "18:00"], fri: ["06:30", "18:00"], sat: null, sun: null
+  },
+
+  weather: { place: "Grande Prairie", latitude: 55.1707, longitude: -118.7947, refreshMinutes: 15 },
+
+  review: { qr: "assets/review-qr.svg", title: "Loved your visit?", text: "Scan to leave us a Google review" },
+
+  // ---------- Slide 1: Welcome & live dashboard ----------
+  welcome: {
+    headline: "Welcome to Tiny Stars",
+    subline: "Where little stars learn, play and shine every day.",
+    photo: "assets/photos/classroom.webp",
+    photoCaption: "Our bright, play-based classrooms",
+    reminders: [
+      { icon: "snowflake", title: "Dress for the snow", text: "Hats, mittens, boots and snow pants every day." },
+      { icon: "tag",       title: "Label everything",   text: "Please add your child's name to all belongings." },
+      { icon: "heart",     title: "Thank you",          text: "For helping keep our centre safe and happy." }
+    ]
+  },
+
+  // Days the centre is closed (holidays, PD days). The TV shows "Closed" and skips to the next open day.
+  closures: [
+    { from: "2026-12-25", to: "2027-01-03", title: "Merry Christmas!", text: "Centre closed for the holidays · reopens Monday, January 4, 2027" }
+  ],
+
+  // ---------- Slide 2: Today's menu (November & December 2026 menus) ----------
+  menu: {
+    labels: { morning: "Breakfast", lunch: "Lunch", afternoon: "Evening snack" },
+    nutFree: true,
+    note: "Please tell us about any changes to your child's allergies or dietary restrictions. Meals are adapted to age and dietary needs.",
+    // Use " / " to add a second option (shown as "Or: ...").
+    days: {
+      "2026-11-30": { morning: "Banana cinnamon oats", lunch: "Mini turkey meatloaves / Vegan lentil meatloaves", afternoon: "Cheese toast with vegetables" },
+      "2026-12-01": { morning: "Apple cinnamon oatmeal & fruit", lunch: "Homestyle chicken noodle soup, whole wheat bread & cucumber + fruits", afternoon: "Carrot-zucchini muffins, milk & veggies" },
+      "2026-12-02": { morning: "Cheesy scrambled eggs, toast & fruit", lunch: "Creamy broccoli pasta with white beans + fruits", afternoon: "Cheese, crackers & veggies" },
+      "2026-12-03": { morning: "Banana pancakes & maple syrup", lunch: "Golden chicken & vegetable fried rice + fruits", afternoon: "Pita bread, hummus & veggies" },
+      "2026-12-04": { morning: "Strawberry yogurt & oat bowls", lunch: "Festive vegetable & cheese pizza + fruits", afternoon: "Cinnamon applesauce & crackers" },
+      "2026-12-07": { morning: "Cinnamon French toast & fruit", lunch: "Italian-style lentil pasta with tomato sauce & mozzarella + fruits", afternoon: "Banana bread, milk & veggies" },
+      "2026-12-08": { morning: "Potato & egg breakfast scramble with fruit", lunch: "Bean & cheese whole wheat tortilla wedges with corn + fruits", afternoon: "Nachos with cheese, salsa & sour cream" },
+      "2026-12-09": { morning: "Blueberry oatmeal & fruit", lunch: "Swedish-style chicken meatballs, mashed potatoes & green beans + fruits", afternoon: "Apple cinnamon muffins & veggies" },
+      "2026-12-10": { morning: "Whole wheat toast, cottage cheese & fruit", lunch: "Mild teriyaki chicken with vegetable rice + fruits", afternoon: "Age-appropriate nut-free snack mix & veggies" },
+      "2026-12-11": { morning: "Apple pancakes with whipped cream", lunch: "Turkey, apple & cheese sandwiches with cucumber + fruits", afternoon: "Festive oatmeal cookies & milk" },
+      "2026-12-14": { morning: "Gingerbread-spiced oatmeal & fruit", lunch: "Creamy tomato soup with classic golden grilled cheese + fruits", afternoon: "Mini blueberry muffins & veggies" },
+      "2026-12-15": { morning: "Egg & cheese breakfast wraps with fruit", lunch: "Golden oven-baked fish bites, potato wedges & peas + fruits", afternoon: "Soft pear slices & cheese" },
+      "2026-12-16": { morning: "Warm banana cinnamon rice pudding & fruit", lunch: "Homestyle chicken & vegetable pot pie + fruits", afternoon: "Applesauce & graham crackers with veggies" },
+      "2026-12-17": { morning: "Whole grain cereal, milk & fruit", lunch: "Cheesy baked macaroni with broccoli & white beans + fruits", afternoon: "Festive red & green fruit cups with yogurt" },
+      "2026-12-18": { morning: "Fluffy vanilla pancakes & fruit", lunch: "Mild butter chicken with buttery garlic white rice & peas + fruits", afternoon: "Christmas sugar cookies & milk" },
+      "2026-12-21": { morning: "Warm apple crumble oatmeal & fruit", lunch: "Creamy chicken Alfredo with peas & carrots + fruits", afternoon: "Gingerbread muffins & veggies" },
+      "2026-12-22": { morning: "English muffins with fruit", lunch: "Homestyle cheesy lasagna with vegetables + fruits", afternoon: "Mini cheese & cucumber sandwiches" },
+      "2026-12-23": { morning: "Cinnamon banana French toast & fruit", lunch: "Mild honey garlic chicken with vegetable rice + fruits", afternoon: "Banana & yogurt cups" },
+      "2026-12-24": { morning: "Christmas morning waffles, berries & milk", lunch: "Holiday turkey feast, mashed potatoes, gravy, carrots, peas & dinner rolls + fruits", afternoon: "Christmas cookies, fruit & milk" }
+    }
+  },
+
+  // ---------- Slide 3: Classroom moments (save today's Lillio photos into assets/photos) ----------
+  moments: {
+    title: "Building, climbing and exploring together",
+    room: "All rooms",
+    photos: [
+      { src: "assets/photos/playroom.webp",    caption: "Big play room" },
+      { src: "assets/photos/outdoor.webp",     caption: "Outdoor play yard" },
+      { src: "assets/photos/infant-room.webp", caption: "Cozy infant room" }
+    ]
+  },
+
+  // ---------- Slide 4: Weekly learning & themes ----------
+  learning: {
+    sample: true,
+    programs: [
+      { name: "Infant & Toddler", icon: "bottle", theme: "Snowy senses",
+        about: "Exploring warm and cold, soft and crunchy, with songs and sensory bins.",
+        activities: ["Snow & ice sensory bins", "Winter songs with shakers", "Mitten matching game"],
+        focus: ["Sensory play", "Music", "First words"],
+        prompts: ["What did the snow feel like today?", "Can you sing me the snowflake song?"] },
+      { name: "Preschool & Pre-K", icon: "blocks", theme: "Winter animals",
+        about: "Who hibernates, who migrates, and how animals stay warm in the cold.",
+        activities: ["Animal tracks in play dough", "Build a bear's winter den", "Counting penguins"],
+        focus: ["Science", "Early literacy", "Counting"],
+        prompts: ["Which animal sleeps all winter?", "How do animals keep warm?"] },
+      { name: "OSC", icon: "backpack", theme: "Kindness project",
+        about: "Designing handmade cards and crafts to share with our community.",
+        activities: ["Holiday cards for seniors", "Kindness jar challenge", "Team mural planning"],
+        focus: ["Art & design", "Teamwork", "Writing"],
+        prompts: ["Who did you make a card for?", "What's one kind thing you did today?"] }
+    ]
+  },
+
+  // ---------- Slide 5: Upcoming dates & educator spotlight ----------
+  dates: {
+    items: [   // past dates hide automatically; the first 4 upcoming ones show
+      { date: "2026-12-24", title: "Holiday turkey feast",    detail: "Turkey, mashed potatoes, gravy & dinner rolls at lunch." },
+      { date: "2026-12-25", title: "Holiday closure begins",  detail: "Centre closed December 25 – January 3." },
+      { date: "2027-01-04", title: "Welcome back!",           detail: "We reopen for the new year." }
+    ]
+  },
+  spotlight: {
+    sample: true,
+    name: "Ms. Amara",
+    role: "Early Childhood Educator",
+    room: "Twinkle Stars room",
+    since: "With Tiny Stars since 2024",
+    photo: "",   // e.g. "assets/photos/amara.webp" — leave empty to show initials
+    quote: "I love watching little ones discover something new every single day.",
+    favourites: [["Favourite book", "Goodnight Moon"], ["Favourite activity", "Sensory play"], ["Superpower", "Calming nap-time songs"]]
+  }
+};
+/* ======================= END OF EDITABLE SECTION ======================= */
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, warm boutique childcare — a hotel-lobby welcome, not a cartoon.
+   IDEA: a quiet night sky over the reception desk; Tiny Stars' gold and berry shine only where it matters.
+   PICTURE: real classroom photos framed like a magazine spread; one live bento row of time, weather, hours, review.
+   COLOUR and TYPE: midnight indigo #141226–#1E1A38, warm white #FFFDF9, soft gold #F5C451, berry #E8467C; Plus Jakarta Sans.
+   LAYOUT: fixed 1920x1080 stage scaled to any screen; header, one 1792x800 slide area, footer with dots and controls. */
+:root{--bg0:#141226;--bg1:#1E1A38;--ink:#FFFDF9;--mute:rgba(255,253,249,.66);--faint:rgba(255,253,249,.42);--gold:#F5C451;--gold-s:rgba(245,196,81,.14);--berry:#E8467C;--berry-l:#F58BB0;--berry-s:rgba(232,70,124,.16);--card:rgba(255,255,255,.06);--line:rgba(255,255,255,.10);--r:28px}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#0e0c1d}
+body{font-family:"Plus Jakarta Sans","Inter","Segoe UI",system-ui,sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased;cursor:default}
+#stage{position:absolute;left:50%;top:50%;width:1920px;height:1080px;transform:translate(-50%,-50%) scale(var(--s,1));overflow:hidden;
+  background:radial-gradient(1100px 760px at 12% -6%,rgba(92,78,180,.20),transparent 62%),radial-gradient(1000px 700px at 104% 108%,rgba(138,52,120,.16),transparent 60%),linear-gradient(158deg,var(--bg1) 0%,#18152f 48%,var(--bg0) 100%)}
+#stage::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:.05;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)'/%3E%3C/svg%3E")}
+#sky{position:absolute;inset:0;width:100%;height:100%}
+svg.i{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:0 24px 48px rgba(6,4,20,.28),inset 0 1px 0 rgba(255,255,255,.05);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.tile{display:grid;place-items:center;width:56px;height:56px;border-radius:16px;background:var(--gold-s);color:var(--gold);font-size:28px;flex:none}
+.tile.b{background:var(--berry-s);color:var(--berry-l)}
+.label{display:flex;align-items:center;gap:10px;font-size:20px;font-weight:600;color:var(--gold);letter-spacing:.01em}
+.label svg{font-size:22px}
+.mute{color:var(--mute)}
+.num{font-variant-numeric:tabular-nums}
+/* header */
+header{position:absolute;left:64px;right:64px;top:40px;height:112px;display:flex;align-items:center;gap:24px;z-index:3}
+.badge{background:#fff;border-radius:24px;padding:10px 14px;height:112px;display:grid;place-items:center;box-shadow:0 18px 40px rgba(4,2,16,.35)}
+.badge img{height:92px;width:auto;display:block}
+.brand b{display:block;font-size:28px;font-weight:700;letter-spacing:-.01em}
+.brand span{font-size:20px;color:var(--mute)}
+.hright{margin-left:auto;display:flex;gap:14px;align-items:center}
+.chip{display:inline-flex;align-items:center;gap:10px;height:56px;padding:0 22px;border-radius:999px;background:var(--card);border:1px solid var(--line);font-size:22px;font-weight:600}
+.chip svg{font-size:24px;color:var(--gold)}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--gold);box-shadow:0 0 0 5px var(--gold-s)}
+.dot.closed{background:var(--berry);box-shadow:0 0 0 5px var(--berry-s)}
+/* slides */
+#slides{position:absolute;left:64px;right:64px;top:184px;height:800px;z-index:2}
+.slide{position:absolute;inset:0;opacity:0;visibility:hidden;transition:opacity 1.1s ease,visibility 0s linear 1.1s}
+.slide.on{opacity:1;visibility:visible;transition:opacity 1.1s ease}
+.slide .rise{transform:translateY(14px);transition:transform 1.2s cubic-bezier(.2,.7,.2,1)}
+.slide.on .rise{transform:none}
+.kick{font-size:22px;font-weight:600;color:var(--gold);display:flex;align-items:center;gap:10px}
+h1,h2{margin:0;font-weight:700;letter-spacing:-.02em;line-height:1.05;text-wrap:balance}
+h1{font-size:76px}h2{font-size:56px}
+h1 em{font-style:normal;color:var(--gold)}
+.sample{display:flex;align-items:center;gap:8px;font-size:16px;color:var(--faint)}
+.photo{position:relative;overflow:hidden;border-radius:var(--r);border:1px solid var(--line);background:#221d40}
+.photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scale(1.04);transition:transform 15s linear}
+.slide.on .photo img{transform:scale(1)}
+.photo::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 55%,rgba(14,11,32,.72));pointer-events:none}
+.cap{position:absolute;left:20px;bottom:18px;z-index:1;display:inline-flex;align-items:center;gap:10px;font-size:21px;font-weight:600;padding:10px 18px;border-radius:999px;background:rgba(20,18,38,.62);border:1px solid rgba(255,255,255,.14);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.cap svg{color:var(--gold);font-size:22px}
+/* slide 1 */
+.s1{display:grid;grid-template-rows:452px 320px;gap:28px}
+.s1top{display:grid;grid-template-columns:minmax(0,1fr) 700px;gap:28px}
+.hello{display:flex;flex-direction:column;justify-content:space-between;padding:4px 0}
+.hello p{margin:14px 0 0;font-size:28px;color:var(--mute)}
+.rem{display:grid;gap:12px}
+.rem .card{display:flex;align-items:center;gap:18px;padding:12px 20px 12px 12px;border-radius:22px}
+.rem b{font-size:23px;font-weight:700;white-space:nowrap}
+.rem span{font-size:21px;color:var(--mute)}
+.bento{display:grid;grid-template-columns:440px 560px 440px 280px;gap:24px}
+.bento .card{padding:26px 28px;display:flex;flex-direction:column}
+.time{font-size:118px;font-weight:700;letter-spacing:-.035em;line-height:1;margin-top:auto}
+.time small{font-size:34px;font-weight:600;letter-spacing:0;color:var(--mute);margin-left:10px}
+.date{font-size:25px;margin-top:16px;margin-bottom:auto;color:var(--mute)}
+.date b{color:var(--ink);font-weight:600}
+.wnow{display:flex;align-items:center;gap:20px;margin-top:14px}
+.wnow .wi{font-size:92px;color:var(--gold)}
+.wnow .t{font-size:96px;font-weight:700;letter-spacing:-.04em;line-height:1}
+.wnow .d{font-size:22px;color:var(--mute);line-height:1.45}
+.wnow .d b{display:block;color:var(--ink);font-size:24px;font-weight:600}
+.fc{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:auto;padding-top:14px;border-top:1px solid var(--line)}
+.fc div{display:flex;align-items:center;gap:10px;font-size:20px;color:var(--mute)}
+.fc svg{font-size:30px;color:var(--ink)}
+.fc b{color:var(--ink);font-weight:600}
+.hrs{margin-top:16px;display:grid;gap:12px}
+.hrs div{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:22px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+.hrs div:last-child{border:0;padding:0}
+.hrs b{font-weight:600;white-space:nowrap}
+.status{margin-top:auto;display:flex;align-items:center;gap:14px;font-size:21px;font-weight:600}
+.qr{align-items:center;text-align:center}
+.qr img{width:150px;height:150px;border-radius:18px;background:#fff;padding:8px;margin:10px 0 12px}
+.qr b{font-size:20px}
+.qr span{font-size:19px;color:var(--mute);line-height:1.3}
+.chip.lunch{max-width:860px}.chip.lunch span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.chip.lunch em{font-style:normal;color:var(--gold);white-space:nowrap}
+/* slide 2 */
+.s2{display:grid;grid-template-rows:auto 1fr auto;gap:30px;height:100%}
+.top{display:flex;align-items:flex-end;justify-content:space-between;gap:24px}
+.top h2{margin-top:10px}
+.pill{display:inline-flex;align-items:center;gap:12px;height:60px;padding:0 24px;border-radius:999px;font-size:22px;font-weight:600;border:1px solid rgba(232,70,124,.45);background:var(--berry-s);color:#FFE3EE}
+.pill svg{font-size:26px;color:var(--berry-l)}
+#mBody{display:grid;min-height:0}
+.meals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;height:100%}
+.meal{padding:36px;display:flex;flex-direction:column;gap:26px;position:relative;overflow:hidden}
+.meal.hi{background:rgba(255,255,255,.085);border-color:rgba(245,196,81,.32)}
+.meal .label{font-size:24px}
+.meal h3{margin:0;font-size:58px;line-height:1.16;font-weight:700;letter-spacing:-.02em;text-wrap:balance;position:relative}
+.meal .wm{position:absolute;right:-26px;bottom:-34px;font-size:300px;color:rgba(255,253,249,.045);stroke-width:1.2}
+.ptop{display:flex;align-items:center;gap:18px}
+.alt{position:relative}
+.alt{margin-top:auto;display:flex;align-items:center;gap:12px;font-size:23px;color:var(--mute);padding-top:20px;border-top:1px solid var(--line)}
+.alt svg{color:var(--berry-l);font-size:26px}
+.note{display:flex;align-items:center;gap:12px;font-size:21px;color:var(--mute)}
+.note svg{font-size:24px;color:var(--gold)}
+.closedbox{display:grid;place-items:center;text-align:center;padding:40px;height:100%}
+.closedbox h3{font-size:56px;margin:18px 0 8px}
+/* slide 3 */
+.s3{display:grid;grid-template-rows:auto 1fr;gap:28px;height:100%}
+.collage{display:grid;grid-template-columns:1100px minmax(0,1fr);grid-template-rows:1fr 1fr;gap:24px}
+.collage .photo:first-child{grid-row:span 2}
+.tags{display:flex;gap:12px}
+/* slide 4 */
+.s4{display:grid;grid-template-rows:auto 1fr auto;gap:26px;height:100%}
+.progs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
+.prog{padding:30px;display:flex;flex-direction:column;gap:16px}
+.prog .label{font-size:22px}
+.prog h3{margin:4px 0 0;font-size:44px;font-weight:700;letter-spacing:-.02em}
+.prog p{margin:0;font-size:22px;line-height:1.45;color:var(--mute)}
+.acts{list-style:none;margin:2px 0 0;padding:0;display:grid;gap:10px}
+.acts li{display:flex;align-items:center;gap:12px;font-size:22px;font-weight:500}
+.acts svg{color:var(--gold);font-size:20px}
+.chips{display:flex;flex-wrap:wrap;gap:10px}
+.chips span{font-size:18px;font-weight:600;padding:8px 14px;border-radius:999px;background:rgba(255,255,255,.07);border:1px solid var(--line)}
+.ask{margin-top:auto;padding:20px 22px;border-radius:20px;background:rgba(232,70,124,.10);border:1px solid rgba(232,70,124,.28)}
+.ask .label{color:var(--berry-l);font-size:19px;margin-bottom:10px}
+.ask q{display:block;font-size:22px;font-weight:500;line-height:1.4;quotes:"“" "”"}
+.ask q+q{margin-top:8px}
+/* slide 5 */
+.s5{display:grid;grid-template-columns:minmax(0,1fr) 700px;gap:28px;height:100%}
+.up{display:grid;grid-template-rows:auto 1fr auto;gap:24px}
+.list{display:grid;gap:18px;align-content:start;grid-auto-rows:minmax(120px,168px)}
+.ev{display:flex;align-items:center;gap:24px;padding:16px 26px 16px 16px}
+.cal{width:104px;height:104px;border-radius:20px;background:rgba(255,255,255,.07);border:1px solid var(--line);display:grid;place-content:center;text-align:center;flex:none}
+.cal span{font-size:20px;font-weight:600;color:var(--gold)}
+.cal b{font-size:46px;font-weight:700;line-height:1;letter-spacing:-.03em}
+.ev h4{margin:0;font-size:32px;font-weight:700;letter-spacing:-.01em}
+.ev p{margin:8px 0 0;font-size:22px;color:var(--mute)}
+.ev .cal{width:120px;height:120px}
+.ev .wd{margin-left:auto;font-size:20px;color:var(--faint);white-space:nowrap}
+.spot{padding:36px;display:flex;flex-direction:column;gap:18px}
+.who{display:flex;align-items:center;gap:26px;margin-top:6px}
+.av{width:150px;height:150px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:54px;font-weight:700;color:#fff;background:linear-gradient(140deg,var(--berry),#7a3fa8);box-shadow:0 0 0 6px rgba(245,196,81,.35);overflow:hidden}
+.av img{width:100%;height:100%;object-fit:cover}
+.who h3{margin:0;font-size:44px;font-weight:700;letter-spacing:-.02em}
+.who p{margin:6px 0 0;font-size:21px;color:var(--mute);line-height:1.4}
+.quote{font-size:33px;line-height:1.38;font-weight:600;letter-spacing:-.01em;margin:10px 0 0;text-wrap:balance}
+.quote::before{content:"“";color:var(--gold);font-size:56px;line-height:0;vertical-align:-.38em;margin-right:6px}
+.fav{display:grid;gap:12px;margin-top:auto}
+.fav div{display:flex;justify-content:space-between;gap:16px;font-size:21px;padding-top:12px;border-top:1px solid var(--line)}
+.fav span{color:var(--mute)}.fav b{font-weight:600;text-align:right}
+/* footer */
+footer{position:absolute;left:64px;right:64px;bottom:22px;height:56px;display:flex;align-items:center;z-index:3}
+.addr{font-size:19px;color:var(--faint);display:flex;align-items:center;gap:10px;width:600px}
+.addr svg{color:var(--gold);font-size:20px}
+.dots{position:absolute;left:50%;transform:translateX(-50%);display:flex;gap:12px;align-items:center}
+.dots button{all:unset;cursor:pointer;width:12px;height:12px;border-radius:999px;background:rgba(255,255,255,.22);overflow:hidden;position:relative;transition:width .5s ease,background .5s ease}
+.dots button.on{width:64px;background:rgba(255,255,255,.14)}
+.dots i{position:absolute;inset:0;background:linear-gradient(90deg,var(--gold),#F7D27A);transform-origin:left;transform:scaleX(0)}
+.ctrls{margin-left:auto;display:flex;gap:10px;opacity:.45;transition:opacity .4s}
+.ctrls.awake,.ctrls.paused{opacity:1}
+.ctrls button{all:unset;cursor:pointer;width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:var(--card);border:1px solid var(--line);color:var(--ink);font-size:24px}
+.ctrls button:hover{background:rgba(255,255,255,.12)}
+.ctrls .pp{color:var(--gold)}
+@media (prefers-reduced-motion:reduce){.slide .rise,.photo img{transition:none!important;transform:none!important}}
+</style>
+</head>
+<body>
+<div id="stage">
+  <svg id="sky" viewBox="0 0 1920 1080" preserveAspectRatio="none" aria-hidden="true"></svg>
+
+  <header>
+    <div class="badge"><img id="logo" alt="Tiny Stars Daycare"></div>
+    <div class="brand"><b id="cName"></b><span id="cCity"></span></div>
+    <div class="hright" id="hright"></div>
+  </header>
+
+  <main id="slides">
+    <!-- 1 · Welcome & live dashboard -->
+    <section class="slide" data-key="welcome">
+      <div class="s1">
+        <div class="s1top">
+          <div class="hello rise">
+            <div>
+              <div class="kick" id="greet"></div>
+              <h1 id="wHead" style="margin-top:14px"></h1>
+              <p id="wSub"></p>
+            </div>
+            <div class="rem" id="rem"></div>
+          </div>
+          <div class="photo rise"><img id="wPhoto" alt=""><div class="cap" id="wCap"></div></div>
+        </div>
+        <div class="bento">
+          <div class="card">
+            <div class="label"><svg class="i" data-i="clock"></svg>Right now</div>
+            <div class="time num" id="bTime"></div>
+            <div class="date" id="bDate"></div>
+          </div>
+          <div class="card">
+            <div class="label"><svg class="i" data-i="pin"></svg><span id="wPlace"></span></div>
+            <div class="wnow" id="wNow"></div>
+            <div class="fc" id="wFc"></div>
+          </div>
+          <div class="card">
+            <div class="label"><svg class="i" data-i="calendar"></svg>Opening hours</div>
+            <div class="hrs" id="hrs"></div>
+            <div class="status" id="hStatus"></div>
+          </div>
+          <div class="card qr">
+            <div class="label"><svg class="i" data-i="star"></svg><span id="qrTitle"></span></div>
+            <img id="qrImg" alt="QR code to leave Tiny Stars a Google review">
+            <span id="qrText"></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2 · Today's menu -->
+    <section class="slide" data-key="menu">
+      <div class="s2">
+        <div class="top rise">
+          <div><div class="kick"><svg class="i" data-i="lunch"></svg><span id="mKick"></span></div><h2 id="mDate"></h2></div>
+          <div class="pill" id="nutFree"><svg class="i" data-i="shield"></svg>Nut-free kitchen</div>
+        </div>
+        <div id="mBody"></div>
+        <div class="note"><svg class="i" data-i="info"></svg><span id="mNote"></span></div>
+      </div>
+    </section>
+
+    <!-- 3 · Classroom moments -->
+    <section class="slide" data-key="moments">
+      <div class="s3">
+        <div class="top rise">
+          <div><div class="kick"><svg class="i" data-i="camera"></svg>Classroom moments</div><h2 id="moTitle"></h2></div>
+          <div class="tags"><span class="chip"><svg class="i" data-i="blocks"></svg><span id="moRoom"></span></span><span class="chip"><svg class="i" data-i="calendar"></svg><span id="moDate"></span></span></div>
+        </div>
+        <div class="collage" id="collage"></div>
+      </div>
+    </section>
+
+    <!-- 4 · Weekly learning & themes -->
+    <section class="slide" data-key="learning">
+      <div class="s4">
+        <div class="top rise"><div><div class="kick"><svg class="i" data-i="book"></svg>Weekly learning &amp; themes</div><h2 id="lWeek"></h2></div></div>
+        <div class="progs" id="progs"></div>
+        <div class="sample" id="lSample"></div>
+      </div>
+    </section>
+
+    <!-- 5 · Upcoming dates & educator spotlight -->
+    <section class="slide" data-key="dates">
+      <div class="s5">
+        <div class="up">
+          <div class="rise"><div class="kick"><svg class="i" data-i="calendar"></svg>Upcoming dates</div><h2 style="margin-top:10px">Coming up at Tiny Stars</h2></div>
+          <div class="list" id="evList"></div>
+          <div class="sample" id="dSample"></div>
+        </div>
+        <div class="card spot rise" id="spot"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="addr"><svg class="i" data-i="pin"></svg><span id="addr"></span></div>
+    <div class="dots" id="dots"></div>
+    <div class="ctrls" id="ctrls">
+      <button tabindex="-1" id="bPrev" aria-label="Previous slide"><svg class="i" data-i="prev"></svg></button>
+      <button tabindex="-1" id="bPause" class="pp" aria-label="Pause"><svg class="i" data-i="pause"></svg></button>
+      <button tabindex="-1" id="bNext" aria-label="Next slide"><svg class="i" data-i="next"></svg></button>
+    </div>
+  </footer>
+</div>
+
+<script>
+{
+const C = CONFIG;
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+/* ---------- icons (24px line icons) ---------- */
+const I = {
+  star:'<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/>',
+  sparkle:'<path d="M12 3c.7 4.6 2.4 6.3 7 7-4.6.7-6.3 2.4-7 7-.7-4.6-2.4-6.3-7-7 4.6-.7 6.3-2.4 7-7z"/>',
+  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.2 2"/>',
+  pin:'<path d="M12 21s-6.5-5.8-6.5-11a6.5 6.5 0 0 1 13 0c0 5.2-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/>',
+  calendar:'<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M8 3v4M16 3v4M3.5 10h17"/>',
+  snowflake:'<path d="M12 2.5v19M3.8 7.25l16.4 9.5M20.2 7.25 3.8 16.75M9.5 4.5 12 7l2.5-2.5M9.5 19.5 12 17l2.5 2.5M4.6 10.6l3.4-.9-.9-3.4M19.4 13.4l-3.4.9.9 3.4M19.4 10.6 16 9.7l.9-3.4M4.6 13.4l3.4.9-.9 3.4"/>',
+  tag:'<path d="M3.5 12.2V4.5a1 1 0 0 1 1-1h7.7l8.3 8.3a1 1 0 0 1 0 1.4l-7.3 7.3a1 1 0 0 1-1.4 0z"/><circle cx="8" cy="8" r="1.4"/>',
+  heart:'<path d="M12 20s-7.5-4.6-9.2-9.4A4.9 4.9 0 0 1 12 6.6a4.9 4.9 0 0 1 9.2 4C19.5 15.4 12 20 12 20z"/>',
+  breakfast:'<path d="M3.5 11h17a8.5 8.5 0 0 1-17 0zM8.5 7.5c0-1.3 1-1.7 1-3M12 7.5c0-1.3 1-1.7 1-3M15.5 7.5c0-1.3 1-1.7 1-3M7 20h10"/>',
+  lunch:'<path d="M5 3v6a2.5 2.5 0 0 0 5 0V3M7.5 3v18M17.5 21V3c-2.2.8-3.5 3.6-3.5 8h3.5"/>',
+  apple:'<path d="M12 7.5c-2.8-1.8-7.5-.8-7.5 4.8 0 4.6 3.2 8.7 5.6 8.7.9 0 1.3-.5 1.9-.5s1 .5 1.9.5c2.4 0 5.6-4.1 5.6-8.7 0-5.6-4.7-6.6-7.5-4.8zM12 7.5c0-2.2 1.2-3.8 3.2-4"/>',
+  leaf:'<path d="M5 19c0-8.5 6-14 15-14 0 9-5.5 15-14 15zM5 19l7.5-7.5"/>',
+  shield:'<path d="M12 3l7 2.8v5.7c0 4.6-3 7.9-7 9.5-4-1.6-7-4.9-7-9.5V5.8z"/><path d="M9 12.2l2.1 2.1L15.2 10"/>',
+  info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.8v.2"/>',
+  camera:'<path d="M3.5 8.5h3.2l2-3h6.6l2 3h3.2v11h-17z"/><circle cx="12" cy="13.5" r="3.5"/>',
+  book:'<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5zM4 20.5V5.5M8 7.5h8"/>',
+  bottle:'<path d="M9 3h6M10 3v3l-2 3.2V21h8V9.2L14 6V3M8 13.5h8M8 17h8"/>',
+  blocks:'<rect x="3.5" y="13" width="7.5" height="7.5" rx="1.2"/><rect x="13" y="13" width="7.5" height="7.5" rx="1.2"/><rect x="8.2" y="3.5" width="7.5" height="7.5" rx="1.2"/>',
+  backpack:'<path d="M6 9a6 6 0 0 1 12 0v11.5H6zM9.5 5.2V4a2.5 2.5 0 0 1 5 0v1.2M9 14h6v3H9z"/>',
+  chat:'<path d="M4 5h16v11H9.5L4.5 20V5z"/>',
+  prev:'<path d="M15 6l-6 6 6 6"/>', next:'<path d="M9 6l6 6-6 6"/>',
+  pause:'<path d="M9 5.5v13M15 5.5v13"/>', play:'<path d="M8 5.5l11 6.5-11 6.5z"/>',
+  sun:'<circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/>',
+  moon:'<path d="M19.5 14.6A7.8 7.8 0 1 1 9.4 4.5a6.3 6.3 0 0 0 10.1 10.1z"/>',
+  cloud:'<path d="M7 19h10.2a4.3 4.3 0 0 0 .6-8.5 6.2 6.2 0 0 0-12 1.6A3.5 3.5 0 0 0 7 19z"/>',
+  cloudsun:'<path d="M8.5 5.2V3.5M3.6 7.6 2.4 6.4M14.3 6.4l1.2-1.2M4.2 11.5a4.3 4.3 0 0 1 8-2.6"/><path d="M9.5 20h8.3a3.6 3.6 0 0 0 .5-7.1 5.1 5.1 0 0 0-9.9 1.4A2.9 2.9 0 0 0 9.5 20z"/>',
+  fog:'<path d="M4 9h13M7 13h13M4 17h13M8 5h8"/>',
+  rain:'<path d="M7 15h10.2a4 4 0 0 0 .6-8 5.8 5.8 0 0 0-11.2 1.5A3.3 3.3 0 0 0 7 15z"/><path d="M8.5 18l-1 2.5M12.5 18l-1 2.5M16.5 18l-1 2.5"/>',
+  snow:'<path d="M7 14.5h10.2a4 4 0 0 0 .6-8 5.8 5.8 0 0 0-11.2 1.5A3.3 3.3 0 0 0 7 14.5z"/><path d="M8 18v.1M12 19.5v.1M16 18v.1M10 21.5v.1M14 21.5v.1"/>',
+  bolt:'<path d="M7 14.5h10.2a4 4 0 0 0 .6-8 5.8 5.8 0 0 0-11.2 1.5A3.3 3.3 0 0 0 7 14.5z"/><path d="M12.5 16l-2 3.2h3l-2 3.3"/>'
+};
+const ico = (n, cls) => `<svg class="i${cls ? " " + cls : ""}" viewBox="0 0 24 24" aria-hidden="true">${I[n] || I.star}</svg>`;
+const paintIcons = root => root.querySelectorAll("svg[data-i]").forEach(s => { s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("aria-hidden", "true"); s.innerHTML = I[s.dataset.i] || ""; });
+
+/* ---------- fit the 1920x1080 stage to any screen ---------- */
+const fit = () => document.documentElement.style.setProperty("--s", Math.min(innerWidth / 1920, innerHeight / 1080));
+addEventListener("resize", fit); fit();
+
+/* ---------- constellation sky ---------- */
+{
+  let seed = 20261130; const r = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  let out = "";
+  for (let n = 0; n < 150; n++) out += `<circle cx="${(r()*1920).toFixed(1)}" cy="${(r()*1080).toFixed(1)}" r="${(0.6 + r()*1.3).toFixed(2)}" fill="#FFFDF9" opacity="${(0.10 + r()*0.32).toFixed(2)}"/>`;
+  const groups = [[[1420,70],[1490,118],[1566,96],[1640,150],[1610,214]], [[120,1000],[196,962],[262,990],[318,944]], [[1720,640],[1786,700],[1850,676],[1880,742]], [[860,40],[930,82],[1002,58]]];
+  for (const g of groups) {
+    out += `<polyline points="${g.map(p => p.join(",")).join(" ")}" fill="none" stroke="#FFFDF9" stroke-opacity=".07" stroke-width="1"/>`;
+    out += g.map(p => `<circle cx="${p[0]}" cy="${p[1]}" r="1.9" fill="#F5C451" opacity=".45"/>`).join("");
+  }
+  $("sky").innerHTML = out;
+}
+
+/* ---------- time helpers (always in CONFIG.timeZone) ---------- */
+const DAYS = ["sun","mon","tue","wed","thu","fri","sat"];
+const DAYNAME = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+const MON = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+const partsFmt = new Intl.DateTimeFormat("en-CA", {timeZone: C.timeZone, year:"numeric", month:"2-digit", day:"2-digit", hour:"2-digit", minute:"2-digit", weekday:"short", hourCycle:"h23"});
+function now() {
+  const p = Object.fromEntries(partsFmt.formatToParts(new Date()).map(x => [x.type, x.value]));
+  const y = +p.year, m = +p.month, d = +p.day;
+  return {y, m, d, hh: +p.hour % 24, mm: +p.minute, wd: new Date(Date.UTC(y, m - 1, d)).getUTCDay(), iso: `${p.year}-${p.month}-${p.day}`};
+}
+const addDays = (t, n) => { const x = new Date(Date.UTC(t.y, t.m - 1, t.d + n)); return {y: x.getUTCFullYear(), m: x.getUTCMonth() + 1, d: x.getUTCDate(), wd: x.getUTCDay(), iso: x.toISOString().slice(0, 10)}; };
+const fromIso = iso => { const [y, m, d] = iso.split("-").map(Number); return addDays({y, m, d}, 0); };
+const longDate = t => `${DAYNAME[t.wd]}, ${MON[t.m - 1]} ${t.d}`;
+const hm = s => { const [h, m] = s.split(":").map(Number); return h * 60 + m; };
+const ampm = s => { let [h, m] = s.split(":").map(Number); const a = h >= 12 ? "PM" : "AM"; h = h % 12 || 12; return `${h}:${String(m).padStart(2, "0")} ${a}`; };
+
+/* ---------- static text ---------- */
+$("logo").src = C.centre.logo;
+$("cName").textContent = C.centre.name;
+$("cCity").textContent = C.centre.city;
+$("addr").textContent = `${C.centre.address} · ${C.centre.phone}`;
+$("wHead").innerHTML = esc(C.welcome.headline).replace("Tiny Stars", "<em>Tiny Stars</em>");
+$("wSub").textContent = C.welcome.subline;
+$("wPhoto").src = C.welcome.photo;
+$("wCap").innerHTML = ico("camera") + esc(C.welcome.photoCaption);
+$("rem").innerHTML = C.welcome.reminders.map((r, i) => `<div class="card"><div class="tile${i === 1 ? " b" : ""}">${ico(r.icon)}</div><div><b>${esc(r.title)}</b> <span>· ${esc(r.text)}</span></div></div>`).join("");
+$("wPlace").textContent = C.weather.place;
+$("qrTitle").textContent = C.review.title;
+$("qrImg").src = C.review.qr;
+$("qrText").textContent = C.review.text;
+$("mNote").textContent = C.menu.note;
+$("nutFree").style.display = C.menu.nutFree ? "" : "none";
+const sampleLine = on => on && C.showSampleNotes ? ico("info") + "Sample content — update it in the CONFIG section of index.html" : "";
+
+/* ---------- opening hours ---------- */
+function renderHours() {
+  const order = ["mon","tue","wed","thu","fri","sat","sun"], names = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
+  const groups = [];
+  order.forEach((k, i) => { const v = JSON.stringify(C.hours[k]); const g = groups[groups.length - 1]; if (g && g.v === v) g.to = i; else groups.push({v, from: i, to: i, h: C.hours[k]}); });
+  $("hrs").innerHTML = groups.map(g => {
+    const label = g.from === g.to ? names[g.from] : (g.to - g.from === 1 ? `${names[g.from]} & ${names[g.to]}` : `${names[g.from]} – ${names[g.to]}`);
+    return `<div><span class="mute">${label}</span><b>${g.h ? `${ampm(g.h[0])} – ${ampm(g.h[1])}` : "Closed"}</b></div>`;
+  }).join("");
+}
+const closureFor = iso => (C.closures || []).find(c => iso >= c.from && iso <= c.to);
+const openDay = d => !!C.hours[DAYS[d.wd]] && !closureFor(d.iso);
+function nextOpen(t) { for (let n = 1; n <= 45; n++) { const d = addDays(t, n); if (openDay(d)) return {d, n}; } return null; }
+function openStatus(t) {
+  const today = openDay(t) ? C.hours[DAYS[t.wd]] : null, mins = t.hh * 60 + t.mm;
+  if (today && mins >= hm(today[0]) && mins < hm(today[1])) return {open: true, text: `Open now · until ${ampm(today[1])}`};
+  if (today && mins < hm(today[0])) return {open: false, text: `Opens today at ${ampm(today[0])}`};
+  const nx = nextOpen(t);
+  if (!nx) return {open: false, text: "Closed"};
+  const h = C.hours[DAYS[nx.d.wd]];
+  const when = nx.n === 1 ? "tomorrow" : nx.n < 7 ? DAYNAME[nx.d.wd] : `${DAYNAME[nx.d.wd].slice(0, 3)}, ${MON[nx.d.m - 1].slice(0, 3)} ${nx.d.d}`;
+  return {open: false, text: `${closureFor(t.iso) ? "Closed for the holidays" : "Closed"} · opens ${when} ${ampm(h[0])}`};
+}
+
+/* ---------- clock (updates every second, redraws on minute change) ---------- */
+let lastMin = "", lastDay = "";
+function tick() {
+  const t = now(), key = t.iso + t.hh + ":" + t.mm;
+  if (key === lastMin) return; lastMin = key;
+  const h12 = t.hh % 12 || 12, mm = String(t.mm).padStart(2, "0"), ap = t.hh >= 12 ? "PM" : "AM";
+  $("bTime").innerHTML = `${h12}:${mm}<small>${ap}</small>`;
+  $("bDate").innerHTML = `<b>${DAYNAME[t.wd]}</b> · ${MON[t.m - 1]} ${t.d}, ${t.y}`;
+  $("greet").innerHTML = ico("sparkle") + (t.hh < 12 ? "Good morning, families" : t.hh < 17 ? "Good afternoon, families" : "Good evening, families");
+  const st = openStatus(t);
+  $("hStatus").innerHTML = `<span class="dot${st.open ? "" : " closed"}"></span>${esc(st.text)}`;
+  headerRight(t, st);
+  if (t.iso !== lastDay) { lastDay = t.iso; renderDayContent(t); }
+  if (C.autoReloadHour != null && t.hh === C.autoReloadHour && t.mm === 0 && performance.now() > 120000) location.reload();
+}
+
+/* ---------- weather (Open-Meteo, no key needed) ---------- */
+let wx = null;
+const WMO = c => c === 0 ? ["sun", "Clear"] : c <= 2 ? ["cloudsun", c === 1 ? "Mostly clear" : "Partly cloudy"] : c === 3 ? ["cloud", "Cloudy"] :
+  c <= 48 ? ["fog", "Foggy"] : c <= 57 ? ["rain", "Drizzle"] : c <= 67 ? ["rain", "Rain"] : c <= 77 ? ["snow", "Snow"] :
+  c <= 82 ? ["rain", "Showers"] : c <= 86 ? ["snow", "Snow showers"] : ["bolt", "Thunderstorms"];
+const deg = v => `${Math.round(v) === 0 ? 0 : Math.round(v)}°`.replace("-", "−");
+function renderWeather() {
+  if (!wx) { $("wNow").innerHTML = `<div class="d"><b>Weather is on its way</b>It appears once the TV is online.</div>`; $("wFc").innerHTML = ""; return; }
+  const cur = wx.current, dl = wx.daily, [icon, label] = WMO(cur.weather_code);
+  const ic = icon === "sun" && !cur.is_day ? "moon" : icon;
+  $("wNow").innerHTML = `${ico(ic, "wi")}<div class="t num">${deg(cur.temperature_2m)}</div><div class="d"><b>${label}</b>Feels like ${deg(cur.apparent_temperature)}<br>H ${deg(dl.temperature_2m_max[0])} · L ${deg(dl.temperature_2m_min[0])}</div>`;
+  $("wFc").innerHTML = [1, 2, 3].map(i => {
+    const d = fromIso(dl.time[i]);
+    return `<div>${ico(WMO(dl.weather_code[i])[0])}<span>${DAYNAME[d.wd].slice(0, 3)}<br><b class="num">${deg(dl.temperature_2m_max[i])}</b> ${deg(dl.temperature_2m_min[i])}</span></div>`;
+  }).join("");
+}
+async function loadWeather() {
+  const w = C.weather;
+  const url = `https://api.open-meteo.com/v1/forecast?latitude=${w.latitude}&longitude=${w.longitude}&current=temperature_2m,apparent_temperature,weather_code,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=4`;
+  try {
+    const r = await fetch(url, {cache: "no-store"});
+    if (!r.ok) throw new Error(r.status);
+    wx = await r.json();
+    try { localStorage.setItem("ts-weather", JSON.stringify({at: Date.now(), wx})); } catch (e) {}
+  } catch (e) {
+    try { const c = JSON.parse(localStorage.getItem("ts-weather")); if (c && Date.now() - c.at < 6 * 3600e3) wx = c.wx; } catch (e2) {}
+  }
+  renderWeather(); headerRight(now(), openStatus(now()));
+}
+
+/* ---------- header right side (changes per slide) ---------- */
+let curKey = "welcome";
+function headerRight(t, st) {
+  if (curKey === "welcome") {
+    const day = openDay(t) && C.menu.days[t.iso];
+    const lunch = day && day.lunch ? String(day.lunch).split(" / ")[0] : "";
+    $("hright").innerHTML = lunch
+      ? `<span class="chip lunch">${ico("lunch")}<em>Lunch today</em><span>${esc(lunch)}</span></span>`
+      : `<span class="chip"><span class="dot${st.open ? "" : " closed"}"></span>${esc(st.text)}</span>`;
+    return;
+  }
+  const h12 = t.hh % 12 || 12, mm = String(t.mm).padStart(2, "0");
+  const w = wx ? `<span class="chip">${ico(WMO(wx.current.weather_code)[0] === "sun" && !wx.current.is_day ? "moon" : WMO(wx.current.weather_code)[0])}<span class="num">${deg(wx.current.temperature_2m)}</span></span>` : "";
+  $("hright").innerHTML = `<span class="chip">${ico("clock")}<span class="num">${h12}:${mm} ${t.hh >= 12 ? "PM" : "AM"}</span></span>${w}`;
+}
+
+/* ---------- daily content: menu, week, dates ---------- */
+function renderDayContent(t) {
+  // menu: today, or the next open day on weekends / after closing time; a holiday closure shows its own card
+  let d = t, label = "Today's menu", closure = closureFor(t.iso);
+  const done = openDay(t) && t.hh * 60 + t.mm >= hm(C.hours[DAYS[t.wd]][1]);
+  if (!closure && (!openDay(t) || done)) {
+    for (let n = 1; n <= 7 && !closure; n++) {
+      const x = addDays(t, n);
+      if (closureFor(x.iso) && C.hours[DAYS[x.wd]]) closure = closureFor(x.iso);
+      else if (openDay(x)) { d = x; label = n === 1 ? "Tomorrow's menu" : `${DAYNAME[x.wd]}'s menu`; break; }
+    }
+  }
+  $("mKick").textContent = closure ? "Holiday break" : label;
+  $("mDate").textContent = longDate(closure ? t : d);
+  $("nutFree").style.display = C.menu.nutFree && !closure ? "" : "none";
+  const day = closure ? null : C.menu.days[d.iso], L = C.menu.labels;
+  if (closure) {
+    $("mBody").innerHTML = `<div class="card closedbox rise"><div><div class="tile" style="margin:auto;width:84px;height:84px;font-size:42px">${ico("star")}</div><h3>${esc(closure.title)}</h3><p class="mute" style="font-size:28px;margin:0">${esc(closure.text)}</p></div></div>`;
+  } else if (day) {
+    const meal = (k, icon, hi) => {
+      const [main, alt] = String(day[k] || "").split(" / ");
+      return `<div class="card meal${hi ? " hi" : ""}">${ico(icon, "wm")}<div class="ptop"><div class="tile${hi ? " b" : ""}">${ico(icon)}</div><div class="label">${esc(L[k])}</div></div><h3>${esc(main || "To be announced")}</h3>${alt ? `<div class="alt">${ico("leaf")}<span>Or: ${esc(alt)}</span></div>` : ""}</div>`;
+    };
+    $("mBody").innerHTML = `<div class="meals rise">${meal("morning", "breakfast")}${meal("lunch", "lunch", true)}${meal("afternoon", "apple")}</div>`;
+  } else {
+    $("mBody").innerHTML = `<div class="card closedbox rise"><div><div class="tile" style="margin:auto;width:84px;height:84px;font-size:42px">${ico("lunch")}</div><h3>Menu coming soon</h3><p class="mute" style="font-size:26px;margin:0">Ask our team about today's meals.</p></div></div>`;
+  }
+  // moments date chip
+  $("moDate").textContent = `${MON[t.m - 1]} ${t.d}`;
+  // learning week (Mon–Fri; on weekends show the coming week)
+  const mon = addDays(t, t.wd === 0 ? 1 : t.wd === 6 ? 2 : 1 - t.wd), fri = addDays(mon, 4);
+  $("lWeek").textContent = `Week of ${MON[mon.m - 1]} ${mon.d} – ${mon.m === fri.m ? "" : MON[fri.m - 1] + " "}${fri.d}`;
+  // upcoming dates
+  const items = C.dates.items.filter(e => e.date >= t.iso).slice(0, 4);
+  $("evList").innerHTML = items.length ? items.map(e => {
+    const x = fromIso(e.date);
+    return `<div class="card ev"><div class="cal"><span>${MON[x.m - 1].slice(0, 3)}</span><b class="num">${x.d}</b></div><div><h4>${esc(e.title)}</h4><p>${esc(e.detail)}</p></div><div class="wd">${DAYNAME[x.wd]}</div></div>`;
+  }).join("") : `<div class="card ev"><div><h4>No upcoming dates right now</h4><p>Check the parent board or Lillio for news.</p></div></div>`;
+}
+
+/* ---------- moments, learning, spotlight ---------- */
+$("moTitle").textContent = C.moments.title;
+$("moRoom").textContent = C.moments.room;
+$("collage").innerHTML = C.moments.photos.slice(0, 3).map(p => `<div class="photo"><img src="${esc(p.src)}" alt=""><div class="cap">${ico("camera")}${esc(p.caption)}</div></div>`).join("");
+$("progs").innerHTML = C.learning.programs.map((p, i) => `<div class="card prog">
+  <div class="ptop"><div class="tile${i === 1 ? " b" : ""}">${ico(p.icon)}</div><div class="label">${esc(p.name)}</div></div>
+  <h3>${esc(p.theme)}</h3><p>${esc(p.about)}</p>
+  <ul class="acts">${(p.activities || []).map(a => `<li>${ico("sparkle")}${esc(a)}</li>`).join("")}</ul>
+  <div class="chips">${p.focus.map(f => `<span>${esc(f)}</span>`).join("")}</div>
+  <div class="ask"><div class="label">${ico("chat")}Ask me at pick-up</div>${p.prompts.map(q => `<q>${esc(q)}</q>`).join("")}</div></div>`).join("");
+$("lSample").innerHTML = sampleLine(C.learning.sample);
+$("dSample").innerHTML = sampleLine(C.dates.sample);
+{
+  const s = C.spotlight, initials = s.name.replace(/^(Ms|Mr|Mrs|Miss|Mx)\.?\s+/i, "").split(/\s+/).map(w => w[0]).join("").slice(0, 2).toUpperCase();
+  $("spot").innerHTML = `<div class="kick">${ico("star")}Educator spotlight</div>
+    <div class="who"><div class="av">${s.photo ? `<img src="${esc(s.photo)}" alt="">` : esc(initials)}</div><div><h3>${esc(s.name)}</h3><p>${esc(s.role)}<br><span style="color:var(--gold)">${esc(s.room || "")}</span></p></div></div>
+    <p class="quote">${esc(s.quote)}</p>
+    <div class="chip" style="align-self:flex-start;font-size:20px;height:48px">${ico("heart")}${esc(s.since)}</div>
+    <div class="fav">${s.favourites.map(f => `<div><span>${esc(f[0])}</span><b>${esc(f[1])}</b></div>`).join("")}</div>
+    ${s.sample && C.showSampleNotes ? `<div class="sample">${sampleLine(true)}</div>` : ""}`;
+}
+renderHours();
+paintIcons(document);
+
+/* ---------- slideshow: crossfade, progress dots, pause / skip ---------- */
+const all = [...document.querySelectorAll(".slide")];
+const slides = C.slides.map(k => all.find(s => s.dataset.key === k)).filter(Boolean);
+all.forEach(s => { if (!slides.includes(s)) s.remove(); });
+$("dots").innerHTML = slides.map((s, i) => `<button tabindex="-1" aria-label="Show slide ${i + 1}"><i></i></button>`).join("");
+const dots = [...$("dots").children];
+const dur = Math.max(5, C.slideSeconds) * 1000;
+let idx = -1, startAt = 0, before = 0, paused = false;
+function show(n) {
+  idx = (n + slides.length) % slides.length;
+  slides.forEach((s, i) => s.classList.toggle("on", i === idx));
+  dots.forEach((d, i) => { d.classList.toggle("on", i === idx); d.firstChild.style.transform = "scaleX(0)"; });
+  curKey = slides[idx].dataset.key;
+  if (curKey === "menu" || curKey === "dates") renderDayContent(now());
+  headerRight(now(), openStatus(now()));
+  before = 0; startAt = performance.now();
+}
+function setPaused(p) {
+  if (p === paused) return;
+  paused = p;
+  if (p) before += performance.now() - startAt; else startAt = performance.now();
+  $("ctrls").classList.toggle("paused", p);
+  const b = $("bPause"); b.setAttribute("aria-label", p ? "Play" : "Pause"); b.innerHTML = ico(p ? "play" : "pause");
+}
+function frame(t) {
+  if (!paused) {
+    const p = (before + t - startAt) / dur;
+    if (p >= 1) show(idx + 1); else dots[idx].firstChild.style.transform = `scaleX(${p.toFixed(4)})`;
+  }
+  requestAnimationFrame(frame);
+}
+$("bPrev").onclick = () => show(idx - 1);
+$("bNext").onclick = () => show(idx + 1);
+$("bPause").onclick = () => setPaused(!paused);
+dots.forEach((d, i) => d.onclick = () => show(i));
+let wakeT;
+const wake = () => { $("ctrls").classList.add("awake"); clearTimeout(wakeT); wakeT = setTimeout(() => $("ctrls").classList.remove("awake"), 4000); };
+addEventListener("mousemove", wake);
+addEventListener("keydown", e => {
+  wake();
+  if (["ArrowRight", "MediaTrackNext", "MediaFastForward"].includes(e.key)) { show(idx + 1); e.preventDefault(); }
+  else if (["ArrowLeft", "MediaTrackPrevious", "MediaRewind"].includes(e.key)) { show(idx - 1); e.preventDefault(); }
+  else if ([" ", "Enter", "MediaPlayPause", "k", "K"].includes(e.key) || e.keyCode === 179) { setPaused(!paused); e.preventDefault(); }
+});
+
+/* keep the screen awake where the browser allows it */
+const keepAwake = async () => { try { if ("wakeLock" in navigator && document.visibilityState === "visible") await navigator.wakeLock.request("screen"); } catch (e) {} };
+document.addEventListener("visibilitychange", keepAwake); keepAwake();
+
+/* start: ?slide=3 opens a given slide, ?pause=1 starts paused (handy when editing) */
+const q = new URLSearchParams(location.search);
+tick(); setInterval(tick, 1000);
+renderWeather(); loadWeather(); setInterval(loadWeather, Math.max(5, C.weather.refreshMinutes) * 60000);
+show(Math.max(0, (+q.get("slide") || 1) - 1));
+if (q.get("pause") === "1") setPaused(true);
+requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
