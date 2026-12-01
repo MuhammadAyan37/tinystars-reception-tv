@@ -13,6 +13,8 @@
  * Children of the day: the class lists and profile photos come from Lillio and are kept in
  *   the private Drive folder "TV · Children of the day (from Lillio)" (not inside All tinystars).
  *   The TV only ever receives today's 3 children: first name, room and a small photo.
+ * Birthdays: the same list keeps each child's birthday as month and day only (no year, no age).
+ *   On a birthday the TV gets that child's first name, room and photo, nothing more.
  */
 const FOLDER_ID = '1TfKd5wzDB3Y629k69js-R-uzA4BfX12x'; // Drive folder "All tinystars"
 const TV_FOLDER = 'TV clips (made automatically)';       // inside it, made by the converter
@@ -35,6 +37,7 @@ function doGet(e) {
     if (p.video) return out_(video_(p.video));
     if (p.food) return out_(food_(p.food));
     if (p.kids) return out_(kids_(p.date));
+    if (p.bdays) return out_(bdays_(p.from, p.to));
     return out_(today_(p.date));
   } catch (err) {
     return out_({ error: String((err && err.message) || err) });
@@ -276,8 +279,9 @@ function roster_() {
 }
 const shuffle_ = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
-// Saves the class list from Lillio: [{id, name, room, photo}], where photo is the Lillio
-// profile-picture link (those links work for 36 hours). Run again whenever children join or leave.
+// Saves the class list from Lillio: [{id, name, room, photo, bday}], where photo is the Lillio
+// profile-picture link (those links work for 36 hours) and bday is "MM-DD" (no year).
+// Run again whenever children join or leave.
 function importKids_(list) {
   const folder = kidsFolder_(), old = roster_(), oldFile = {}, oldSrc = {};
   old.forEach(k => { if (k.file) { oldFile[k.id] = k.file; oldSrc[k.id] = k.src; } });
@@ -290,7 +294,8 @@ function importKids_(list) {
         if (r.getResponseCode() === 200 && /^image\//.test(r.getHeaders()['Content-Type'] || 'image/jpeg')) file = folder.createFile(r.getBlob().setName(k.id + '.jpg')).getId();
       } catch (e) {}
     }
-    return { id: String(k.id), name: String(k.name).slice(0, 30), room: String(k.room || '').slice(0, 40), file: file || oldFile[k.id] || '', src: file ? src : (oldSrc[k.id] || '') };
+    const bday = /^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(String(k.bday || '')) ? String(k.bday) : '';
+    return { id: String(k.id), name: String(k.name).slice(0, 30), room: String(k.room || '').slice(0, 40), file: file || oldFile[k.id] || '', src: file ? src : (oldSrc[k.id] || ''), bday: bday };
   });
   // photos that are no longer used (replaced, or the child has left) go to the trash
   const used = {}; out.forEach(k => { used[k.file] = 1; });
@@ -298,7 +303,7 @@ function importKids_(list) {
   const it = folder.getFilesByName('roster.json'), json = JSON.stringify(out);
   if (it.hasNext()) it.next().setContent(json); else folder.createFile('roster.json', json, 'application/json');
   clearKidsCache_();
-  const res = { children: out.length, withPhoto: out.filter(k => k.file).length };
+  const res = { children: out.length, withPhoto: out.filter(k => k.file).length, withBirthday: out.filter(k => k.bday).length };
   Logger.log(JSON.stringify(res));
   return res;
 }
@@ -360,6 +365,30 @@ function kids_(want) {
   } finally {
     lock.releaseLock();
   }
+}
+
+// Birthdays from one day to another (inclusive, "yyyy-MM-dd"). The TV asks on open days for today
+// up to the day before it next opens, so weekend and holiday birthdays are celebrated the day before.
+// Only short ranges starting in the next few days are answered, so the list can't be read ahead.
+function bdays_(from, to) {
+  const today = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd'), iso = /^\d{4}-\d{2}-\d{2}$/;
+  if (!iso.test(String(from || ''))) from = today;
+  if (!iso.test(String(to || ''))) to = from;
+  const ahead = (Date.parse(from) - Date.parse(today)) / 86400000, span = (Date.parse(to) - Date.parse(from)) / 86400000;
+  if (ahead < 0 || ahead > 4 || span < 0 || span > 12) return { from: from, to: to, kids: [] };
+  const cache = CacheService.getScriptCache(), ck = 'bd:' + from + ':' + to, hit = cache.get(ck);
+  if (hit) return JSON.parse(hit);
+  const days = {};
+  for (let i = 0; i <= span; i++) days[Utilities.formatDate(new Date(Date.parse(from) + i * 86400000 + 12 * 3600000), 'UTC', 'MM-dd')] = Utilities.formatDate(new Date(Date.parse(from) + i * 86400000 + 12 * 3600000), 'UTC', 'yyyy-MM-dd');
+  if (days['02-28']) { const y = +days['02-28'].slice(0, 4); if (!((y % 4 === 0 && y % 100 !== 0) || y % 400 === 0)) days['02-29'] = days['02-28']; }   // leap-day birthdays on Feb 28 in other years
+  const kids = roster_().filter(k => k.bday && days[k.bday]).sort((a, b) => days[a.bday] < days[b.bday] ? -1 : days[a.bday] > days[b.bday] ? 1 : a.name < b.name ? -1 : 1).slice(0, 8).map(k => {
+    let photo = '', type = '';
+    if (k.file) { try { const b = DriveApp.getFileById(k.file).getBlob(); photo = Utilities.base64Encode(b.getBytes()); type = b.getContentType(); } catch (e) {} }
+    return { name: k.name, room: k.room, day: days[k.bday], photo: photo, type: type };
+  });
+  const res = { from: from, to: to, kids: kids };
+  if (JSON.stringify(res).length < 95000) cache.put(ck, JSON.stringify(res), 3600);
+  return res;
 }
 
 // Run from the editor to start the children's rotation over (everyone gets a fresh turn).
