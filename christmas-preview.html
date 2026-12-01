@@ -25,7 +25,7 @@ const CONFIG = {
   timeZone: "America/Regina",
   slideSeconds: 15,                // how long each slide stays up
   slideSecondsFor: { story: 30, moments: 24 },  // slides that need longer (the story gets 30 seconds so kids can finish reading)
-  slides: ["welcome", "menu", "story", "about", "moments", "dates", "learning"], // order; remove one to hide it
+  slides: ["welcome", "birthday", "menu", "story", "about", "moments", "dates", "learning"], // order; remove one to hide it
   showSampleNotes: true,           // small "sample content" line on sections marked sample: true
   autoReloadHour: 3,               // reloads once a day at 3 AM to pick up your edits (null = off)
 
@@ -295,6 +295,9 @@ const CONFIG = {
   //   photo: "assets/photos/name.webp", quote: "...", since: "With Tiny Stars since 2024"
   // ---------- Children of the day: picked from the Lillio class lists (kept privately in Google Drive) ----------
   childrenOfDay: true,   // 3 a day, everyone gets a turn before anyone is picked twice
+  // Birthdays: a "Happy birthday!" slide on the day (first name, room and photo; no age). Birthdays on
+  // weekends and holidays are celebrated on the last open day before. The slide only appears on those days.
+  birthdays: true,
 
   educators: {
     // A different note each day; {name} is replaced with the educator's name.
@@ -659,7 +662,46 @@ body.xmas .dots i{background:repeating-linear-gradient(-45deg,#E53935 0 7px,#FFF
 .chip.xcount svg{color:#FFE082}.chip.xcount b{color:#FFE082;font-weight:800}
 body.xmas :is(.bento .card,.hero-edu,.sttext,.tlc,.cdown,.meal,.prog,.lesson){position:relative}
 body.xmas :is(.bento .card,.hero-edu,.sttext,.tlc,.cdown,.meal,.prog,.lesson)::after{content:"";position:absolute;left:0;right:0;top:0;height:18px;border-top-left-radius:inherit;border-top-right-radius:inherit;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='18' viewBox='0 0 160 18'%3E%3Cpath d='M0 0H160V9C152 9 150 15 142 15C134 15 133 11 126 11C118 11 117 18 108 18C99 18 98 12 90 12C83 12 82 16 74 16C66 16 65 10 58 10C50 10 49 17 40 17C31 17 30 11 22 11C14 11 12 14 6 13C3 12.5 1 10 0 9Z' fill='%239D93C9' fill-opacity='.45'/%3E%3Cpath d='M0 0H160V7C152 7 150 13 142 13C134 13 133 9 126 9C118 9 117 16 108 16C99 16 98 10 90 10C83 10 82 14 74 14C66 14 65 8 58 8C50 8 49 15 40 15C31 15 30 9 22 9C14 9 12 12 6 11C3 10.5 1 8 0 7Z' fill='%23F6F3FF'/%3E%3Cpath d='M0 0H160V2.5H0Z' fill='%23FFFFFF'/%3E%3C/svg%3E") 0 0/160px 18px repeat-x;pointer-events:none;z-index:2}
-@media (prefers-reduced-motion:reduce){#xsnow,#xsleigh{display:none}#xgarland .b,#xorn{animation:none!important}.slide .rise,.photo img{transition:none!important;transform:none!important}.tw,.bob,.flake,.mt img{animation:none!important}}
+/* ---------- birthdays ---------- */
+.sbd{position:relative;z-index:1;display:grid;grid-template-rows:auto 1fr;gap:26px;height:100%}
+.bdtop{display:flex;justify-content:space-between;align-items:flex-end}
+.bdkick{color:var(--berry-l)}
+.bdh{margin:6px 0 0;font-family:"Fredoka","Plus Jakarta Sans",sans-serif;font-weight:600;font-size:104px;line-height:1;letter-spacing:0;background:linear-gradient(100deg,#F7D27A 0%,#F5C451 35%,#F58BB0 70%,#B79BFF 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.bdkids{display:grid;gap:26px;min-height:0}
+.bdcard{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px 26px;background:linear-gradient(160deg,rgba(255,255,255,.10),rgba(255,255,255,.04))!important;border-color:rgba(245,196,81,.25)!important;overflow:visible}
+.bdring{position:relative;border-radius:50%;padding:8px;background:conic-gradient(from 200deg,#F5C451,#E8467C,#8B5CF6,#2BB5A8,#F5C451);box-shadow:0 26px 60px rgba(0,0,0,.45),0 0 80px rgba(245,196,81,.22)}
+.bdring .av{width:100%;height:100%;background:radial-gradient(circle at 30% 25%,#3A3180,#1C1838)}
+.bdhat{position:absolute;right:2%;top:-16%;width:34%;transform:rotate(18deg);filter:drop-shadow(0 8px 12px rgba(0,0,0,.35))}
+.bdcard b{display:block;max-width:100%;margin-top:22px;font-weight:800;letter-spacing:-.03em;line-height:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bdcard .chip{margin-top:16px;height:46px;font-size:20px}
+.bdday{display:inline-flex;align-items:center;gap:8px;margin-top:14px;padding:6px 16px;border-radius:999px;font-size:20px;font-weight:700;color:#1B1530;background:linear-gradient(90deg,#F7D27A,#F5C451)}
+.bdday.later{color:#FFE3EE;background:var(--berry-s);border:1px solid rgba(232,70,124,.4)}
+/* one child: a big card with the cake */
+.bdkids.n1{grid-template-columns:minmax(0,1fr)}
+.bdkids.n1 .bdcard{flex-direction:row;justify-content:flex-start;gap:64px;padding:40px 70px;text-align:left}
+.bdkids.n1 .bdring{width:400px;height:400px;flex:none}.bdkids.n1 .av{font-size:170px}
+.bdkids.n1 .bdinfo{flex:1;display:flex;flex-direction:column;align-items:flex-start}
+.bdkids.n1 b{font-size:124px;margin-top:0}
+.bdkids.n1 p{margin:22px 0 0;max-width:560px;font-size:34px;line-height:1.4;font-weight:500;color:#F3EDFF}
+.bdkids.n1 .bdcake{width:300px;flex:none;margin-left:auto}
+.bdkids.n2,.bdkids.n3{grid-template-columns:repeat(var(--n),minmax(0,1fr))}
+.bdkids.n2 .bdring,.bdkids.n3 .bdring{width:300px;height:300px}.bdkids.n2 .av,.bdkids.n3 .av{font-size:120px}
+.bdkids.n2 b,.bdkids.n3 b{font-size:68px}
+.bdkids.n4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.bdkids.n4 .bdring{width:240px;height:240px}.bdkids.n4 .av{font-size:96px}.bdkids.n4 b{font-size:54px}
+.bdkids.many{grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:1fr 1fr;gap:20px}
+.bdkids.many .bdcard{padding:16px}.bdkids.many .bdring{width:150px;height:150px;padding:6px}.bdkids.many .av{font-size:60px}.bdkids.many b{font-size:36px;margin-top:12px}
+.bdkids.many .chip{display:none}.bdkids.many .bdday{margin-top:8px;font-size:16px}
+.bdcake .fl{transform-origin:50% 100%;animation:bdfl 1.1s ease-in-out infinite alternate}
+@keyframes bdfl{from{transform:scale(1,1)}to{transform:scale(.86,1.12)}}
+/* confetti and balloons */
+.bdfx{position:absolute;inset:-184px -64px -96px;pointer-events:none;overflow:hidden;z-index:0}
+.bdfx i{position:absolute;top:-30px;border-radius:2px;animation:bdconf linear infinite}
+@keyframes bdconf{from{transform:translate3d(0,-40px,0) rotate(0)}to{transform:translate3d(var(--dx),1160px,0) rotate(var(--r))}}
+.bdfx svg{position:absolute;bottom:-260px;width:96px;animation:bdup linear infinite}
+@keyframes bdup{from{transform:translate3d(0,0,0)}50%{transform:translate3d(var(--dx),-700px,0)}to{transform:translate3d(0,-1500px,0)}}
+.slide:not(.on) .bdfx *,.slide:not(.on) .bdcake .fl{animation-play-state:paused}
+@media (prefers-reduced-motion:reduce){.bdfx{display:none}#xsnow,#xsleigh{display:none}#xgarland .b,#xorn{animation:none!important}.slide .rise,.photo img{transition:none!important;transform:none!important}.tw,.bob,.flake,.mt img{animation:none!important}}
 </style>
 </head>
 <body>
@@ -709,6 +751,18 @@ body.xmas :is(.bento .card,.hero-edu,.sttext,.tlc,.cdown,.meal,.prog,.lesson)::a
             <span id="qrText"></span>
           </div>
         </div>
+      </div>
+    </section>
+
+    <!-- Birthdays (only on days with a birthday) -->
+    <section class="slide" data-key="birthday" data-skip="1">
+      <div class="bdfx" id="bdFx" aria-hidden="true"></div>
+      <div class="sbd">
+        <div class="bdtop rise">
+          <div><div class="kick bdkick"><svg class="i" data-i="cake"></svg><span id="bdKick">Today we're celebrating</span></div><h2 class="bdh">Happy birthday!</h2></div>
+          <div class="chip"><svg class="i" data-i="heart"></svg>From all your friends at Tiny Stars</div>
+        </div>
+        <div class="bdkids rise" id="bdKids"></div>
       </div>
     </section>
 
@@ -803,6 +857,7 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt
 
 /* ---------- icons (24px line icons) ---------- */
 const I = {
+  cake:'<path d="M4 21h16M5 21v-7a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v7"/><path d="M5 16.5c1.2 1 2.3 1 3.5 0s2.3-1 3.5 0 2.3 1 3.5 0 2.3-1 3.5 0"/><path d="M12 12V8.5M12 5.5c-.9-.9-.9-2 0-3 .9 1 .9 2.1 0 3z"/>',
   tree:'<path d="M12 2.5l4.6 6.3h-2.7l4.6 6.4H5.5l4.6-6.4H7.4z"/><path d="M12 15.2v5"/>',
   star:'<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/>',
   sparkle:'<path d="M12 3c.7 4.6 2.4 6.3 7 7-4.6.7-6.3 2.4-7 7-.7-4.6-2.4-6.3-7-7 4.6-.7 6.3-2.4 7-7z"/>',
@@ -1264,6 +1319,7 @@ function renderDayContent(t) {
   renderLearning(t, mon);
   renderReminders(t);
   renderSpotlight(t);
+  loadBirthdays(t);
   // upcoming dates: a timeline of the next 3, plus a countdown
   const until = iso => { const n = dayNumber(fromIso(iso)) - dayNumber(t); return n === 0 ? "Today" : n === 1 ? "Tomorrow" : `In ${n} days`; };
   const items = C.dates.items.filter(e => e.date >= t.iso).slice(0, 3);
@@ -1344,6 +1400,69 @@ addEventListener("keydown", e => {
   else if (["ArrowLeft", "MediaTrackPrevious", "MediaRewind"].includes(e.key)) { show(idx - 1, -1); e.preventDefault(); }
   else if ([" ", "Enter", "MediaPlayPause", "k", "K"].includes(e.key) || e.keyCode === 179) { setPaused(!paused); e.preventDefault(); }
 });
+
+
+/* ---------- birthdays: a slide on the day; weekend and holiday birthdays on the last open day before ---------- */
+let bdFor = "", bdTry = 0, bdData = [];
+const bdSlide = () => slides.find(x => x.dataset.key === "birthday");
+const partyHat = '<svg class="bdhat" viewBox="0 0 60 74" aria-hidden="true"><path d="M30 6L56 66Q30 76 4 66Z" fill="#F5C451"/><path d="M30 6L39 26Q30 30 21 26ZM16 38Q30 44 44 38L49 50Q30 57 11 50Z" fill="#E8467C"/><path d="M4 66Q30 76 56 66" stroke="#FFFDF9" stroke-width="5" fill="none" stroke-linecap="round"/><circle cx="30" cy="6" r="7" fill="#FFFDF9"/></svg>';
+const CAKE = `<svg class="bdcake" viewBox="0 0 300 330" aria-hidden="true">
+  <ellipse cx="150" cy="306" rx="138" ry="18" fill="#E9E4F7" opacity=".9"/>
+  <rect x="34" y="196" width="232" height="104" rx="18" fill="#F58BB0"/><rect x="34" y="262" width="232" height="38" rx="14" fill="#E8467C" opacity=".55"/>
+  <path d="M34 214C34 200 44 194 56 194H244C256 194 266 200 266 214V222C258 222 256 238 246 238S234 222 226 222S216 242 204 242S192 222 182 222S172 236 160 236S148 222 138 222S128 244 116 244S104 222 94 222S84 236 72 236S60 222 52 222S40 232 34 222Z" fill="#FFF6FA"/>
+  <rect x="76" y="112" width="148" height="90" rx="16" fill="#FFE9B8"/>
+  <path d="M76 128C76 118 84 112 94 112H206C216 112 224 118 224 128V134C218 134 216 148 208 148S198 134 190 134S182 152 172 152S162 134 154 134S144 146 134 146S126 134 118 134S108 150 98 150S88 134 82 134S76 140 76 134Z" fill="#FFFDF9"/>
+  ${[[60,262,"#F5C451",20],[96,276,"#4FC3F7",-30],[138,258,"#8B5CF6",40],[182,280,"#F5C451",-15],[226,262,"#2BB5A8",25],[110,176,"#E8467C",-20],[160,186,"#4FC3F7",30],[196,170,"#8B5CF6",-35]].map(([x,y,c,r]) => `<rect x="${x}" y="${y}" width="12" height="4" rx="2" fill="${c}" transform="rotate(${r} ${x + 6} ${y + 2})"/>`).join("")}
+  ${[112,150,188].map((x, i) => `<rect x="${x - 6}" y="66" width="12" height="48" rx="4" fill="${["#4FC3F7","#E8467C","#8B5CF6"][i]}"/><path d="M${x - 6} 78l12-6M${x - 6} 92l12-6M${x - 6} 106l12-6" stroke="#FFFDF9" stroke-width="3" opacity=".8"/><path class="fl" style="animation-delay:-${i * .37}s" d="M${x} 36C${x + 10} 48 ${x + 9} 62 ${x} 64C${x - 9} 62 ${x - 10} 48 ${x} 36Z" fill="#F5C451"/><path class="fl" style="animation-delay:-${i * .37}s" d="M${x} 48C${x + 4} 54 ${x + 4} 61 ${x} 62C${x - 4} 61 ${x - 4} 54 ${x} 48Z" fill="#FFFDF9"/>`).join("")}
+</svg>`;
+function bdEffects() {
+  const fx = $("bdFx"); if (!fx || fx.childElementCount) return;
+  let seed = 23; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  const cols = ["#F5C451", "#E8467C", "#8B5CF6", "#2BB5A8", "#4FC3F7", "#F58BB0"];
+  let h = "";
+  for (let i = 0; i < 46; i++) { const w = 8 + rnd() * 8, d = 6 + rnd() * 6; h += `<i style="left:${(rnd() * 100).toFixed(1)}%;width:${w.toFixed(0)}px;height:${(w * (.4 + rnd() * .5)).toFixed(0)}px;background:${cols[i % cols.length]};--dx:${Math.round(rnd() * 160 - 80)}px;--r:${Math.round(360 + rnd() * 720)}deg;animation-duration:${d.toFixed(1)}s;animation-delay:-${(rnd() * d).toFixed(1)}s"></i>`; }
+  [[-1, 0], [1.5, 2], [94.5, 1], [97, 4], [-.5, 5], [96, 3]].forEach(([x, c], i) => { const d = 16 + rnd() * 8, col = cols[c];
+    h += `<svg viewBox="0 0 110 260" style="left:${x}%;--dx:${Math.round(rnd() * 60 - 30)}px;animation-duration:${d.toFixed(1)}s;animation-delay:-${(rnd() * d).toFixed(1)}s;opacity:.9"><path d="M55 128Q48 170 60 200T52 258" stroke="#FFFDF9" stroke-opacity=".5" stroke-width="2" fill="none"/><ellipse cx="55" cy="62" rx="48" ry="60" fill="${col}"/><ellipse cx="38" cy="40" rx="11" ry="18" fill="#fff" opacity=".35" transform="rotate(-20 38 40)"/><path d="M49 120h12l-6 10z" fill="${col}"/></svg>`; });
+  fx.innerHTML = h;
+}
+function renderBirthdays(t) {
+  const sl = bdSlide(); if (!sl) return;
+  if (!bdData.length) { if (!sl.dataset.skip) { sl.dataset.skip = "1"; syncDots(); if (curKey === "birthday") show(idx + 1); } return; }
+  const n = bdData.length, cls = n === 1 ? "n1" : n <= 3 ? "n" + n : n === 4 ? "n4" : "many";
+  const later = bdData.some(k => k.day !== t.iso);
+  const dayLabel = d => { const x = fromIso(d), diff = dayNumber(x) - dayNumber(t); return diff <= 0 ? "Today" : diff < 7 ? DAYNAME[x.wd] : `${MON[x.m - 1]} ${x.d}`; };
+  const weekend = bdData.every(k => k.day === t.iso || [0, 6].includes(fromIso(k.day).wd));
+  $("bdKick").textContent = !later ? "Today we're celebrating" : weekend ? "Celebrating today and this weekend" : "Celebrating our birthday stars";
+  const box = $("bdKids"); box.className = "bdkids rise " + cls; box.style.setProperty("--n", Math.min(n, 3));
+  box.innerHTML = bdData.map(k => {
+    const ring = `<div class="bdring"><div class="av">${k.photo ? `<img src="${k.photo}" alt="">` : esc((k.name || "?").charAt(0).toUpperCase())}</div>${partyHat}</div>`;
+    const day = `<span class="bdday${k.day === t.iso ? "" : " later"}">${ico(k.day === t.iso ? "sparkle" : "calendar")}${esc(dayLabel(k.day))}</span>`;
+    const room = k.room ? `<span class="chip">${ico("blocks")}${esc(k.room)}</span>` : "";
+    return n === 1
+      ? `<div class="card bdcard">${ring}<div class="bdinfo"><b>${esc(k.name)}</b>${room}${day}<p>Wishing you a magical day full of fun, friends and cake!</p></div>${CAKE}</div>`
+      : `<div class="card bdcard">${ring}<b>${esc(k.name)}</b>${day}${room}</div>`;
+  }).join("");
+  bdEffects();
+  if (sl.dataset.skip) { delete sl.dataset.skip; syncDots(); }
+}
+async function loadBirthdays(t) {
+  if (C.birthdays === false || !FEED || !bdSlide()) return;
+  // open days only: today up to the day before we next open (so weekend birthdays show on Friday)
+  let want = "", to = "";
+  if (openDay(t)) { const nx = nextOpen(t); to = nx ? addDays(nx.d, -1).iso : t.iso; want = t.iso + ":" + to; }
+  if (want === bdFor || (want && Date.now() - bdTry < 10 * 60000)) return;
+  bdTry = Date.now();
+  if (!want) { bdFor = ""; bdData = []; renderBirthdays(t); return; }
+  try {
+    const r = await feedGet(`bdays=1&from=${t.iso}&to=${to}`);
+    if (!r || r.from !== t.iso) throw 0;
+    const old = bdData;
+    bdData = await Promise.all((r.kids || []).slice(0, 8).map(async k => ({ name: k.name, room: k.room, day: k.day, photo: k.photo ? await b64Blob(k.photo, k.type || "image/jpeg").catch(() => "") : "" })));
+    bdFor = want; bdTry = 0;
+    old.forEach(k => k.photo && URL.revokeObjectURL(k.photo));
+    renderBirthdays(now());
+  } catch (e) {}   // try again later (at most every 10 minutes)
+}
 
 /* ---------- moments: today's photos & one short video from Google Drive ---------- */
 const moSlide = slides.find(x => x.dataset.key === "moments");

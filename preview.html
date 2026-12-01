@@ -1,0 +1,1660 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Tiny Stars Reception TV</title>
+<script>
+/* =====================================================================
+   TINY STARS RECEPTION TV — EDIT THIS SECTION ONLY
+   Change the text between the quotes, save, and reload the TV page.
+   Dates are written as "YYYY-MM-DD". Times for hours are 24-hour "HH:MM".
+   ===================================================================== */
+const CONFIG = {
+  centre: {
+    name: "Tiny Stars Daycare & OSC",
+    city: "Grande Prairie, Alberta",
+    address: "10629 West Side Drive",
+    phone: "(780) 230-1599",
+    logo: "assets/logo.webp"
+  },
+
+  // Alberta Time is UTC-6 all year (since Nov 1, 2026) — the same clock as Regina,
+  // so "America/Regina" keeps the TV correct even on devices with older time-zone data.
+  timeZone: "America/Regina",
+  slideSeconds: 15,                // how long each slide stays up
+  slideSecondsFor: { story: 30, moments: 24 },  // slides that need longer (the story gets 30 seconds so kids can finish reading)
+  slides: ["welcome", "birthday", "menu", "story", "about", "moments", "dates", "learning"], // order; remove one to hide it
+  showSampleNotes: true,           // small "sample content" line on sections marked sample: true
+  autoReloadHour: 3,               // reloads once a day at 3 AM to pick up your edits (null = off)
+
+  hours: {                         // null = closed that day
+    mon: ["06:30", "18:00"], tue: ["06:30", "18:00"], wed: ["06:30", "18:00"],
+    thu: ["06:30", "18:00"], fri: ["06:30", "18:00"], sat: null, sun: null
+  },
+
+  weather: { place: "Grande Prairie", latitude: 55.1707, longitude: -118.7947, refreshMinutes: 15 },
+
+  review: { qr: "assets/review-qr.svg", title: "Loved your visit?", text: "Scan to leave us a Google review" },
+
+  // ---------- Slide 1: Welcome & live dashboard ----------
+  welcome: {
+    headline: "Welcome to Tiny Stars",
+    subline: "Where little stars learn, play and shine every day.",
+    photo: "assets/photos/classroom.webp",
+    photoCaption: "Our bright, play-based classrooms",
+    reminders: [
+      { icon: "snowflake", title: "Dress for the snow", text: "Hats, mittens, boots and snow pants every day." },
+      { icon: "tag",       title: "Label everything",   text: "Please add your child's name to all belongings." },
+      { icon: "heart",     title: "Thank you",          text: "For helping keep our centre safe and happy." }
+    ]
+  },
+
+  // Days the centre is closed (holidays, PD days). The TV shows "Closed" and skips to the next open day.
+  closures: [
+    // status = the header chip on that day; the "we reopen ..." line is worked out automatically.
+    { from: "2026-11-30", to: "2026-11-30", title: "PD Day", status: "Closed for PD Day",
+      text: "Our team is spending the day on professional development, learning new ways to help your child shine." },
+    { from: "2026-12-25", to: "2027-01-03", title: "Merry Christmas!", status: "Closed for the holidays", reminder: "Holiday break",
+      text: "Wishing all our Tiny Stars families a cozy, joyful holiday season." }
+  ],
+
+  // ---------- Daily photos & videos (Google Drive) and food photos (Unsplash) ----------
+  // A small Google Apps Script under marketing@tinystars.ca picks a new set every day from
+  // the Drive folder "All tinystars" (just add photos/videos there), and finds a food photo
+  // for each meal on the menu. Its code is in feed/Code.gs. Leave url empty to turn this off.
+  feed: { url: "https://script.google.com/macros/s/AKfycbwGgOxEgSPli_8ZgGHWldHk1LWD44RA1yWECYlajjvgeYTyTLAJOrr0IODsQcSouPD2/exec" },
+
+  // ---------- Slide 2: Today's menu (November & December 2026 menus) ----------
+  menu: {
+    labels: { morning: "Breakfast", lunch: "Lunch", afternoon: "Evening snack" },
+    taglines: { morning: "A warm start to the day", lunch: "Hot lunch, made fresh", afternoon: "A little boost before home time" },
+    nutFree: true,
+    note: "Please tell us about any changes to your child's allergies or dietary restrictions. Meals are adapted to age and dietary needs.",
+    // Use " / " to add a second option (shown as "Or: ...").
+    days: {
+      "2026-11-30": { morning: "Banana cinnamon oats", lunch: "Mini turkey meatloaves / Vegan lentil meatloaves", afternoon: "Cheese toast with vegetables" },
+      "2026-12-01": { morning: "Apple cinnamon oatmeal & fruit", lunch: "Homestyle chicken noodle soup, whole wheat bread & cucumber + fruits", afternoon: "Carrot-zucchini muffins, milk & veggies" },
+      "2026-12-02": { morning: "Cheesy scrambled eggs, toast & fruit", lunch: "Creamy broccoli pasta with white beans + fruits", afternoon: "Cheese, crackers & veggies" },
+      "2026-12-03": { morning: "Banana pancakes & maple syrup", lunch: "Golden chicken & vegetable fried rice + fruits", afternoon: "Pita bread, hummus & veggies" },
+      "2026-12-04": { morning: "Strawberry yogurt & oat bowls", lunch: "Festive vegetable & cheese pizza + fruits", afternoon: "Cinnamon applesauce & crackers" },
+      "2026-12-07": { morning: "Cinnamon French toast & fruit", lunch: "Italian-style lentil pasta with tomato sauce & mozzarella + fruits", afternoon: "Banana bread, milk & veggies" },
+      "2026-12-08": { morning: "Potato & egg breakfast scramble with fruit", lunch: "Bean & cheese whole wheat tortilla wedges with corn + fruits", afternoon: "Nachos with cheese, salsa & sour cream" },
+      "2026-12-09": { morning: "Blueberry oatmeal & fruit", lunch: "Swedish-style chicken meatballs, mashed potatoes & green beans + fruits", afternoon: "Apple cinnamon muffins & veggies" },
+      "2026-12-10": { morning: "Whole wheat toast, cottage cheese & fruit", lunch: "Mild teriyaki chicken with vegetable rice + fruits", afternoon: "Age-appropriate nut-free snack mix & veggies" },
+      "2026-12-11": { morning: "Apple pancakes with whipped cream", lunch: "Turkey, apple & cheese sandwiches with cucumber + fruits", afternoon: "Festive oatmeal cookies & milk" },
+      "2026-12-14": { morning: "Gingerbread-spiced oatmeal & fruit", lunch: "Creamy tomato soup with classic golden grilled cheese + fruits", afternoon: "Mini blueberry muffins & veggies" },
+      "2026-12-15": { morning: "Egg & cheese breakfast wraps with fruit", lunch: "Golden oven-baked fish bites, potato wedges & peas + fruits", afternoon: "Soft pear slices & cheese" },
+      "2026-12-16": { morning: "Warm banana cinnamon rice pudding & fruit", lunch: "Homestyle chicken & vegetable pot pie + fruits", afternoon: "Applesauce & graham crackers with veggies" },
+      "2026-12-17": { morning: "Whole grain cereal, milk & fruit", lunch: "Cheesy baked macaroni with broccoli & white beans + fruits", afternoon: "Festive red & green fruit cups with yogurt" },
+      "2026-12-18": { morning: "Fluffy vanilla pancakes & fruit", lunch: "Mild butter chicken with buttery garlic white rice & peas + fruits", afternoon: "Christmas sugar cookies & milk" },
+      "2026-12-21": { morning: "Warm apple crumble oatmeal & fruit", lunch: "Creamy chicken Alfredo with peas & carrots + fruits", afternoon: "Gingerbread muffins & veggies" },
+      "2026-12-22": { morning: "English muffins with fruit", lunch: "Homestyle cheesy lasagna with vegetables + fruits", afternoon: "Mini cheese & cucumber sandwiches" },
+      "2026-12-23": { morning: "Cinnamon banana French toast & fruit", lunch: "Mild honey garlic chicken with vegetable rice + fruits", afternoon: "Banana & yogurt cups" },
+      "2026-12-24": { morning: "Christmas morning waffles, berries & milk", lunch: "Holiday turkey feast, mashed potatoes, gravy, carrots, peas & dinner rolls + fruits", afternoon: "Christmas cookies, fruit & milk" }
+    }
+  },
+
+  // ---------- About Tiny Stars ----------
+  about: {
+    title: "A caring home away from home",
+    intro: "Tiny Stars is a nurturing early learning centre in Grande Prairie for infants, toddlers, preschoolers and school-age children. With play-based learning, warm routines and caring educators, every child is supported to explore, create and grow with confidence.",
+    stats: [
+      { value: "13", label: "classrooms" },
+      { value: "auto", label: "educators on our team" },   // "auto" counts the educators list below
+      { value: "0–12", label: "years: infants to OSC" }
+    ],
+    rooms: ["Twinkle Stars", "Comet Stars", "Nova Stars", "Galaxy Stars", "Cosmic Stars"],
+    facts: [   // one shows each day
+      "Our classrooms are named after the night sky: Twinkle Stars, Comet Stars, Nova Stars, Galaxy Stars and Cosmic Stars.",
+      "Our kitchen is nut-free, and every meal is adapted to each child's age and dietary needs.",
+      "We care for children from infancy right through to school age in our Out of School Care (OSC) program.",
+      "Our fenced outdoor play yard has slides, climbers and picnic tables for sunny-day fun.",
+      "Families can follow their child's day, photos and messages in the Lillio app."
+    ],
+    photos: [
+      { src: "assets/photos/playroom.webp",    caption: "Big play room" },
+      { src: "assets/photos/outdoor.webp",     caption: "Outdoor play yard" },
+      { src: "assets/photos/infant-room.webp", caption: "Cozy infant room" }
+    ]
+  },
+
+  // ---------- Story time (a new story every storyMinutes; animals: bunny, bear, fox, owl, penguin, turtle) ----------
+  storyMinutes: 10,   // how often the story changes (it only changes while another slide is showing)
+  stories: [
+    { animal: "penguin", hero: "Pip the Penguin", title: "Pip's First Snowman",
+      text: "Pip wanted to build the biggest snowman in the whole park. He rolled and rolled until the snowball was too heavy to lift. Along came Bella Bear and Benny Bunny. \"Let's do it together!\" said Bella. One, two, three, LIFT! Soon a happy snowman with a carrot nose was smiling at them all.",
+      lesson: "Big jobs are easier together." },
+    { animal: "owl", hero: "Olive the Owl", title: "Olive Learns to Listen",
+      text: "Olive loved circle time so much that she always wanted to talk first. One day, she tried something new: she listened. She heard Finn's funny joke and Tilly's sleepy song. Olive giggled and hooted, \"Listening is fun too!\" Then everyone listened when it was Olive's turn.",
+      lesson: "Taking turns helps everyone feel heard." },
+    { animal: "bunny", hero: "Benny the Bunny", title: "The Missing Mitten",
+      text: "One snowy morning, Benny found a little red mitten in the snow. \"Somebody's paws must be cold,\" he thought. He hopped all around the meadow asking, \"Is this yours?\" At last, Tilly Turtle smiled. \"It's mine! Thank you, Benny!\" Benny's heart felt as warm as a mitten.",
+      lesson: "Helping others feels warm inside." },
+    { animal: "bear", hero: "Bella the Bear", title: "Bella's Big Feelings",
+      text: "When Bella's tall tower of blocks fell down, she felt a big, grumbly feeling. She stomped her paw. Then she remembered what to do. She took three slow bear breaths: in... and out. In... and out. The grumbly feeling got smaller and smaller, and Bella built her tower again.",
+      lesson: "Slow breaths help big feelings feel smaller." },
+    { animal: "fox", hero: "Finn the Fox", title: "Finn Shares His Snack",
+      text: "Finn Fox had three crunchy apples for snack time. His friend Pip had forgotten his snack at home and looked a little sad. Finn thought for a moment, then held out an apple. \"Let's share!\" Pip smiled so big that Finn felt happy all afternoon.",
+      lesson: "Sharing makes two friends smile." },
+    { animal: "turtle", hero: "Tilly the Turtle", title: "Tilly's Brave Day",
+      text: "It was Tilly's first day at a new playgroup, and she wanted to hide in her shell. Then Olive Owl waved a wing. \"Would you like to paint with me?\" Tilly peeked out, then slowly joined in. By home time, Tilly had painted a rainbow and made a brand-new friend.",
+      lesson: "Being brave can start with one small step." },
+    { animal: "penguin", hero: "Pip the Penguin", title: "Pip Says Sorry",
+      text: "Pip was zooming down the icy hill when, bump! He knocked over Benny's snow castle. Benny's ears drooped. Pip waddled over and said, \"I'm sorry, Benny. Can I help you build it again?\" Together they made a castle even taller than before.",
+      lesson: "Saying sorry helps fix things." },
+    { animal: "owl", hero: "Olive the Owl", title: "Shapes in the Stars",
+      text: "Olive Owl loved looking up at the night sky. \"That star looks like a little bunny,\" she whispered, \"and that one looks like a fish!\" Her friends came to look too, and everyone found a different shape. They counted twinkling stars together until it was time for bed.",
+      lesson: "Everyone sees the world in their own special way." },
+    { animal: "bunny", hero: "Benny the Bunny", title: "Benny Tries Something New",
+      text: "At lunch, Benny saw orange soup in his bowl. \"I only like carrots,\" he said. Bella Bear smiled. \"This soup is made of carrots!\" Benny took one tiny sip... then another, and another. \"Yum!\" he cheered. \"It tastes like a warm hug!\"",
+      lesson: "Trying new things can be delicious." },
+    { animal: "bear", hero: "Bella the Bear", title: "Bella's Cozy Goodnight",
+      text: "Winter was coming, and Bella Bear was getting very sleepy. She gathered soft leaves, a fluffy blanket and her favourite picture book. Before she curled up, she gave every friend a gentle hug. \"See you in the spring!\" she yawned, and she drifted off to sleep.",
+      lesson: "A hug makes goodbyes a little easier." },
+    { animal: "fox", hero: "Finn the Fox", title: "Finn's Winter Helpers",
+      text: "It snowed so much that the little birds couldn't find any seeds. Finn Fox had an idea. He and his friends hung pinecones filled with seeds on the trees. Soon the branches were full of happy birds, chirping and singing thank you.",
+      lesson: "Little helpers can make a big difference." },
+    { animal: "turtle", hero: "Tilly the Turtle", title: "Slow and Steady Tilly",
+      text: "Tilly Turtle walked slowly, one little step at a time. \"Hurry up, Tilly!\" called her friends from the sledding hill. Tilly kept going, step, step, step, and she spotted a frosty spiderweb sparkling in the sun. She showed her friends, and everyone said, \"Wow!\"",
+      lesson: "Going slowly helps you notice beautiful things." },
+    { animal: "penguin", hero: "Pip the Penguin", title: "The Special Snowflake",
+      text: "A tiny snowflake drifted down and landed right on Pip's beak. Pip held very still and looked closely. It had six sparkly arms and the prettiest pattern. \"No two snowflakes are the same,\" said Olive Owl, \"just like friends!\" Pip smiled. He liked being one of a kind.",
+      lesson: "Everyone is special in their own way." },
+    { animal: "owl", hero: "Olive the Owl", title: "The Paper Star Tree",
+      text: "The forest friends made paper stars for the big pine tree. Benny made a blue one, Bella made a gold one, and Finn made one covered in glitter. When they hung them all together, the tree twinkled just like the night sky.",
+      lesson: "When we make something together, it shines brighter." },
+    { animal: "bunny", hero: "Benny the Bunny", title: "Benny's Bedtime Count",
+      text: "Benny Bunny couldn't fall asleep. His toes wiggled and his ears twitched. So he looked out the window and counted snowflakes: one, two, three... By the time he reached ten, his eyes felt heavy. By twelve, Benny was snoring softly, dreaming of a snowy carrot patch.",
+      lesson: "Quiet moments help us rest." },
+    { animal: "fox", hero: "Finn the Fox", title: "Finn Waits His Turn",
+      text: "Finn Fox wanted to go down the big slide right now! But Tilly and Pip were already in line. Finn took a deep breath and waited. He watched Tilly zoom down, then Pip. When it was his turn, Finn whooshed down and laughed. \"Waiting made it even more fun!\"",
+      lesson: "Taking turns is fair for everyone." },
+    { animal: "owl", hero: "Olive the Owl", title: "Olive Asks for Help",
+      text: "Olive Owl was trying to zip up her snowsuit, but the zipper kept getting stuck. She tugged and tugged. \"Can you help me, please?\" she asked Bella Bear. Bella showed her a trick: hold the bottom, then pull up slowly. Zip! Olive was ready to play in the snow.",
+      lesson: "It's okay to ask for help." },
+    { animal: "penguin", hero: "Pip the Penguin", title: "Pip's Tidy-Up Song",
+      text: "When playtime was over, blocks and books were everywhere. Pip the Penguin started a silly song: \"Clean up, clean up, waddle, waddle, hop!\" Soon everyone was singing and tidying. In no time at all, the room was neat, and Pip did a happy little dance.",
+      lesson: "Tidying up is quicker when we all help." },
+    { animal: "turtle", hero: "Tilly the Turtle", title: "Tilly's Kind Words",
+      text: "Benny Bunny's painting had a big drippy splotch, and he felt sad about it. Tilly Turtle looked closely. \"That splotch looks like a happy cloud!\" she said. Benny looked again and smiled. He added a sun and a rainbow, and it became his favourite painting ever.",
+      lesson: "Kind words can turn a frown around." },
+    { animal: "bear", hero: "Bella the Bear", title: "Bella's Snowy Footprints",
+      text: "After a fresh snowfall, Bella Bear went for a walk. She looked back and saw big footprints following her. \"Those are mine!\" she laughed. Then she spotted tiny prints: hop, hop, hop. \"Those must be Benny's!\" Bella followed them and found Benny building a snow bunny.",
+      lesson: "Looking closely helps us discover things." },
+    { animal: "fox", hero: "Finn the Fox", title: "Finn Keeps Trying",
+      text: "Finn Fox wanted to skate like Pip, but every time he tried, his paws went slip, slide, BUMP! He wanted to give up. \"Try again,\" said Pip. \"I fell lots too!\" Finn got up again and again. By the end of the day, Finn was gliding across the frozen pond.",
+      lesson: "Practice helps us learn new things." },
+    { animal: "bunny", hero: "Benny the Bunny", title: "Benny's Thank-You Card",
+      text: "Benny Bunny wanted to thank Bella Bear for teaching him to build snow forts. He folded a piece of paper, drew a big heart and wrote B-E-N-N-Y very carefully. When Bella opened it, she gave him the biggest bear hug. \"I'll keep it forever!\" she said.",
+      lesson: "Saying thank you makes friends feel loved." },
+    { animal: "owl", hero: "Olive the Owl", title: "Olive's Morning Plan",
+      text: "Every morning, Olive Owl had a plan: wash her face, eat her breakfast and put on her warm hat. One day she forgot her hat, and her ears got chilly! The next morning, Olive drew a picture list by the door so she would remember every step.",
+      lesson: "Little routines help our days go smoothly." },
+    { animal: "penguin", hero: "Pip the Penguin", title: "Room for One More",
+      text: "Pip and Finn were playing catch when they saw Tilly Turtle watching. \"Can I play too?\" she asked quietly. Finn wasn't sure, but Pip said, \"Of course! More friends, more fun!\" Tilly threw the ball slowly but carefully, and soon all three were laughing together.",
+      lesson: "There's always room for one more friend." },
+    { animal: "turtle", hero: "Tilly the Turtle", title: "Tilly's Mixed-Up Mittens",
+      text: "Tilly Turtle put her mittens on her feet and her boots on her hands! \"That's not right,\" she giggled. Her friends laughed too, but in a kind way. Tilly laughed along, then swapped everything around. \"Even mix-ups can be fun,\" she said, wiggling her warm toes.",
+      lesson: "It's okay to make mistakes and laugh." },
+    { animal: "bear", hero: "Bella the Bear", title: "Bella's Gentle Paws",
+      text: "Bella Bear was big and strong, and sometimes her hugs were a little too squeezy. \"Ouch!\" said Benny Bunny. Bella felt sorry. She practised soft, gentle paws, as if she were holding a snowflake. The next time she hugged Benny, it was just right: warm and cozy.",
+      lesson: "Gentle hands keep our friends safe." },
+    { animal: "fox", hero: "Finn the Fox", title: "Finn's Rainbow Lunch",
+      text: "Finn Fox looked at his lunch plate: red apples, orange carrots, yellow corn, green peas and purple grapes. \"It's a rainbow!\" he gasped. He ate one colour at a time, counting as he went. When he finished, he felt strong enough to run all the way across the meadow.",
+      lesson: "Colourful food helps us grow strong." },
+    { animal: "bunny", hero: "Benny the Bunny", title: "Benny Speaks Up",
+      text: "Benny Bunny had a quiet, whispery voice. At show-and-tell, nobody could hear him talk about his shiny pinecone. Olive Owl whispered, \"Pretend you're calling across the snowy field!\" Benny took a big breath and spoke loud and clear. Everyone clapped for his pinecone.",
+      lesson: "Your voice matters, so let it be heard." },
+    { animal: "owl", hero: "Olive the Owl", title: "The Dancing Sky",
+      text: "One cold night, the sky began to glow green and pink. \"What is it?\" whispered Pip. \"The northern lights!\" said Olive Owl. The friends lay in the snow and watched the colours swirl and dance across the sky. It was the most magical night of the whole winter.",
+      lesson: "Wonder is all around us." },
+    { animal: "penguin", hero: "Pip the Penguin", title: "Pip Takes a Rest",
+      text: "After sledding all morning, Pip the Penguin felt tired and a little grumpy. He sat down on a soft snowbank. \"My body is telling me to rest,\" he said. Pip had a drink of water and a cozy nap. When he woke up, he felt bright and bouncy again.",
+      lesson: "Rest helps our bodies feel good." }
+  ],
+
+  // ---------- Christmas look ----------
+  // Between these dates the TV turns festive by itself: a pine garland with lights, falling snow,
+  // snow on the cards, trees, Santa's sleigh, a "sleeps until Christmas" countdown and the
+  // Christmas stories below. Delete this line to turn it off.
+  christmas: { from: "2026-12-01", to: "2027-01-03" },
+  holidayStories: [
+    { animal: "penguin", hero: "Pip the Penguin", title: "Pip's Letter to Santa",
+      text: "Pip sat down with his crayons to write to Santa. He thought about toys, then he thought about Tilly, whose mittens had a big hole. \"Dear Santa,\" he wrote, \"please bring Tilly cozy mittens.\" On Christmas morning, Tilly's paws were warm, and so was Pip's heart.",
+      lesson: "The best wishes are for others." },
+    { animal: "bear", hero: "Bella the Bear", title: "Bella's Christmas Cookies",
+      text: "Bella Bear baked a big batch of star-shaped cookies with sprinkles on top. She could have eaten them all, but she wrapped them in pretty paper instead. She gave one to every friend in the forest, and the whole forest smelled like Christmas.",
+      lesson: "Sharing makes treats even sweeter." },
+    { animal: "bunny", hero: "Benny the Bunny", title: "Trimming the Tree",
+      text: "The friends decorated the big pine tree. Benny hung popcorn, Olive added paper stars and Finn tied on shiny pinecones. But nobody could reach the top! Bella lifted Pip up high, and he placed the golden star. \"Hooray!\" everyone cheered.",
+      lesson: "Together we can reach the stars." },
+    { animal: "fox", hero: "Finn the Fox", title: "Finn's Jingle Bells",
+      text: "Finn Fox found a little jingle bell in the snow and tied it to his tail. Jingle, jingle! Everywhere he went, his friends came running to see. Soon they all had bells, and they marched through the forest in a happy, jingly holiday parade.",
+      lesson: "Music makes everyone smile." },
+    { animal: "owl", hero: "Olive the Owl", title: "Olive Spots a Sleigh",
+      text: "On Christmas Eve, Olive Owl looked up at the moon and saw something twinkle across the sky. \"Was that a sleigh?\" she whispered. She smiled, tucked her head under her wing and went straight to sleep, because Santa only comes when little ones are dreaming.",
+      lesson: "Good things are worth waiting for." },
+    { animal: "turtle", hero: "Tilly the Turtle", title: "Tilly Wraps a Present",
+      text: "Tilly Turtle made a painted rock for Bella. She wrapped it slowly and carefully, folding every corner just right and tying a big red bow. It took all afternoon! When Bella opened it, she hugged Tilly tight. \"I love it, because you made it for me.\"",
+      lesson: "Gifts made with love are the best." },
+    { animal: "penguin", hero: "Pip the Penguin", title: "The Snowman's Scarf",
+      text: "Pip and his friends built a jolly snowman with a carrot nose and button eyes. \"He looks a little chilly,\" said Pip. He took off his own red scarf and wrapped it around the snowman's neck. The snowman seemed to smile, and so did everyone else.",
+      lesson: "Kindness keeps hearts warm." },
+    { animal: "bear", hero: "Bella the Bear", title: "The Twinkly Forest",
+      text: "The forest was dark and snowy, so the friends made a plan. Each one brought a string of little lights and hung it on the big pine tree. When Olive flipped the switch, the whole tree twinkled red, green and gold. \"It's magic!\" gasped Benny.",
+      lesson: "Together we shine brighter." },
+    { animal: "bunny", hero: "Benny the Bunny", title: "Benny's Thank-You Cards",
+      text: "Benny Bunny wanted to say thank you to his teachers for all the songs, stories and hugs. He made cards with glitter, stickers and a big heart on each one. When his teachers opened them, they smiled from ear to ear, just like Benny.",
+      lesson: "A thank-you is a gift too." },
+    { animal: "fox", hero: "Finn the Fox", title: "Is It Christmas Yet?",
+      text: "Every morning, Finn Fox asked, \"Is it Christmas yet?\" So his mom made him a paper chain with one loop for every sleep. Each night, Finn tore off one loop. The chain got shorter and shorter until one morning there were no loops left. Christmas was here!",
+      lesson: "Counting the days makes waiting fun." },
+    { animal: "owl", hero: "Olive the Owl", title: "The Holiday Concert",
+      text: "The forest friends practised a song for the holiday concert, but Tilly felt shy. \"Stand next to me,\" said Olive, \"and we'll sing together.\" When the music started, Tilly sang loud and clear. Everyone clapped, and Tilly's cheeks glowed.",
+      lesson: "Friends help us feel brave." },
+    { animal: "turtle", hero: "Tilly the Turtle", title: "The Little Lost Reindeer",
+      text: "One snowy night, Tilly met a little reindeer who had lost his way. \"I need to get home to the North Pole,\" he sniffled. Tilly pointed to the brightest star in the sky. \"Follow that star!\" The reindeer flew off, calling, \"Thank you, Tilly!\"",
+      lesson: "Helping others find their way is kind." }
+  ],
+
+  // ---------- Slide 4: Weekly learning & themes ----------
+  learning: {
+    sample: true,
+    // week: one activity per weekday (keep each under ~28 characters). Closed days fill in automatically.
+    programs: [
+      { name: "Infant & Toddler", ages: "Ages 0–3", icon: "bottle", theme: "Snowy senses",
+        about: "Exploring warm and cold, soft and crunchy, with songs and sensory bins.",
+        week: { mon: "Ice & water sensory bins", tue: "Soft & crunchy textures", wed: "Snowflake songs & shakers", thu: "Cotton-ball snow painting", fri: "Cozy blanket story time" },
+        focus: ["Sensory play", "Music", "First words"] },
+      { name: "Preschool & Pre-K", ages: "Ages 3–5", icon: "blocks", theme: "Winter animals",
+        about: "Who hibernates, who migrates, and how animals stay warm in the cold.",
+        week: { mon: "Who hibernates? Bear dens", tue: "Penguin waddle counting", wed: "Animal tracks in the snow", thu: "Blubber glove experiment", fri: "Arctic animal puppet show" },
+        focus: ["Science", "Early literacy", "Counting"] },
+      { name: "OSC", ages: "Ages 5–12", icon: "backpack", theme: "Kindness project",
+        about: "Designing handmade cards and crafts to share with our community.",
+        week: { mon: "Brainstorm: who to thank", tue: "Design handmade cards", wed: "Write kindness notes", thu: "Kindness garland craft", fri: "Share & deliver our gifts" },
+        focus: ["Art & design", "Teamwork", "Writing"] }
+    ]
+  },
+
+  // ---------- Slide 5: Upcoming dates & educator spotlight ----------
+  dates: {
+    // Past dates hide automatically; the next 3 show. highlight: true marks closures.
+    // countdown: "..." shows a big "days until" counter for that date.
+    items: [
+      { date: "2026-11-30", title: "PD Day",                  detail: "Centre closed for staff professional development.", highlight: true },
+      { date: "2026-12-24", title: "Holiday turkey feast",    detail: "Turkey, mashed potatoes, gravy & dinner rolls at lunch." },
+      { date: "2026-12-25", title: "Holiday closure begins",  detail: "Centre closed December 25 – January 3.", highlight: true, countdown: "winter break" },
+      { date: "2027-01-04", title: "Welcome back!",           detail: "We reopen for the new year." }
+    ]
+  },
+  // Educator spotlight: a different educator every day, in this order (from the Lillio staff list, Nov 29, 2026).
+  // First names only, because this page is public. Optional extras per person:
+  //   photo: "assets/photos/name.webp", quote: "...", since: "With Tiny Stars since 2024"
+  // ---------- Children of the day: picked from the Lillio class lists (kept privately in Google Drive) ----------
+  childrenOfDay: true,   // 3 a day, everyone gets a turn before anyone is picked twice
+  // Birthdays: a "Happy birthday!" slide on the day (first name, room and photo; no age). Birthdays on
+  // weekends and holidays are celebrated on the last open day before. The slide only appears on those days.
+  birthdays: true,
+
+  educators: {
+    // A different note each day; {name} is replaced with the educator's name.
+    notes: [
+      "Thank you, {name}, for the warm smiles at drop-off, the gentle care at nap time and the patience that helps every child feel safe. Our little stars shine brighter because of you.",
+      "Every song, story and snack time is a little happier with {name} in the room. Thank you for turning ordinary moments into happy memories and for making every family feel welcome.",
+      "{name} brings kindness, calm and lots of fun to Tiny Stars. Thank you for cheering on every first step, every new word and every brave moment. We are so lucky to have you on our team.",
+      "Behind every happy day is an educator who cares. Thank you, {name}, for listening, comforting and celebrating each child just as they are. You help our little stars shine.",
+      "Thank you, {name}, for the high-fives, the hugs and the hundreds of little things you do every day. Your care helps children learn, play and feel right at home with us.",
+      "Families trust us with what matters most, and {name} honours that trust every single day. Thank you for your patience, your creativity and your big heart.",
+      "From the first hello to home time, {name} fills our rooms with encouragement and joy. Thank you for helping every child feel seen, safe and proud of who they are."
+    ],
+    list: [
+      { name: "Dona", room: "Yellow Comet Stars" },
+      { name: "Febaa", room: "Purple Comet Stars" },
+      { name: "Meenakshi", room: "Floating Staff" },
+      { name: "Sylvie", room: "Floating Staff" },
+      { name: "Amelia", room: "Floating Staff" },
+      { name: "Candice", room: "Floating Staff" },
+      { name: "Aimee", room: "Floating Staff" },
+      { name: "Antonina", room: "Blue Nova Stars" },
+      { name: "Gigi", room: "Purple Twinkle Stars" },
+      { name: "Amber", room: "Cosmic Stars" },
+      { name: "Jomitha", room: "Purple Twinkle Stars" },
+      { name: "Dina", room: "Purple Comet Stars" },
+      { name: "Harshit", room: "Purple Nova Stars" },
+      { name: "Kyla", room: "Green Comet Stars" },
+      { name: "Stella", room: "Floating Staff" },
+      { name: "Baljit", room: "Purple Comet Stars" },
+      { name: "Jasjit", room: "Blue Twinkle Stars" },
+      { name: "Pahul", room: "Yellow Comet Stars" },
+      { name: "Parminder", room: "Floating Staff" },
+      { name: "Ramandeep", room: "Floating Staff" },
+      { name: "Sarvjit", room: "Floating Staff" },
+      { name: "J'lyn", room: "Red Nova Stars" },
+      { name: "Debra", room: "Floating Staff" },
+      { name: "Sabrina", room: "Floating Staff" },
+      { name: "Niketaben", room: "Floating Staff" },
+      { name: "Manisha", room: "Blue Nova Stars" },
+      { name: "Elin", room: "Purple Twinkle Stars" },
+      { name: "Ravita", room: "Blue Twinkle Stars" },
+      { name: "Krysten", room: "Green Comet Stars" },
+      { name: "Heather", room: "Galaxy Stars Map" },
+      { name: "Navjot", room: "Yellow Comet Stars" },
+      { name: "Rachel", room: "Green Comet Stars" },
+      { name: "Gurinder", room: "Floating Staff" },
+      { name: "Gurpreet", room: "Floating Staff" },
+      { name: "Rebecca", room: "Purple Nova Stars" },
+      { name: "Emma", room: "Blue Twinkle Stars" },
+      { name: "Alan", room: "Blue Nova Stars" }
+    ]
+  }
+};
+/* ======================= END OF EDITABLE SECTION ======================= */
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Fredoka:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, warm boutique childcare — a hotel-lobby welcome, not a cartoon.
+   IDEA: a quiet night sky over the reception desk; Tiny Stars' gold and berry shine only where it matters.
+   PICTURE: real classroom photos framed like a magazine spread; one live bento row of time, weather, hours, review.
+   COLOUR and TYPE: midnight indigo #141226–#1E1A38, warm white #FFFDF9, soft gold #F5C451, berry #E8467C; Plus Jakarta Sans.
+   LAYOUT: fixed 1920x1080 stage scaled to any screen; header, one 1792x800 slide area, footer with dots and controls. */
+:root{--bg0:#141226;--bg1:#1E1A38;--ink:#FFFDF9;--mute:rgba(255,253,249,.66);--faint:rgba(255,253,249,.42);--gold:#F5C451;--gold-s:rgba(245,196,81,.14);--berry:#E8467C;--berry-l:#F58BB0;--berry-s:rgba(232,70,124,.16);--card:rgba(255,255,255,.06);--line:rgba(255,255,255,.10);--r:28px}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#0e0c1d}
+body{font-family:"Plus Jakarta Sans","Inter","Segoe UI",system-ui,sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased;cursor:default}
+#stage{position:absolute;left:50%;top:50%;width:1920px;height:1080px;transform:translate(-50%,-50%) scale(var(--s,1));overflow:hidden;
+  background:radial-gradient(1100px 760px at 12% -6%,rgba(92,78,180,.20),transparent 62%),radial-gradient(1000px 700px at 104% 108%,rgba(138,52,120,.16),transparent 60%),linear-gradient(158deg,var(--bg1) 0%,#18152f 48%,var(--bg0) 100%)}
+#stage::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:.05;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)'/%3E%3C/svg%3E")}
+#sky{position:absolute;inset:0;width:100%;height:100%}
+svg.i{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:0 24px 48px rgba(6,4,20,.28),inset 0 1px 0 rgba(255,255,255,.05);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.tile{display:grid;place-items:center;width:56px;height:56px;border-radius:16px;background:var(--gold-s);color:var(--gold);font-size:28px;flex:none}
+.tile.b{background:var(--berry-s);color:var(--berry-l)}
+.label{display:flex;align-items:center;gap:10px;font-size:20px;font-weight:600;color:var(--gold);letter-spacing:.01em}
+.label svg{font-size:22px}
+.mute{color:var(--mute)}
+.num{font-variant-numeric:tabular-nums}
+/* header */
+header{position:absolute;left:64px;right:64px;top:40px;height:112px;display:flex;align-items:center;gap:24px;z-index:3}
+.badge{background:#fff;border-radius:24px;padding:10px 14px;height:112px;display:grid;place-items:center;box-shadow:0 18px 40px rgba(4,2,16,.35)}
+.badge img{height:92px;width:auto;display:block}
+.brand b{display:block;font-size:28px;font-weight:700;letter-spacing:-.01em}
+.brand span{font-size:20px;color:var(--mute)}
+.hright{margin-left:auto;display:flex;gap:14px;align-items:center}
+.chip{display:inline-flex;align-items:center;gap:10px;height:56px;padding:0 22px;border-radius:999px;background:var(--card);border:1px solid var(--line);font-size:22px;font-weight:600}
+.chip svg{font-size:24px;color:var(--gold)}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--gold);box-shadow:0 0 0 5px var(--gold-s)}
+.dot.closed{background:var(--berry);box-shadow:0 0 0 5px var(--berry-s)}
+/* slides */
+#slides{position:absolute;left:64px;right:64px;top:184px;height:800px;z-index:2}
+.slide{position:absolute;inset:0;opacity:0;visibility:hidden;transition:opacity 1.1s ease,visibility 0s linear 1.1s}
+.slide.on{opacity:1;visibility:visible;transition:opacity 1.1s ease}
+.slide .rise{transform:translateY(14px);transition:transform 1.2s cubic-bezier(.2,.7,.2,1)}
+.slide.on .rise{transform:none}
+.kick{font-size:22px;font-weight:600;color:var(--gold);display:flex;align-items:center;gap:10px}
+h1,h2{margin:0;font-weight:700;letter-spacing:-.02em;line-height:1.05;text-wrap:balance}
+h1{font-size:76px}h2{font-size:56px}
+h1 em{font-style:normal;color:var(--gold)}
+.sample{display:flex;align-items:center;gap:8px;font-size:16px;color:var(--faint)}
+.photo{position:relative;overflow:hidden;border-radius:var(--r);border:1px solid var(--line);background:#221d40}
+.photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scale(1.04);transition:transform 15s linear}
+.slide.on .photo img{transform:scale(1)}
+.photo::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 55%,rgba(14,11,32,.72));pointer-events:none}
+.cap{position:absolute;left:20px;bottom:18px;z-index:1;display:inline-flex;align-items:center;gap:10px;font-size:21px;font-weight:600;padding:10px 18px;border-radius:999px;background:rgba(20,18,38,.62);border:1px solid rgba(255,255,255,.14);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.cap svg{color:var(--gold);font-size:22px}
+/* slide 1 */
+.s1{display:grid;grid-template-rows:452px 320px;gap:28px}
+.s1top{display:grid;grid-template-columns:minmax(0,1fr) 700px;gap:28px}
+.hello{display:flex;flex-direction:column;justify-content:space-between;padding:4px 0}
+.hello p{margin:14px 0 0;font-size:28px;color:var(--mute)}
+.rem{display:grid;gap:12px}
+.rem .card{display:flex;align-items:center;gap:18px;padding:12px 20px 12px 12px;border-radius:22px}
+.rem b{font-size:23px;font-weight:700;white-space:nowrap}
+.rem span{font-size:21px;color:var(--mute)}
+.bento{display:grid;grid-template-columns:440px 560px 440px 280px;gap:24px}
+.bento .card{padding:26px 28px;display:flex;flex-direction:column}
+.time{font-size:118px;font-weight:700;letter-spacing:-.035em;line-height:1;margin-top:auto}
+.time small{font-size:34px;font-weight:600;letter-spacing:0;color:var(--mute);margin-left:10px}
+.date{font-size:25px;margin-top:16px;margin-bottom:auto;color:var(--mute)}
+.date b{color:var(--ink);font-weight:600}
+.wnow{display:flex;align-items:center;gap:20px;margin-top:14px}
+.wnow .wi{font-size:92px;color:var(--gold)}
+.wnow .t{font-size:96px;font-weight:700;letter-spacing:-.04em;line-height:1}
+.wnow .d{font-size:22px;color:var(--mute);line-height:1.45}
+.wnow .d b{display:block;color:var(--ink);font-size:24px;font-weight:600}
+.fc{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:auto;padding-top:14px;border-top:1px solid var(--line)}
+.fc div{display:flex;align-items:center;gap:10px;font-size:20px;color:var(--mute)}
+.fc svg{font-size:30px;color:var(--ink)}
+.fc b{color:var(--ink);font-weight:600}
+.hrs{margin-top:16px;display:grid;gap:12px}
+.hrs div{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:22px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+.hrs div:last-child{border:0;padding:0}
+.hrs b{font-weight:600;white-space:nowrap}
+.status{margin-top:auto;display:flex;align-items:center;gap:14px;font-size:21px;font-weight:600}
+.qr{align-items:center;text-align:center}
+.qr img{width:150px;height:150px;border-radius:18px;background:#fff;padding:8px;margin:10px 0 12px}
+.qr b{font-size:20px}
+.qr span{font-size:19px;color:var(--mute);line-height:1.3}
+.chip.lunch{max-width:860px}.chip.lunch span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.chip.lunch em{font-style:normal;color:var(--gold);white-space:nowrap;flex:none}.chip.lunch svg{flex:none}
+/* slide 2 */
+.s2{display:grid;grid-template-rows:auto 1fr auto;gap:30px;height:100%}
+.top{display:flex;align-items:flex-end;justify-content:space-between;gap:24px}
+.top h2{margin-top:10px}
+.pill{display:inline-flex;align-items:center;gap:12px;height:60px;padding:0 24px;border-radius:999px;font-size:22px;font-weight:600;border:1px solid rgba(232,70,124,.45);background:var(--berry-s);color:#FFE3EE}
+.pill svg{font-size:26px;color:var(--berry-l)}
+.pills{display:flex;align-items:center;gap:14px}
+.pill[hidden]{display:none}
+.pill.cl{border-color:rgba(245,196,81,.45);background:var(--gold-s)}.pill.cl svg{color:var(--gold)}
+#mBody{display:grid;min-height:0}
+.meals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;height:100%}
+.wm{position:absolute;right:-26px;bottom:-34px;font-size:300px;color:rgba(255,253,249,.045);stroke-width:1.2}
+.ptop{display:flex;align-items:center;gap:18px}
+#mBody{min-height:0}
+.meal{min-height:0;padding:32px 34px 0;display:flex;flex-direction:column;gap:20px;position:relative;overflow:hidden}
+.meal.mb{--ac:#F5C451;--acs:rgba(245,196,81,.15);background:radial-gradient(520px 340px at 100% 100%,rgba(245,166,35,.20),transparent 70%),var(--card)}
+.meal.ml{--ac:#F58BB0;--acs:rgba(232,70,124,.17);background:radial-gradient(520px 340px at 100% 100%,rgba(232,70,124,.20),transparent 70%),rgba(255,255,255,.075);border-color:rgba(245,139,176,.30)}
+.meal.ms{--ac:#B9A2FF;--acs:rgba(139,92,246,.2);background:radial-gradient(520px 340px at 100% 100%,rgba(139,92,246,.22),transparent 70%),var(--card)}
+.meal::before{content:"";position:absolute;inset:0 0 auto 0;height:6px;background:linear-gradient(90deg,var(--ac),transparent 85%)}
+.meal .tile{background:var(--acs);color:var(--ac)}
+.meal .label{font-size:26px;color:var(--ac)}
+.meal .tagline{font-size:18px;color:var(--faint);margin-top:2px}
+.meal h3{margin:0;font-size:52px;line-height:1.12;font-weight:800;letter-spacing:-.025em;text-wrap:balance;position:relative}
+.meal h3.m{font-size:44px}.meal h3.l{font-size:38px}
+.side{display:flex;align-items:center;gap:10px;font-size:22px;font-weight:600;color:var(--ac);margin-top:-6px}
+.side svg{font-size:22px}
+.fg{display:flex;flex-wrap:wrap;gap:8px;position:relative}
+.fg span{display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 14px;border-radius:999px;font-size:18px;font-weight:600;background:rgba(255,255,255,.07);border:1px solid var(--line)}
+.fg i{width:10px;height:10px;border-radius:50%;display:block}
+/* photo slot: shows the dish photo when one is available, otherwise a soft glow with a fine line icon */
+.mslot{flex:1 1 0;min-height:0;margin:4px -34px 0;position:relative;display:grid;place-items:center;border-top:1px solid var(--line);background:radial-gradient(55% 75% at 50% 110%,var(--acs),transparent 72%),repeating-linear-gradient(135deg,rgba(255,255,255,.018) 0 2px,transparent 2px 14px);background-size:cover;background-position:center}
+.mslot.has{background-size:cover;background-position:center}
+.mslot.has .mico{display:none}
+.mslot.has::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(28,24,56,.55),transparent 28%,transparent 75%,rgba(0,0,0,.25))}
+.credit{position:absolute;right:12px;bottom:10px;font-size:13px;font-weight:500;color:rgba(255,255,255,.8);background:rgba(10,8,24,.45);padding:4px 10px;border-radius:999px}
+/* moments */
+.s8{display:grid;grid-template-rows:auto minmax(0,1fr);gap:26px;height:100%}
+.mtop{display:flex;align-items:flex-end;justify-content:space-between}
+.mgrid{display:grid;grid-template-columns:1.9fr 1fr 1fr;grid-template-rows:1fr 1fr;gap:20px;min-height:0}
+.mt{position:relative;border-radius:26px;overflow:hidden;background:#1C1838;border:1px solid var(--line);box-shadow:0 24px 48px rgba(6,4,20,.35)}
+.mt.big{grid-row:1/3}
+.mt img,.mt video{width:100%;height:100%;object-fit:cover;display:block;transition:opacity .6s}
+.mt img{animation:kb 16s ease-in-out infinite alternate}
+.mgrid.vid .mt img{animation:none}  /* keep the TV's graphics chip free for the video */
+@keyframes kb{from{transform:scale(1)}to{transform:scale(1.08)}}
+.mlive{position:absolute;left:20px;bottom:20px;display:inline-flex;align-items:center;gap:10px;height:48px;padding:0 18px;border-radius:999px;font-size:20px;font-weight:600;background:rgba(20,18,38,.78);border:1px solid rgba(255,255,255,.18)}
+.mlive svg{color:var(--gold)}
+.mico{font-size:120px;color:var(--ac);opacity:.5;stroke-width:.9;filter:drop-shadow(0 0 28px var(--ac))}
+.alt{position:relative;display:flex;align-items:center;gap:12px;font-size:22px;color:var(--mute);margin:0 -34px;padding:16px 34px;border-top:1px solid var(--line);background:rgba(0,0,0,.12)}
+.alt svg{color:#7DD3A0;font-size:26px}
+.alt b{color:var(--ink);font-weight:600}
+.reopen{display:inline-flex;align-items:center;gap:12px;margin-top:26px;padding:14px 26px;border-radius:999px;background:var(--gold-s);border:1px solid rgba(245,196,81,.35);color:var(--gold);font-size:26px;font-weight:700}
+.note{display:flex;align-items:center;gap:12px;font-size:21px;color:var(--mute)}
+.note svg{font-size:24px;color:var(--gold)}
+.closedbox{display:grid;place-items:center;text-align:center;padding:40px;height:100%}
+.closedbox h3{font-size:56px;margin:18px 0 8px}
+/* slide 3 */
+.s3{display:grid;grid-template-rows:auto 1fr;gap:28px;height:100%}
+/* about */
+.s6{display:grid;grid-template-columns:minmax(0,1fr) 820px;gap:28px;height:100%}
+.abl{display:flex;flex-direction:column;gap:24px}
+.intro{margin:16px 0 0;font-size:25px;line-height:1.5;color:var(--mute)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.stat{padding:22px 24px;display:flex;flex-direction:column;gap:4px}
+.stat b{font-size:56px;font-weight:700;letter-spacing:-.03em;line-height:1;color:var(--gold)}
+.stat span{font-size:20px;color:var(--mute)}
+.rooms{display:flex;flex-wrap:wrap;gap:12px}
+.rooms .chip{height:52px;font-size:21px;padding:0 20px}
+.fact{margin-top:auto;padding:24px 28px;display:flex;gap:18px;align-items:flex-start}
+.fact b{display:block;font-size:20px;color:var(--gold);margin-bottom:6px}
+.fact p{margin:0;font-size:23px;line-height:1.45}
+.abr{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:440px minmax(0,1fr);gap:20px}
+.abr .photo:first-child{grid-column:span 2}
+/* story of the day */
+.s7{display:grid;grid-template-columns:minmax(0,1fr) 760px;gap:28px;height:100%}
+.stl{display:flex;flex-direction:column;gap:22px}
+.sttl{font-family:"Fredoka","Plus Jakarta Sans",sans-serif;font-weight:600;font-size:66px;letter-spacing:0;color:var(--gold);margin-top:10px}
+.hero{display:inline-flex;margin-top:14px}
+.sttext{padding:36px 40px;flex:1;display:flex;align-items:center}
+.sttext p{margin:0;font-size:33px;line-height:1.58;font-weight:500}
+.sttext p::first-letter{font-family:"Fredoka",sans-serif;font-size:76px;color:var(--gold);float:left;line-height:.85;margin:6px 8px 0 0}
+.lesson{display:flex;align-items:center;gap:18px;padding:18px 24px;border-radius:24px;background:rgba(232,70,124,.12);border:1px solid rgba(232,70,124,.32)}
+.lesson .tile{font-size:26px}
+.lesson span.mute{display:block;font-size:19px}
+.lesson b{font-size:26px;font-weight:700}
+.scene{position:relative;overflow:hidden;padding:0;background:linear-gradient(180deg,#1d1940 0%,#28215a 55%,#3a3172 100%)}
+.scene>svg{position:absolute;inset:0;width:100%;height:100%}
+.tw{animation:tw 2.8s ease-in-out infinite}
+@keyframes tw{0%,100%{opacity:.25}50%{opacity:1}}
+.bob{animation:bob 3.4s ease-in-out infinite}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
+.flake{animation:fall linear infinite}
+@keyframes fall{from{transform:translateY(-60px)}to{transform:translateY(860px)}}
+.tags{display:flex;gap:12px}
+/* slide 4 */
+.s4{display:grid;grid-template-rows:auto 1fr auto;gap:26px;height:100%}
+.progs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;min-height:0}
+.prog{padding:30px 32px;display:flex;flex-direction:column;gap:18px;position:relative;overflow:hidden}
+.prog.p0{--ac:#F5C451;--acs:rgba(245,196,81,.14);--acb:rgba(245,196,81,.45)}
+.prog.p1{--ac:#F58BB0;--acs:rgba(232,70,124,.16);--acb:rgba(245,139,176,.5)}
+.prog.p2{--ac:#B9A2FF;--acs:rgba(139,92,246,.2);--acb:rgba(185,162,255,.5)}
+.prog::before{content:"";position:absolute;inset:0 0 auto 0;height:6px;background:linear-gradient(90deg,var(--ac),transparent 85%)}
+.prog .tile{background:var(--acs);color:var(--ac)}
+.prog .label{font-size:25px;color:var(--ac)}
+.age{margin-left:auto;font-size:18px;font-weight:600;padding:8px 14px;border-radius:999px;background:rgba(255,255,255,.07);border:1px solid var(--line);color:var(--mute);white-space:nowrap}
+.theme small{display:block;font-size:16px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--faint)}
+.theme h3{margin:6px 0 0;font-size:48px;font-weight:800;letter-spacing:-.025em;line-height:1.05}
+.theme p{margin:10px 0 0;font-size:21px;line-height:1.4;color:var(--mute)}
+.days{display:grid;gap:7px}
+.dr{display:grid;grid-template-columns:58px minmax(0,1fr) auto;align-items:center;gap:12px;height:52px;padding:0 14px 0 6px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.05)}
+.dd{display:flex;flex-direction:column;align-items:center;line-height:1}
+.dd b{font-size:14px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--ac)}
+.dd em{font-style:normal;font-size:21px;font-weight:700;margin-top:4px}
+.dt{font-size:21px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dr.today{background:var(--acs);border-color:var(--acb);box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.dr.today .dt{font-weight:700}
+.tg{font-size:14px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;padding:6px 10px;border-radius:999px;background:var(--ac);color:#1B1733}
+.dr.past{opacity:.48}
+.ck{color:var(--ac);font-size:22px}
+.dr.closed{background:rgba(232,70,124,.08);border-color:rgba(232,70,124,.25)}
+.dr.closed .dt{color:var(--berry-l);font-weight:600}
+.prog .chips{margin-top:auto;position:relative}
+.prog .chips span{font-size:17px;padding:7px 13px}
+.chips{display:flex;flex-wrap:wrap;gap:10px}
+.chips span{font-size:18px;font-weight:600;padding:8px 14px;border-radius:999px;background:rgba(255,255,255,.07);border:1px solid var(--line)}
+/* slide 5 */
+.s5{display:grid;grid-template-columns:1040px minmax(0,1fr);gap:28px;height:100%}
+.up{display:flex;flex-direction:column;gap:22px}
+.av{border-radius:50%;flex:none;display:grid;place-items:center;font-weight:800;color:#FFFDF9;overflow:hidden}
+.av img{width:100%;height:100%;object-fit:cover}
+.mini{display:inline-flex;align-items:center;gap:10px;height:54px;padding:0 18px 0 7px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid var(--line);font-size:21px;font-weight:600}
+.mini b{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--gold-s);color:var(--gold);font-size:19px}
+/* educator of the day: hero card */
+.hero-edu{position:relative;overflow:hidden;padding:40px 48px;display:flex;flex-direction:column;background:radial-gradient(640px 460px at 0% 0%,rgba(245,196,81,.15),transparent 62%),radial-gradient(680px 520px at 100% 100%,rgba(232,70,124,.18),transparent 62%),linear-gradient(150deg,rgba(255,255,255,.09),rgba(255,255,255,.03))!important;border-color:rgba(245,196,81,.28)!important}
+.wmstar{position:absolute;right:-90px;top:-80px;font-size:520px;color:rgba(245,196,81,.06);stroke-width:.8}
+.he-top{display:flex;justify-content:space-between;align-items:center;position:relative}
+.he-top .chip{height:48px;font-size:20px}
+.he-who{display:flex;align-items:center;gap:40px;margin-top:auto;position:relative}
+.ring{width:224px;height:224px;border-radius:50%;padding:7px;flex:none;background:conic-gradient(from 200deg,#F5C451,#E8467C,#8B5CF6,#F5C451);box-shadow:0 26px 60px rgba(0,0,0,.45),0 0 90px rgba(245,196,81,.2)}
+.ring .av{width:100%;height:100%;font-size:100px;background:radial-gradient(circle at 30% 25%,#3A3180,#1C1838)}
+.he-name{margin:0;font-size:104px;font-weight:800;letter-spacing:-.04em;line-height:.95}
+.he-room{margin-top:20px;height:50px;font-size:21px}
+.he-quote{position:relative;margin:40px 0 0;padding-left:32px;border-left:4px solid rgba(245,196,81,.65);font-size:33px;line-height:1.5;font-weight:500;color:#F3EDFF;text-wrap:pretty}
+.he-sign{position:relative;margin:18px 0 auto;padding-left:36px;font-size:23px;font-weight:600;color:var(--gold)}
+/* children of the day (inside the educator card) */
+.hero-edu.kids .he-who{margin-top:24px;gap:32px}
+.hero-edu.kids .ring{width:150px;height:150px;padding:6px}
+.hero-edu.kids .ring .av{font-size:68px}
+.hero-edu.kids .he-name{font-size:80px}
+.hero-edu.kids .he-room{margin-top:14px;height:44px;font-size:19px}
+.hero-edu.kids .he-quote{margin-top:22px;font-size:27px;line-height:1.42}
+.hero-edu.kids .he-sign{margin:8px 0 0;font-size:19px}
+.kod{position:relative;margin-top:auto;padding-top:18px;border-top:1px solid rgba(255,255,255,.1)}
+.kod .kick{color:var(--berry-l)}
+.kod-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:12px}
+.kd{display:flex;flex-direction:column;align-items:center;text-align:center;min-width:0}
+.kd-ring{width:118px;height:118px;border-radius:50%;padding:5px;flex:none;background:conic-gradient(from 200deg,#F5C451,#E8467C,#8B5CF6,#F5C451);box-shadow:0 14px 34px rgba(0,0,0,.35),0 0 40px rgba(232,70,124,.18)}
+.kd-ring .av{width:100%;height:100%;font-size:50px;background:radial-gradient(circle at 30% 25%,#3A3180,#1C1838)}
+.kd b{display:block;max-width:100%;margin-top:10px;font-size:30px;font-weight:800;letter-spacing:-.02em;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kd span{display:block;max-width:100%;margin-top:3px;font-size:17px;font-weight:600;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* dates timeline */
+.tl{display:grid;gap:16px}
+.tli{display:grid;grid-template-columns:112px minmax(0,1fr);gap:16px}
+.tld{border-radius:22px;background:rgba(255,255,255,.06);border:1px solid var(--line);display:grid;place-content:center;text-align:center;padding:12px 0}
+.tld span{font-size:19px;font-weight:600;color:var(--gold)}
+.tld b{font-size:48px;font-weight:800;line-height:1;letter-spacing:-.03em}
+.tld em{font-style:normal;font-size:17px;color:var(--faint);margin-top:4px}
+.tlc{border-radius:22px;padding:18px 22px;background:rgba(255,255,255,.05);border:1px solid var(--line);display:flex;flex-direction:column;justify-content:center}
+.tlh{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.tlc h4{margin:0;font-size:27px;font-weight:700;letter-spacing:-.01em}
+.when{flex:none;font-size:17px;font-weight:700;color:var(--gold);background:var(--gold-s);padding:6px 12px;border-radius:999px;white-space:nowrap}
+.tlc p{margin:6px 0 0;font-size:20px;color:var(--mute);line-height:1.35}
+.tli.hl .tld{background:rgba(232,70,124,.16);border-color:rgba(232,70,124,.4)}
+.tli.hl .tld span{color:var(--berry-l)}
+.tli.hl .when{color:#FFE3EE;background:var(--berry-s)}
+.cdown{display:flex;align-items:center;gap:26px;padding:24px 30px;background:linear-gradient(135deg,rgba(245,196,81,.16),rgba(232,70,124,.12))!important;border-color:rgba(245,196,81,.3)!important}
+.cdown b{font-size:96px;font-weight:800;letter-spacing:-.05em;line-height:.9;color:var(--gold)}
+.cdown span{display:block;font-size:20px;color:var(--mute)}
+.cdown strong{display:block;font-size:30px;font-weight:700;margin-top:2px}
+
+/* footer */
+footer{position:absolute;left:64px;right:64px;bottom:22px;height:56px;display:flex;align-items:center;z-index:3}
+.addr{font-size:19px;color:var(--faint);display:flex;align-items:center;gap:10px;width:600px}
+.addr svg{color:var(--gold);font-size:20px}
+.dots{position:absolute;left:50%;transform:translateX(-50%);display:flex;gap:12px;align-items:center}
+.dots button{all:unset;cursor:pointer;width:12px;height:12px;border-radius:999px;background:rgba(255,255,255,.22);overflow:hidden;position:relative;transition:width .5s ease,background .5s ease}
+.dots button[hidden]{display:none}.dots button.on{width:64px;background:rgba(255,255,255,.14)}
+.dots i{position:absolute;inset:0;background:linear-gradient(90deg,var(--gold),#F7D27A);transform-origin:left;transform:scaleX(0)}
+.ctrls{margin-left:auto;display:flex;gap:10px;opacity:.45;transition:opacity .4s}
+.ctrls.awake,.ctrls.paused{opacity:1}
+.ctrls button{all:unset;cursor:pointer;width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:var(--card);border:1px solid var(--line);color:var(--ink);font-size:24px}
+.ctrls button:hover{background:rgba(255,255,255,.12)}
+.ctrls .pp{color:var(--gold)}
+/* ---------- Christmas look (body.xmas, between CONFIG.christmas.from and .to) ---------- */
+#xglow{position:absolute;inset:0;pointer-events:none;z-index:0;background:radial-gradient(900px 520px at 0% 100%,rgba(46,158,91,.17),transparent 65%),radial-gradient(900px 520px at 100% 100%,rgba(214,48,49,.16),transparent 65%),radial-gradient(1300px 360px at 50% -4%,rgba(245,196,81,.08),transparent 70%)}
+#xsnow{position:absolute;inset:0;pointer-events:none;z-index:1;overflow:hidden}
+#xsnow i{position:absolute;top:-20px;border-radius:50%;background:#fff;will-change:transform;animation:xfall linear infinite}
+#xsnow svg{position:absolute;top:-40px;opacity:.5;will-change:transform;animation:xfall2 linear infinite}
+@keyframes xfall{from{transform:translate3d(0,-30px,0)}50%{transform:translate3d(var(--dx),540px,0)}to{transform:translate3d(0,1120px,0)}}
+@keyframes xfall2{from{transform:translate3d(0,-40px,0) rotate(0)}50%{transform:translate3d(var(--dx),540px,0) rotate(180deg)}to{transform:translate3d(0,1140px,0) rotate(360deg)}}
+#xgarland{position:absolute;left:0;top:0;width:1920px;height:96px;pointer-events:none;z-index:3}
+#xgarland .b{animation:xtw 2.6s ease-in-out infinite}
+@keyframes xtw{0%,100%{opacity:1}50%{opacity:.4}}
+#xground{position:absolute;left:0;bottom:0;width:1920px;height:190px;pointer-events:none;z-index:1}
+#xsleigh{position:absolute;left:0;top:62px;width:330px;height:84px;pointer-events:none;z-index:4;opacity:0;filter:drop-shadow(0 0 10px rgba(245,196,81,.55));animation:xsl 150s linear 12s infinite}
+@keyframes xsl{0%{opacity:1;transform:translate(-360px,34px)}5%{transform:translate(380px,4px)}10%{transform:translate(1120px,26px)}15%{opacity:1;transform:translate(2000px,-4px)}15.1%,100%{opacity:0;transform:translate(2000px,-4px)}}
+.badge{position:relative}
+#xhat{position:absolute;left:-30px;top:-40px;width:96px;height:80px;transform:rotate(-24deg);filter:drop-shadow(0 6px 10px rgba(0,0,0,.35));pointer-events:none}
+#xorn{position:absolute;right:30px;top:0;width:178px;text-align:center;z-index:3;pointer-events:none;animation:xsw 4.5s ease-in-out infinite;transform-origin:50% 0}
+@keyframes xsw{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg)}}
+#xorn .xstr{width:2px;height:24px;margin:0 auto;background:rgba(245,196,81,.8)}
+#xorn .xcap{width:40px;height:18px;margin:0 auto;border-radius:6px 6px 3px 3px;background:linear-gradient(180deg,#F7D27A,#C9962B)}
+#xorn .xball{width:178px;height:178px;margin:-3px auto 0;border-radius:50%;display:grid;place-content:center;color:#fff;background:radial-gradient(circle at 32% 28%,#FF8A80 0%,#E53935 30%,#9E1B1B 78%,#6B0F14 100%);box-shadow:0 22px 40px rgba(0,0,0,.45),inset 0 -10px 24px rgba(0,0,0,.25)}
+#xorn .xball b{display:block;font-size:72px;font-weight:800;line-height:.9;letter-spacing:-.04em}
+#xorn .xball span{display:block;margin-top:6px;font-size:16px;font-weight:700;line-height:1.2;opacity:.95}
+#xorn .xball span.big{font-size:22px}
+#xholly{position:absolute;left:-8px;top:-8px;width:132px;height:110px;z-index:3;pointer-events:none;filter:drop-shadow(0 6px 10px rgba(0,0,0,.35))}
+body.xmas .dots i{background:repeating-linear-gradient(-45deg,#E53935 0 7px,#FFFDF9 7px 14px)}
+.chip.xcount{background:linear-gradient(135deg,rgba(211,47,47,.42),rgba(46,125,79,.36));border-color:rgba(255,255,255,.18)}
+.chip.xcount svg{color:#FFE082}.chip.xcount b{color:#FFE082;font-weight:800}
+body.xmas :is(.bento .card,.hero-edu,.sttext,.tlc,.cdown,.meal,.prog,.lesson){position:relative}
+body.xmas :is(.bento .card,.hero-edu,.sttext,.tlc,.cdown,.meal,.prog,.lesson)::after{content:"";position:absolute;left:0;right:0;top:0;height:18px;border-top-left-radius:inherit;border-top-right-radius:inherit;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='18' viewBox='0 0 160 18'%3E%3Cpath d='M0 0H160V9C152 9 150 15 142 15C134 15 133 11 126 11C118 11 117 18 108 18C99 18 98 12 90 12C83 12 82 16 74 16C66 16 65 10 58 10C50 10 49 17 40 17C31 17 30 11 22 11C14 11 12 14 6 13C3 12.5 1 10 0 9Z' fill='%239D93C9' fill-opacity='.45'/%3E%3Cpath d='M0 0H160V7C152 7 150 13 142 13C134 13 133 9 126 9C118 9 117 16 108 16C99 16 98 10 90 10C83 10 82 14 74 14C66 14 65 8 58 8C50 8 49 15 40 15C31 15 30 9 22 9C14 9 12 12 6 11C3 10.5 1 8 0 7Z' fill='%23F6F3FF'/%3E%3Cpath d='M0 0H160V2.5H0Z' fill='%23FFFFFF'/%3E%3C/svg%3E") 0 0/160px 18px repeat-x;pointer-events:none;z-index:2}
+/* ---------- birthdays ---------- */
+.sbd{position:relative;z-index:1;display:grid;grid-template-rows:auto 1fr;gap:26px;height:100%}
+.bdtop{display:flex;justify-content:space-between;align-items:flex-end}
+.bdkick{color:var(--berry-l)}
+.bdh{margin:6px 0 0;font-family:"Fredoka","Plus Jakarta Sans",sans-serif;font-weight:600;font-size:104px;line-height:1;letter-spacing:0;background:linear-gradient(100deg,#F7D27A 0%,#F5C451 35%,#F58BB0 70%,#B79BFF 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.bdkids{display:grid;gap:26px;min-height:0}
+.bdcard{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px 26px;background:linear-gradient(160deg,rgba(255,255,255,.10),rgba(255,255,255,.04))!important;border-color:rgba(245,196,81,.25)!important;overflow:visible}
+.bdring{position:relative;border-radius:50%;padding:8px;background:conic-gradient(from 200deg,#F5C451,#E8467C,#8B5CF6,#2BB5A8,#F5C451);box-shadow:0 26px 60px rgba(0,0,0,.45),0 0 80px rgba(245,196,81,.22)}
+.bdring .av{width:100%;height:100%;background:radial-gradient(circle at 30% 25%,#3A3180,#1C1838)}
+.bdhat{position:absolute;right:2%;top:-16%;width:34%;transform:rotate(18deg);filter:drop-shadow(0 8px 12px rgba(0,0,0,.35))}
+.bdcard b{display:block;max-width:100%;margin-top:22px;font-weight:800;letter-spacing:-.03em;line-height:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bdcard .chip{margin-top:16px;height:46px;font-size:20px}
+.bdday{display:inline-flex;align-items:center;gap:8px;margin-top:14px;padding:6px 16px;border-radius:999px;font-size:20px;font-weight:700;color:#1B1530;background:linear-gradient(90deg,#F7D27A,#F5C451)}
+.bdday.later{color:#FFE3EE;background:var(--berry-s);border:1px solid rgba(232,70,124,.4)}
+/* one child: a big card with the cake */
+.bdkids.n1{grid-template-columns:minmax(0,1fr)}
+.bdkids.n1 .bdcard{flex-direction:row;justify-content:flex-start;gap:64px;padding:40px 70px;text-align:left}
+.bdkids.n1 .bdring{width:400px;height:400px;flex:none}.bdkids.n1 .av{font-size:170px}
+.bdkids.n1 .bdinfo{flex:1;display:flex;flex-direction:column;align-items:flex-start}
+.bdkids.n1 b{font-size:124px;margin-top:0}
+.bdkids.n1 p{margin:22px 0 0;max-width:560px;font-size:34px;line-height:1.4;font-weight:500;color:#F3EDFF}
+.bdkids.n1 .bdcake{width:300px;flex:none;margin-left:auto}
+.bdkids.n2,.bdkids.n3{grid-template-columns:repeat(var(--n),minmax(0,1fr))}
+.bdkids.n2 .bdring,.bdkids.n3 .bdring{width:300px;height:300px}.bdkids.n2 .av,.bdkids.n3 .av{font-size:120px}
+.bdkids.n2 b,.bdkids.n3 b{font-size:68px}
+.bdkids.n4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.bdkids.n4 .bdring{width:240px;height:240px}.bdkids.n4 .av{font-size:96px}.bdkids.n4 b{font-size:54px}
+.bdkids.many{grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:1fr 1fr;gap:20px}
+.bdkids.many .bdcard{padding:16px}.bdkids.many .bdring{width:150px;height:150px;padding:6px}.bdkids.many .av{font-size:60px}.bdkids.many b{font-size:36px;margin-top:12px}
+.bdkids.many .chip{display:none}.bdkids.many .bdday{margin-top:8px;font-size:16px}
+.bdcake .fl{transform-origin:50% 100%;animation:bdfl 1.1s ease-in-out infinite alternate}
+@keyframes bdfl{from{transform:scale(1,1)}to{transform:scale(.86,1.12)}}
+/* confetti and balloons */
+.bdfx{position:absolute;inset:-184px -64px -96px;pointer-events:none;overflow:hidden;z-index:0}
+.bdfx i{position:absolute;top:-30px;border-radius:2px;animation:bdconf linear infinite}
+@keyframes bdconf{from{transform:translate3d(0,-40px,0) rotate(0)}to{transform:translate3d(var(--dx),1160px,0) rotate(var(--r))}}
+.bdfx svg{position:absolute;bottom:-260px;width:96px;animation:bdup linear infinite}
+@keyframes bdup{from{transform:translate3d(0,0,0)}50%{transform:translate3d(var(--dx),-700px,0)}to{transform:translate3d(0,-1500px,0)}}
+.slide:not(.on) .bdfx *,.slide:not(.on) .bdcake .fl{animation-play-state:paused}
+@media (prefers-reduced-motion:reduce){.bdfx{display:none}#xsnow,#xsleigh{display:none}#xgarland .b,#xorn{animation:none!important}.slide .rise,.photo img{transition:none!important;transform:none!important}.tw,.bob,.flake,.mt img{animation:none!important}}
+</style>
+</head>
+<body>
+<div id="stage">
+  <svg id="sky" viewBox="0 0 1920 1080" preserveAspectRatio="none" aria-hidden="true"></svg>
+
+  <header>
+    <div class="badge"><img id="logo" alt="Tiny Stars Daycare"></div>
+    <div class="brand"><b id="cName"></b><span id="cCity"></span></div>
+    <div class="hright" id="hright"></div>
+  </header>
+
+  <main id="slides">
+    <!-- 1 · Welcome & live dashboard -->
+    <section class="slide" data-key="welcome">
+      <div class="s1">
+        <div class="s1top">
+          <div class="hello rise">
+            <div>
+              <div class="kick" id="greet"></div>
+              <h1 id="wHead" style="margin-top:14px"></h1>
+              <p id="wSub"></p>
+            </div>
+            <div class="rem" id="rem"></div>
+          </div>
+          <div class="photo rise"><img id="wPhoto" alt=""><div class="cap" id="wCap"></div></div>
+        </div>
+        <div class="bento">
+          <div class="card">
+            <div class="label"><svg class="i" data-i="clock"></svg>Right now</div>
+            <div class="time num" id="bTime"></div>
+            <div class="date" id="bDate"></div>
+          </div>
+          <div class="card">
+            <div class="label"><svg class="i" data-i="pin"></svg><span id="wPlace"></span></div>
+            <div class="wnow" id="wNow"></div>
+            <div class="fc" id="wFc"></div>
+          </div>
+          <div class="card">
+            <div class="label"><svg class="i" data-i="calendar"></svg>Opening hours</div>
+            <div class="hrs" id="hrs"></div>
+            <div class="status" id="hStatus"></div>
+          </div>
+          <div class="card qr">
+            <div class="label"><svg class="i" data-i="star"></svg><span id="qrTitle"></span></div>
+            <img id="qrImg" alt="QR code to leave Tiny Stars a Google review">
+            <span id="qrText"></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Birthdays (only on days with a birthday) -->
+    <section class="slide" data-key="birthday" data-skip="1">
+      <div class="bdfx" id="bdFx" aria-hidden="true"></div>
+      <div class="sbd">
+        <div class="bdtop rise">
+          <div><div class="kick bdkick"><svg class="i" data-i="cake"></svg><span id="bdKick">Today we're celebrating</span></div><h2 class="bdh">Happy birthday!</h2></div>
+          <div class="chip"><svg class="i" data-i="heart"></svg>From all your friends at Tiny Stars</div>
+        </div>
+        <div class="bdkids rise" id="bdKids"></div>
+      </div>
+    </section>
+
+    <!-- 2 · Today's menu -->
+    <section class="slide" data-key="menu">
+      <div class="s2">
+        <div class="top rise">
+          <div><div class="kick"><svg class="i" data-i="lunch"></svg><span id="mKick"></span></div><h2 id="mDate"></h2></div>
+          <div class="pills"><div class="pill cl" id="mClosed" hidden><svg class="i" data-i="calendar"></svg><span></span></div><div class="pill" id="nutFree"><svg class="i" data-i="shield"></svg>Nut-free kitchen</div></div>
+        </div>
+        <div id="mBody"></div>
+        <div class="note"><svg class="i" data-i="info"></svg><span id="mNote"></span></div>
+      </div>
+    </section>
+
+    <!-- Story time -->
+    <section class="slide" data-key="story">
+      <div class="s7">
+        <div class="stl">
+          <div class="rise"><div class="kick"><svg class="i" data-i="book"></svg>Story time</div><h2 class="sttl" id="stTitle"></h2></div>
+          <div class="card sttext"><p id="stText"></p></div>
+          <div class="lesson"><span class="tile b"><svg class="i" data-i="heart"></svg></span><div><span class="mute">Today's little lesson</span><b id="stLesson"></b></div></div>
+        </div>
+        <div class="card scene" id="stScene"></div>
+      </div>
+    </section>
+
+    <!-- About Tiny Stars -->
+    <section class="slide" data-key="about">
+      <div class="s6">
+        <div class="abl">
+          <div class="rise"><div class="kick"><svg class="i" data-i="heart"></svg>About Tiny Stars</div><h2 id="abTitle" style="margin-top:10px"></h2><p class="intro" id="abIntro"></p></div>
+          <div class="stats" id="abStats"></div>
+          <div><div class="label" style="margin-bottom:12px">Our rooms</div><div class="rooms" id="abRooms"></div></div>
+          <div class="card fact" id="abFact"></div>
+        </div>
+        <div class="abr" id="abPhotos"></div>
+      </div>
+    </section>
+
+    <!-- 4 · Weekly learning & themes -->
+    <section class="slide" data-key="learning">
+      <div class="s4">
+        <div class="top rise"><div><div class="kick"><svg class="i" data-i="book"></svg>Weekly learning &amp; themes</div><h2 id="lWeek"></h2></div></div>
+        <div class="progs" id="progs"></div>
+        <div class="sample" id="lSample"></div>
+      </div>
+    </section>
+
+    <!-- 5 · Upcoming dates & educator spotlight -->
+    <!-- Moments: today's photos & a short video from Google Drive -->
+    <section class="slide" data-key="moments">
+      <div class="s8">
+        <div class="mtop rise">
+          <div><div class="kick"><svg class="i" data-i="camera"></svg>Moments at Tiny Stars</div><h2>A peek into our days</h2></div>
+          <div class="chip"><svg class="i" data-i="sparkle"></svg>New photos every day</div>
+        </div>
+        <div class="mgrid rise" id="moGrid"></div>
+      </div>
+    </section>
+
+    <section class="slide" data-key="dates">
+      <div class="s5">
+        <div class="card hero-edu rise" id="spot"></div>
+        <div class="up">
+          <div class="rise"><div class="kick"><svg class="i" data-i="calendar"></svg>Coming up</div><h2 style="margin-top:10px;font-size:48px">Dates to remember</h2></div>
+          <div class="tl" id="evList"></div>
+          <div id="countdown" style="margin-top:auto"></div>
+          <div class="sample" id="dSample"></div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer>
+    <div class="addr"><svg class="i" data-i="pin"></svg><span id="addr"></span></div>
+    <div class="dots" id="dots"></div>
+    <div class="ctrls" id="ctrls">
+      <button tabindex="-1" id="bPrev" aria-label="Previous slide"><svg class="i" data-i="prev"></svg></button>
+      <button tabindex="-1" id="bPause" class="pp" aria-label="Pause"><svg class="i" data-i="pause"></svg></button>
+      <button tabindex="-1" id="bNext" aria-label="Next slide"><svg class="i" data-i="next"></svg></button>
+    </div>
+  </footer>
+</div>
+
+<script>
+{
+const C = CONFIG;
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+/* ---------- icons (24px line icons) ---------- */
+const I = {
+  cake:'<path d="M4 21h16M5 21v-7a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v7"/><path d="M5 16.5c1.2 1 2.3 1 3.5 0s2.3-1 3.5 0 2.3 1 3.5 0 2.3-1 3.5 0"/><path d="M12 12V8.5M12 5.5c-.9-.9-.9-2 0-3 .9 1 .9 2.1 0 3z"/>',
+  tree:'<path d="M12 2.5l4.6 6.3h-2.7l4.6 6.4H5.5l4.6-6.4H7.4z"/><path d="M12 15.2v5"/>',
+  star:'<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/>',
+  sparkle:'<path d="M12 3c.7 4.6 2.4 6.3 7 7-4.6.7-6.3 2.4-7 7-.7-4.6-2.4-6.3-7-7 4.6-.7 6.3-2.4 7-7z"/>',
+  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.2 2"/>',
+  pin:'<path d="M12 21s-6.5-5.8-6.5-11a6.5 6.5 0 0 1 13 0c0 5.2-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/>',
+  calendar:'<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M8 3v4M16 3v4M3.5 10h17"/>',
+  snowflake:'<path d="M12 2.5v19M3.8 7.25l16.4 9.5M20.2 7.25 3.8 16.75M9.5 4.5 12 7l2.5-2.5M9.5 19.5 12 17l2.5 2.5M4.6 10.6l3.4-.9-.9-3.4M19.4 13.4l-3.4.9.9 3.4M19.4 10.6 16 9.7l.9-3.4M4.6 13.4l3.4.9-.9 3.4"/>',
+  tag:'<path d="M3.5 12.2V4.5a1 1 0 0 1 1-1h7.7l8.3 8.3a1 1 0 0 1 0 1.4l-7.3 7.3a1 1 0 0 1-1.4 0z"/><circle cx="8" cy="8" r="1.4"/>',
+  heart:'<path d="M12 20s-7.5-4.6-9.2-9.4A4.9 4.9 0 0 1 12 6.6a4.9 4.9 0 0 1 9.2 4C19.5 15.4 12 20 12 20z"/>',
+  breakfast:'<path d="M3.5 11h17a8.5 8.5 0 0 1-17 0zM8.5 7.5c0-1.3 1-1.7 1-3M12 7.5c0-1.3 1-1.7 1-3M15.5 7.5c0-1.3 1-1.7 1-3M7 20h10"/>',
+  lunch:'<path d="M5 3v6a2.5 2.5 0 0 0 5 0V3M7.5 3v18M17.5 21V3c-2.2.8-3.5 3.6-3.5 8h3.5"/>',
+  apple:'<path d="M12 7.5c-2.8-1.8-7.5-.8-7.5 4.8 0 4.6 3.2 8.7 5.6 8.7.9 0 1.3-.5 1.9-.5s1 .5 1.9.5c2.4 0 5.6-4.1 5.6-8.7 0-5.6-4.7-6.6-7.5-4.8zM12 7.5c0-2.2 1.2-3.8 3.2-4"/>',
+  leaf:'<path d="M5 19c0-8.5 6-14 15-14 0 9-5.5 15-14 15zM5 19l7.5-7.5"/>',
+  shield:'<path d="M12 3l7 2.8v5.7c0 4.6-3 7.9-7 9.5-4-1.6-7-4.9-7-9.5V5.8z"/><path d="M9 12.2l2.1 2.1L15.2 10"/>',
+  info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.8v.2"/>',
+  camera:'<path d="M3.5 8.5h3.2l2-3h6.6l2 3h3.2v11h-17z"/><circle cx="12" cy="13.5" r="3.5"/>',
+  book:'<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5zM4 20.5V5.5M8 7.5h8"/>',
+  bottle:'<path d="M9 3h6M10 3v3l-2 3.2V21h8V9.2L14 6V3M8 13.5h8M8 17h8"/>',
+  blocks:'<rect x="3.5" y="13" width="7.5" height="7.5" rx="1.2"/><rect x="13" y="13" width="7.5" height="7.5" rx="1.2"/><rect x="8.2" y="3.5" width="7.5" height="7.5" rx="1.2"/>',
+  backpack:'<path d="M6 9a6 6 0 0 1 12 0v11.5H6zM9.5 5.2V4a2.5 2.5 0 0 1 5 0v1.2M9 14h6v3H9z"/>',
+  chat:'<path d="M4 5h16v11H9.5L4.5 20V5z"/>',
+  check:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>',
+  prev:'<path d="M15 6l-6 6 6 6"/>', next:'<path d="M9 6l6 6-6 6"/>',
+  pause:'<path d="M9 5.5v13M15 5.5v13"/>', play:'<path d="M8 5.5l11 6.5-11 6.5z"/>',
+  sun:'<circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/>',
+  moon:'<path d="M19.5 14.6A7.8 7.8 0 1 1 9.4 4.5a6.3 6.3 0 0 0 10.1 10.1z"/>',
+  cloud:'<path d="M7 19h10.2a4.3 4.3 0 0 0 .6-8.5 6.2 6.2 0 0 0-12 1.6A3.5 3.5 0 0 0 7 19z"/>',
+  cloudsun:'<path d="M8.5 5.2V3.5M3.6 7.6 2.4 6.4M14.3 6.4l1.2-1.2M4.2 11.5a4.3 4.3 0 0 1 8-2.6"/><path d="M9.5 20h8.3a3.6 3.6 0 0 0 .5-7.1 5.1 5.1 0 0 0-9.9 1.4A2.9 2.9 0 0 0 9.5 20z"/>',
+  fog:'<path d="M4 9h13M7 13h13M4 17h13M8 5h8"/>',
+  rain:'<path d="M7 15h10.2a4 4 0 0 0 .6-8 5.8 5.8 0 0 0-11.2 1.5A3.3 3.3 0 0 0 7 15z"/><path d="M8.5 18l-1 2.5M12.5 18l-1 2.5M16.5 18l-1 2.5"/>',
+  snow:'<path d="M7 14.5h10.2a4 4 0 0 0 .6-8 5.8 5.8 0 0 0-11.2 1.5A3.3 3.3 0 0 0 7 14.5z"/><path d="M8 18v.1M12 19.5v.1M16 18v.1M10 21.5v.1M14 21.5v.1"/>',
+  bolt:'<path d="M7 14.5h10.2a4 4 0 0 0 .6-8 5.8 5.8 0 0 0-11.2 1.5A3.3 3.3 0 0 0 7 14.5z"/><path d="M12.5 16l-2 3.2h3l-2 3.3"/>'
+};
+const ico = (n, cls) => `<svg class="i${cls ? " " + cls : ""}" viewBox="0 0 24 24" aria-hidden="true">${I[n] || I.star}</svg>`;
+const paintIcons = root => root.querySelectorAll("svg[data-i]").forEach(s => { s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("aria-hidden", "true"); s.innerHTML = I[s.dataset.i] || ""; });
+
+/* ---------- fit the 1920x1080 stage to any screen ---------- */
+const fit = () => document.documentElement.style.setProperty("--s", Math.min(innerWidth / 1920, innerHeight / 1080));
+addEventListener("resize", fit); fit();
+
+/* ---------- constellation sky ---------- */
+{
+  let seed = 20261130; const r = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  let out = "";
+  for (let n = 0; n < 150; n++) out += `<circle cx="${(r()*1920).toFixed(1)}" cy="${(r()*1080).toFixed(1)}" r="${(0.6 + r()*1.3).toFixed(2)}" fill="#FFFDF9" opacity="${(0.10 + r()*0.32).toFixed(2)}"/>`;
+  const groups = [[[1420,70],[1490,118],[1566,96],[1640,150],[1610,214]], [[120,1000],[196,962],[262,990],[318,944]], [[1720,640],[1786,700],[1850,676],[1880,742]], [[860,40],[930,82],[1002,58]]];
+  for (const g of groups) {
+    out += `<polyline points="${g.map(p => p.join(",")).join(" ")}" fill="none" stroke="#FFFDF9" stroke-opacity=".07" stroke-width="1"/>`;
+    out += g.map(p => `<circle cx="${p[0]}" cy="${p[1]}" r="1.9" fill="#F5C451" opacity=".45"/>`).join("");
+  }
+  $("sky").innerHTML = out;
+}
+
+/* ---------- time helpers (always in CONFIG.timeZone) ---------- */
+const DAYS = ["sun","mon","tue","wed","thu","fri","sat"];
+const DAYNAME = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+const MON = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+const partsFmt = new Intl.DateTimeFormat("en-CA", {timeZone: C.timeZone, year:"numeric", month:"2-digit", day:"2-digit", hour:"2-digit", minute:"2-digit", weekday:"short", hourCycle:"h23"});
+function now() {
+  const p = Object.fromEntries(partsFmt.formatToParts(new Date()).map(x => [x.type, x.value]));
+  const y = +p.year, m = +p.month, d = +p.day;
+  return {y, m, d, hh: +p.hour % 24, mm: +p.minute, wd: new Date(Date.UTC(y, m - 1, d)).getUTCDay(), iso: `${p.year}-${p.month}-${p.day}`};
+}
+const addDays = (t, n) => { const x = new Date(Date.UTC(t.y, t.m - 1, t.d + n)); return {y: x.getUTCFullYear(), m: x.getUTCMonth() + 1, d: x.getUTCDate(), wd: x.getUTCDay(), iso: x.toISOString().slice(0, 10)}; };
+const fromIso = iso => { const [y, m, d] = iso.split("-").map(Number); return addDays({y, m, d}, 0); };
+const longDate = t => `${DAYNAME[t.wd]}, ${MON[t.m - 1]} ${t.d}`;
+const hm = s => { const [h, m] = s.split(":").map(Number); return h * 60 + m; };
+const ampm = s => { let [h, m] = s.split(":").map(Number); const a = h >= 12 ? "PM" : "AM"; h = h % 12 || 12; return `${h}:${String(m).padStart(2, "0")} ${a}`; };
+
+/* ---------- static text ---------- */
+$("logo").src = C.centre.logo;
+$("cName").textContent = C.centre.name;
+$("cCity").textContent = C.centre.city;
+$("addr").textContent = `${C.centre.address} · ${C.centre.phone}`;
+$("wHead").innerHTML = esc(C.welcome.headline).replace("Tiny Stars", "<em>Tiny Stars</em>");
+$("wSub").textContent = C.welcome.subline;
+$("wPhoto").src = C.welcome.photo;
+$("wCap").innerHTML = ico("camera") + esc(C.welcome.photoCaption);
+function renderReminders(t) {
+  const list = C.welcome.reminders.map((r, i) => ({...r, berry: i === 1}));
+  const today = Math.floor(Date.UTC(t.y, t.m - 1, t.d) / 86400000);
+  const up = (C.closures || []).find(c => { const f = fromIso(c.from); return c.from > t.iso && Math.floor(Date.UTC(f.y, f.m - 1, f.d) / 86400000) - today <= 7; });
+  if (up) {
+    const f = fromIso(up.from), n = Math.floor(Date.UTC(f.y, f.m - 1, f.d) / 86400000) - today, back = reopenText(up);
+    list.unshift({icon: "calendar", title: `Closed ${n === 1 ? "tomorrow" : DAYNAME[f.wd]}`, text: `${up.reminder || up.title}${back ? ` · back ${back}` : ""}`, berry: true});
+    list.forEach((r, i) => { if (i) r.berry = false; });
+  }
+  $("rem").innerHTML = list.slice(0, 3).map(r => `<div class="card"><div class="tile${r.berry ? " b" : ""}">${ico(r.icon)}</div><div><b>${esc(r.title)}</b> <span>· ${esc(r.text)}</span></div></div>`).join("");
+}
+$("wPlace").textContent = C.weather.place;
+$("qrTitle").textContent = C.review.title;
+$("qrImg").src = C.review.qr;
+$("qrText").textContent = C.review.text;
+$("mNote").textContent = C.menu.note;
+$("nutFree").style.display = C.menu.nutFree ? "" : "none";
+const sampleLine = on => on && C.showSampleNotes ? ico("info") + "Sample content — update it in the CONFIG section of index.html" : "";
+
+/* ---------- opening hours ---------- */
+function renderHours() {
+  const order = ["mon","tue","wed","thu","fri","sat","sun"], names = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
+  const groups = [];
+  order.forEach((k, i) => { const v = JSON.stringify(C.hours[k]); const g = groups[groups.length - 1]; if (g && g.v === v) g.to = i; else groups.push({v, from: i, to: i, h: C.hours[k]}); });
+  $("hrs").innerHTML = groups.map(g => {
+    const label = g.from === g.to ? names[g.from] : (g.to - g.from === 1 ? `${names[g.from]} & ${names[g.to]}` : `${names[g.from]} – ${names[g.to]}`);
+    return `<div><span class="mute">${label}</span><b>${g.h ? `${ampm(g.h[0])} – ${ampm(g.h[1])}` : "Closed"}</b></div>`;
+  }).join("");
+}
+const closureFor = iso => (C.closures || []).find(c => iso >= c.from && iso <= c.to);
+const openDay = d => !!C.hours[DAYS[d.wd]] && !closureFor(d.iso);
+// "we reopen Tuesday, December 1" for a closure
+function reopenText(c) {
+  const r = nextOpen(fromIso(c.to));
+  return r ? `${DAYNAME[r.d.wd]}, ${MON[r.d.m - 1]} ${r.d.d}` : "";
+}
+function nextOpen(t) { for (let n = 1; n <= 45; n++) { const d = addDays(t, n); if (openDay(d)) return {d, n}; } return null; }
+function openStatus(t) {
+  const today = openDay(t) ? C.hours[DAYS[t.wd]] : null, mins = t.hh * 60 + t.mm;
+  if (today && mins >= hm(today[0]) && mins < hm(today[1])) return {open: true, text: `Open now · until ${ampm(today[1])}`};
+  if (today && mins < hm(today[0])) return {open: false, text: `Opens today at ${ampm(today[0])}`};
+  const nx = nextOpen(t);
+  if (!nx) return {open: false, text: "Closed"};
+  const h = C.hours[DAYS[nx.d.wd]];
+  const when = nx.n === 1 ? "tomorrow" : nx.n < 7 ? DAYNAME[nx.d.wd] : `${DAYNAME[nx.d.wd].slice(0, 3)}, ${MON[nx.d.m - 1].slice(0, 3)} ${nx.d.d}`;
+  const c = closureFor(t.iso);
+  return {open: false, text: `${c ? c.status || "Closed today" : "Closed"} · opens ${when} ${ampm(h[0])}`};
+}
+
+/* ---------- clock (updates every second, redraws on minute change) ---------- */
+let lastMin = "", lastDay = "";
+// the daily fresh start (new day's photos, clips, children): once the clock passes autoReloadHour,
+// even if the TV was busy or asleep at that exact minute
+const reloadPeriod = t => C.autoReloadHour == null ? "" : t.hh >= C.autoReloadHour ? t.iso : addDays(t, -1).iso;
+const loadedPeriod = reloadPeriod(now());
+function tick() {
+  const t = now(), key = t.iso + t.hh + ":" + t.mm;
+  if (key === lastMin) return; lastMin = key;
+  const h12 = t.hh % 12 || 12, mm = String(t.mm).padStart(2, "0"), ap = t.hh >= 12 ? "PM" : "AM";
+  $("bTime").innerHTML = `${h12}:${mm}<small>${ap}</small>`;
+  $("bDate").innerHTML = `<b>${DAYNAME[t.wd]}</b> · ${MON[t.m - 1]} ${t.d}, ${t.y}`;
+  $("greet").innerHTML = ico("sparkle") + (t.hh < 12 ? "Good morning, families" : t.hh < 17 ? "Good afternoon, families" : "Good evening, families");
+  const st = openStatus(t);
+  $("hStatus").innerHTML = `<span class="dot${st.open ? "" : " closed"}"></span>${esc(st.text)}`;
+  headerRight(t, st);
+  if (t.iso !== lastDay) { lastDay = t.iso; renderDayContent(t); }
+  if (C.autoReloadHour != null && reloadPeriod(t) !== loadedPeriod && performance.now() > 120000) location.reload();
+}
+
+/* ---------- weather (Open-Meteo, no key needed) ---------- */
+let wx = null;
+const WMO = c => c === 0 ? ["sun", "Clear"] : c <= 2 ? ["cloudsun", c === 1 ? "Mostly clear" : "Partly cloudy"] : c === 3 ? ["cloud", "Cloudy"] :
+  c <= 48 ? ["fog", "Foggy"] : c <= 57 ? ["rain", "Drizzle"] : c <= 67 ? ["rain", "Rain"] : c <= 77 ? ["snow", "Snow"] :
+  c <= 82 ? ["rain", "Showers"] : c <= 86 ? ["snow", "Snow showers"] : ["bolt", "Thunderstorms"];
+const deg = v => `${Math.round(v) === 0 ? 0 : Math.round(v)}°`.replace("-", "−");
+function renderWeather() {
+  if (!wx) { $("wNow").innerHTML = `<div class="d"><b>Weather is on its way</b>It appears once the TV is online.</div>`; $("wFc").innerHTML = ""; return; }
+  const cur = wx.current, dl = wx.daily, [icon, label] = WMO(cur.weather_code);
+  const ic = icon === "sun" && !cur.is_day ? "moon" : icon;
+  $("wNow").innerHTML = `${ico(ic, "wi")}<div class="t num">${deg(cur.temperature_2m)}</div><div class="d"><b>${label}</b>Feels like ${deg(cur.apparent_temperature)}<br>H ${deg(dl.temperature_2m_max[0])} · L ${deg(dl.temperature_2m_min[0])}</div>`;
+  $("wFc").innerHTML = [1, 2, 3].map(i => {
+    const d = fromIso(dl.time[i]);
+    return `<div>${ico(WMO(dl.weather_code[i])[0])}<span>${DAYNAME[d.wd].slice(0, 3)}<br><b class="num">${deg(dl.temperature_2m_max[i])}</b> ${deg(dl.temperature_2m_min[i])}</span></div>`;
+  }).join("");
+}
+async function loadWeather() {
+  const w = C.weather;
+  const url = `https://api.open-meteo.com/v1/forecast?latitude=${w.latitude}&longitude=${w.longitude}&current=temperature_2m,apparent_temperature,weather_code,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=4`;
+  try {
+    const r = await fetch(url, {cache: "no-store"});
+    if (!r.ok) throw new Error(r.status);
+    wx = await r.json();
+    try { localStorage.setItem("ts-weather", JSON.stringify({at: Date.now(), wx})); } catch (e) {}
+  } catch (e) {
+    try { const c = JSON.parse(localStorage.getItem("ts-weather")); if (c && Date.now() - c.at < 6 * 3600e3) wx = c.wx; } catch (e2) {}
+  }
+  renderWeather(); headerRight(now(), openStatus(now()));
+}
+
+/* ---------- header right side (changes per slide) ---------- */
+let curKey = "welcome";
+function headerRight(t, st) {
+  if (curKey === "welcome") {
+    const day = openDay(t) && C.menu.days[t.iso];
+    const lunch = day && day.lunch ? String(day.lunch).split(" / ")[0] : "";
+    $("hright").innerHTML = lunch
+      ? `<span class="chip lunch">${ico("lunch")}<em>Lunch today</em><span>${esc(lunch)}</span></span>`
+      : `<span class="chip"><span class="dot${st.open ? "" : " closed"}"></span>${esc(st.text)}</span>`;
+    return;
+  }
+  const h12 = t.hh % 12 || 12, mm = String(t.mm).padStart(2, "0");
+  const w = wx ? `<span class="chip">${ico(WMO(wx.current.weather_code)[0] === "sun" && !wx.current.is_day ? "moon" : WMO(wx.current.weather_code)[0])}<span class="num">${deg(wx.current.temperature_2m)}</span></span>` : "";
+  const xl = XMAS ? xmasLine(t) : null;
+  const xc = xl ? `<span class="chip xcount">${ico("tree")}${xl.n ? `<b class="num">${xl.n}</b><span>${xl.text}</span>` : `<b>${xl.text}</b>`}</span>` : "";
+  $("hright").innerHTML = `${xc}<span class="chip">${ico("clock")}<span class="num">${h12}:${mm} ${t.hh >= 12 ? "PM" : "AM"}</span></span>${w}`;
+}
+
+/* ---------- educator of the day: a new educator each calendar day, in list order ---------- */
+function renderSpotlight(t) {
+  const list = (C.educators && C.educators.list) || [];
+  if (!list.length) { $("spot").innerHTML = ""; return; }
+  const dayNo = Math.floor(Date.UTC(t.y, t.m - 1, t.d) / 86400000), i = dayNo % list.length, e = list[i];
+  const room = r => /floating/i.test(r || "") ? "Floating educator · all rooms" : `${r} room`;
+  const initial = n => (n || "?").trim().charAt(0).toUpperCase();
+  const note = (e.quote || (C.educators.notes[dayNo % C.educators.notes.length] || "")).split("{name}").join(e.name);
+  $("spot").innerHTML = `${ico("star", "wmstar")}
+    <div class="he-top"><div class="kick">${ico("star")}Educator of the day</div><span class="chip">${ico("calendar")}${esc(longDate(t))}</span></div>
+    <div class="he-who"><div class="ring"><div class="av">${e.photo ? `<img src="${esc(e.photo)}" alt="">` : esc(initial(e.name))}</div></div>
+      <div><h3 class="he-name">${esc(e.name)}</h3><span class="chip he-room">${ico(/floating/i.test(e.room || "") ? "sparkle" : "blocks")}${esc(room(e.room))}</span></div></div>
+    <p class="he-quote">${esc(note)}</p>
+    <div class="he-sign">From all of us at Tiny Stars</div>${kidsHTML()}`;
+  $("spot").classList.toggle("kids", !!(kidsData && kidsData.length));
+  loadKids(t);
+}
+
+/* ---------- children of the day: 3 a day from the class lists, photo from their Lillio profile ---------- */
+let kidsData = null, kidsFor = "", kidsTry = 0;
+// on closed days (PD days, weekends, evenings before a closed day) it shows the next open day's children
+const kidsDayFor = t => { if (openDay(t)) return t; const nx = nextOpen(t); return nx && nx.n <= 4 ? nx.d : null; };
+const kidsLabel = () => { const n = kidsFor ? Math.round((Date.parse(kidsFor) - Date.parse(now().iso)) / 864e5) : 0;
+  return n <= 0 ? "Children of the day" : n === 1 ? "Tomorrow's children of the day" : `${DAYNAME[new Date(kidsFor + "T12:00:00Z").getUTCDay()]}'s children of the day`; };
+const kidsHTML = () => !(kidsData && kidsData.length) ? "" : `<div class="kod"><div class="kick">${ico("sparkle")}${esc(kidsLabel())}</div>
+  <div class="kod-row">${kidsData.map(k => `<div class="kd"><div class="kd-ring"><div class="av">${k.photo ? `<img src="${k.photo}" alt="">` : esc((k.name || "?").charAt(0).toUpperCase())}</div></div>
+    <b>${esc(k.name)}</b>${k.room ? `<span>${esc(k.room)}</span>` : ""}</div>`).join("")}</div></div>`;
+async function loadKids(t) {
+  // the picks stay the same all day (the feed keeps track of whose turn it is)
+  const d = C.childrenOfDay !== false && FEED ? kidsDayFor(t) : null, want = d ? d.iso : "";
+  if (want === kidsFor || (want && Date.now() - kidsTry < 10 * 60000)) return;
+  kidsTry = Date.now();
+  if (!want) { kidsFor = ""; if (kidsData) { kidsData = null; renderSpotlight(t); } return; }
+  try {
+    const r = await feedGet("kids=1&date=" + want);
+    if (!r || r.date !== want) throw 0;
+    const old = kidsData;
+    kidsData = await Promise.all((r.kids || []).slice(0, 3).map(async k => ({ name: k.name, room: k.room, photo: k.photo ? await b64Blob(k.photo, k.type || "image/jpeg").catch(() => "") : "" })));
+    kidsFor = want; kidsTry = 0;
+    (old || []).forEach(k => k.photo && URL.revokeObjectURL(k.photo));
+    renderSpotlight(now());
+  } catch (e) {}   // try again on a later visit (at most every 10 minutes)
+}
+
+/* ---------- story of the day: friendly animals in a snowy night scene ---------- */
+const dayNumber = t => Math.floor(Date.UTC(t.y, t.m - 1, t.d) / 86400000);
+// Christmas look: decided when the page loads (the TV starts fresh every morning at 3 AM)
+// (add ?christmas=1 to the address to see it on any day, ?christmas=0 to hide it)
+const XMASQ = new URLSearchParams(location.search).get("christmas");
+const XMAS = XMASQ ? XMASQ === "1" : !!(C.christmas && now().iso >= C.christmas.from && now().iso <= C.christmas.to);
+const xmasLine = t => {
+  const n = Math.round((Date.UTC(t.y, 11, 25) - Date.UTC(t.y, t.m - 1, t.d)) / 864e5);
+  if (t.m === 12 && n > 1) return {n, text: "sleeps until Christmas"};
+  if (t.m === 12 && n === 1) return {text: "Christmas Eve!"};
+  if (t.m === 12 && n === 0) return {text: "Merry Christmas!"};
+  if (t.m === 1 || (t.m === 12 && t.d === 31)) return {text: "Happy New Year!"};
+  return {text: "Happy holidays!"};
+};
+// Santa hats for the story animals (the penguin keeps its own hat)
+const XHAT = { bunny: [200, 126, .95, 8], bear: [200, 124, 1, 10], fox: [200, 150, .92, 6], owl: [200, 146, 1, 8], penguin: [200, 142, 1.04, 6], turtle: [328, 214, .55, 12] };
+const santaHat = (x, y, s, r) => `<g transform="translate(${x} ${y}) rotate(${r}) scale(${s})"><path d="M-62 2C-56-52-22-96 30-104C56-108 82-96 90-70C80-80 66-80 58-70C44-52 50-24 54 2Z" fill="#D32F2F"/><path d="M-18-78C6-96 30-104 30-104C14-88 6-60 6-20Z" fill="#B71C1C" opacity=".5"/><rect x="-72" y="-12" width="140" height="28" rx="14" fill="#FFFDF9"/><circle cx="90" cy="-66" r="17" fill="#FFFDF9"/></g>`;
+const gift = (x, y, w, h, c, rib) => `<g><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="5" fill="${c}"/><rect x="${x - 4}" y="${y - 10}" width="${w + 8}" height="14" rx="4" fill="${c}" style="filter:brightness(1.15)"/><rect x="${x + w / 2 - 6}" y="${y - 10}" width="12" height="${h + 10}" fill="${rib}"/><path d="M${x + w / 2} ${y - 10}c-22-24-34-4-14 0c-20 4-8 24 14 0zM${x + w / 2} ${y - 10}c22-24 34-4 14 0c20 4 8 24-14 0z" fill="${rib}"/></g>`;
+const eye = (x, y) => `<circle cx="${x}" cy="${y}" r="11" fill="#2B2147"/><circle cx="${x - 3.5}" cy="${y - 4}" r="3.6" fill="#fff"/>`;
+const blush = (x, y) => `<ellipse cx="${x}" cy="${y}" rx="15" ry="9" fill="#F7A1C4" opacity=".6"/>`;
+const smile = (x, y) => `<path d="M${x - 11} ${y}q11 11 22 0" fill="none" stroke="#2B2147" stroke-width="4.5" stroke-linecap="round"/>`;
+const ANIMALS = {
+  bunny: `<g transform="rotate(-12 160 100)"><ellipse cx="160" cy="100" rx="30" ry="82" fill="#F6F1FB"/><ellipse cx="160" cy="106" rx="15" ry="58" fill="#F7A1C4"/></g>
+    <g transform="rotate(12 240 100)"><ellipse cx="240" cy="100" rx="30" ry="82" fill="#F6F1FB"/><ellipse cx="240" cy="106" rx="15" ry="58" fill="#F7A1C4"/></g>
+    <ellipse cx="200" cy="318" rx="100" ry="70" fill="#E7DFF4"/><ellipse cx="200" cy="330" rx="60" ry="48" fill="#fff"/>
+    <ellipse cx="148" cy="380" rx="40" ry="16" fill="#F6F1FB"/><ellipse cx="252" cy="380" rx="40" ry="16" fill="#F6F1FB"/>
+    <circle cx="200" cy="205" r="88" fill="#F6F1FB"/>${eye(170, 198)}${eye(230, 198)}${blush(146, 232)}${blush(254, 232)}
+    <path d="M191 222h18l-9 10z" fill="#F07AA5"/><path d="M200 232v6M200 238q-8 8-15 2M200 238q8 8 15 2" fill="none" stroke="#2B2147" stroke-width="4" stroke-linecap="round"/>
+    <path d="M128 278q72 34 144 0l-2 24q-70 32-140 0z" fill="#E8467C"/><rect x="218" y="290" width="26" height="58" rx="11" fill="#E8467C" transform="rotate(-8 231 290)"/>`,
+  bear: `<circle cx="132" cy="132" r="38" fill="#B5835A"/><circle cx="132" cy="132" r="20" fill="#E8C9A4"/><circle cx="268" cy="132" r="38" fill="#B5835A"/><circle cx="268" cy="132" r="20" fill="#E8C9A4"/>
+    <ellipse cx="200" cy="318" rx="105" ry="72" fill="#A9764E"/><ellipse cx="200" cy="334" rx="64" ry="46" fill="#E8C9A4"/>
+    <ellipse cx="146" cy="382" rx="40" ry="15" fill="#9A6A45"/><ellipse cx="254" cy="382" rx="40" ry="15" fill="#9A6A45"/>
+    <circle cx="200" cy="205" r="90" fill="#B5835A"/><ellipse cx="200" cy="240" rx="44" ry="33" fill="#E8C9A4"/><ellipse cx="200" cy="226" rx="15" ry="11" fill="#3B2A2A"/>
+    ${smile(200, 246)}${eye(164, 194)}${eye(236, 194)}${blush(140, 236)}${blush(260, 236)}
+    <path d="M126 280q74 34 148 0l-2 24q-72 32-144 0z" fill="#F5C451"/><rect x="152" y="292" width="26" height="56" rx="11" fill="#F5C451" transform="rotate(8 165 292)"/>`,
+  fox: `<g transform="rotate(35 320 300)"><ellipse cx="320" cy="300" rx="44" ry="96" fill="#F08A3C"/><ellipse cx="320" cy="228" rx="26" ry="30" fill="#FFF8F0"/></g>
+    <ellipse cx="200" cy="320" rx="92" ry="68" fill="#F08A3C"/><ellipse cx="200" cy="328" rx="48" ry="50" fill="#FFF8F0"/>
+    <ellipse cx="152" cy="382" rx="34" ry="14" fill="#3B2A3F"/><ellipse cx="248" cy="382" rx="34" ry="14" fill="#3B2A3F"/>
+    <path d="M118 175L140 66L204 138z" fill="#F08A3C"/><path d="M140 158L150 96L186 140z" fill="#3B2A3F"/>
+    <path d="M282 175L260 66L196 138z" fill="#F08A3C"/><path d="M260 158L250 96L214 140z" fill="#3B2A3F"/>
+    <path d="M104 196Q200 100 296 196Q282 282 200 302Q118 282 104 196z" fill="#F08A3C"/>
+    <path d="M112 210Q160 222 200 302Q130 290 112 210z" fill="#FFF8F0"/><path d="M288 210Q240 222 200 302Q270 290 288 210z" fill="#FFF8F0"/>
+    ${eye(166, 204)}${eye(234, 204)}${blush(138, 242)}${blush(262, 242)}<ellipse cx="200" cy="290" rx="13" ry="9" fill="#3B2A3F"/>`,
+  owl: `<ellipse cx="96" cy="270" rx="30" ry="78" fill="#6A4BB0" transform="rotate(14 96 270)"/><ellipse cx="304" cy="270" rx="30" ry="78" fill="#6A4BB0" transform="rotate(-14 304 270)"/>
+    <path d="M104 160L114 92L162 140z" fill="#7C5CC4"/><path d="M296 160L286 92L238 140z" fill="#7C5CC4"/>
+    <ellipse cx="200" cy="250" rx="112" ry="135" fill="#7C5CC4"/><ellipse cx="200" cy="300" rx="70" ry="78" fill="#B9A3F0"/>
+    <path d="M176 290q8 8 16 0M208 290q8 8 16 0M192 316q8 8 16 0M176 342q8 8 16 0M208 342q8 8 16 0" fill="none" stroke="#9C83E0" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="158" cy="196" r="42" fill="#FFFDF9" stroke="#F5C451" stroke-width="9"/><circle cx="242" cy="196" r="42" fill="#FFFDF9" stroke="#F5C451" stroke-width="9"/>
+    <circle cx="162" cy="200" r="17" fill="#2B2147"/><circle cx="238" cy="200" r="17" fill="#2B2147"/><circle cx="156" cy="193" r="6" fill="#fff"/><circle cx="232" cy="193" r="6" fill="#fff"/>
+    <path d="M186 236h28l-14 24z" fill="#F5A43C"/>${blush(124, 244)}${blush(276, 244)}
+    <ellipse cx="172" cy="384" rx="22" ry="10" fill="#F5A43C"/><ellipse cx="228" cy="384" rx="22" ry="10" fill="#F5A43C"/>`,
+  penguin: `<ellipse cx="92" cy="262" rx="24" ry="72" fill="#4A4390" transform="rotate(22 92 262)"/><ellipse cx="308" cy="262" rx="24" ry="72" fill="#4A4390" transform="rotate(-22 308 262)"/>
+    <ellipse cx="166" cy="382" rx="32" ry="12" fill="#F5A43C"/><ellipse cx="234" cy="382" rx="32" ry="12" fill="#F5A43C"/>
+    <ellipse cx="200" cy="245" rx="110" ry="140" fill="#4A4390"/><ellipse cx="200" cy="285" rx="74" ry="96" fill="#FFFDF9"/>
+    <path d="M126 196Q200 118 274 196Q276 250 200 256Q124 250 126 196z" fill="#FFFDF9"/>
+    ${eye(172, 190)}${eye(228, 190)}${blush(150, 222)}${blush(250, 222)}<path d="M186 208h28l-14 20z" fill="#F5A43C"/>
+    <path d="M120 240q80 34 160 0l-3 26q-77 30-154 0z" fill="#E8467C"/><rect x="226" y="254" width="24" height="58" rx="10" fill="#E8467C" transform="rotate(-8 238 254)"/>
+    <path d="M140 138q60-80 120 0z" fill="#F5C451"/><rect x="134" y="128" width="132" height="22" rx="11" fill="#E8B23C"/><circle cx="200" cy="76" r="15" fill="#FFFDF9"/>`,
+  turtle: `<ellipse cx="112" cy="352" rx="30" ry="24" fill="#A8D8A0"/><ellipse cx="270" cy="352" rx="30" ry="24" fill="#A8D8A0"/><path d="M66 318l-26 8 28 8z" fill="#A8D8A0"/>
+    <path d="M62 330Q190 120 318 330z" fill="#4FA36B"/><circle cx="190" cy="252" r="34" fill="#7CC98F"/><circle cx="122" cy="302" r="20" fill="#7CC98F"/><circle cx="258" cy="302" r="20" fill="#7CC98F"/>
+    <rect x="54" y="320" width="272" height="26" rx="13" fill="#3E8A57"/>
+    <rect x="276" y="262" width="52" height="56" rx="22" fill="#A8D8A0"/><circle cx="326" cy="258" r="52" fill="#A8D8A0"/>
+    ${eye(340, 246)}${blush(354, 274)}${smile(334, 280)}`
+};
+function sceneSVG(animal) {
+  let seed = 7 + animal.length * 13; const r = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  const spark = (x, y, s, c, d) => `<path class="tw" style="animation-delay:${d}s" transform="translate(${x} ${y}) scale(${s / 24})" d="M12 2c.8 5.4 2.6 7.2 8 8-5.4.8-7.2 2.6-8 8-.8-5.4-2.6-7.2-8-8 5.4-.8 7.2-2.6 8-8z" fill="${c}"/>`;
+  let stars = "";
+  for (let i = 0; i < 16; i++) stars += spark(Math.round(r() * 720), Math.round(20 + r() * 420), 10 + r() * 16, i % 3 ? "#FFFDF9" : "#F5C451", (r() * 2.8).toFixed(2));
+  const tree = (x, b, h) => `<path d="M${x} ${b - h}L${x - h * .3} ${b - h * .4}H${x + h * .3}z" fill="#2B5E5A"/><path d="M${x} ${b - h * .7}L${x - h * .4} ${b}H${x + h * .4}z" fill="#24504F"/><path d="M${x} ${b - h}L${x - h * .13} ${b - h * .8}Q${x} ${b - h * .74} ${x + h * .13} ${b - h * .8}z" fill="#FFFDF9"/>`
+    + (XMAS ? [[-.16, .5, "#E53935"], [.12, .42, "#F5C451"], [-.24, .14, "#4FC3F7"], [.06, .2, "#E53935"], [.26, .1, "#F5C451"], [-.02, .62, "#F58BB0"]].map(([dx, dy, c]) => `<circle cx="${x + dx * h}" cy="${b - dy * h}" r="${(h * .045).toFixed(1)}" fill="${c}"/>`).join("")
+      + (h >= 150 ? `<path transform="translate(${x} ${b - h - 4}) scale(${h / 150})" d="M0-22l6 13 14 2-10 10 2 14-12-7-12 7 2-14-10-10 14-2z" fill="#F5C451"/>` : "") : "");
+  let flakes = "";
+  for (let i = 0; i < 18; i++) flakes += `<circle class="flake" style="animation-duration:${(7 + r() * 7).toFixed(1)}s;animation-delay:-${(r() * 12).toFixed(1)}s" cx="${Math.round(r() * 760)}" cy="0" r="${(2 + r() * 3.2).toFixed(1)}" fill="#fff" opacity=".8"/>`;
+  return `<svg viewBox="0 0 760 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <defs><mask id="moonCut"><rect width="760" height="800" fill="#fff"/><circle cx="626" cy="120" r="50" fill="#000"/></mask>
+    <radialGradient id="moonGlow"><stop offset="0" stop-color="#F5C451" stop-opacity=".32"/><stop offset="1" stop-color="#F5C451" stop-opacity="0"/></radialGradient></defs>
+    <circle cx="600" cy="140" r="140" fill="url(#moonGlow)"/><circle cx="600" cy="140" r="56" fill="#F5C451" mask="url(#moonCut)"/>
+    ${stars}
+    <path d="M0 600Q180 520 380 585T760 560V800H0z" fill="#332B66"/>
+    ${tree(90, 590, 150)}${tree(170, 572, 110)}${tree(640, 585, 160)}${tree(712, 565, 105)}
+    <path d="M0 690Q210 610 430 670T760 650V800H0z" fill="#E9E4F7"/><path d="M0 738Q240 694 480 732T760 722V800H0z" fill="#D7CFEE"/>
+    <ellipse cx="380" cy="714" rx="140" ry="18" fill="#BFB5E2" opacity=".75"/>
+    ${XMAS ? gift(96, 656, 64, 50, "#D32F2F", "#F5C451") + gift(172, 676, 44, 34, "#2E7D4F", "#FFFDF9") + gift(586, 664, 58, 46, "#3F51B5", "#F5C451") : ""}
+    <g transform="translate(180 322)"><g class="bob">${ANIMALS[animal] || ANIMALS.bunny}${XMAS && XHAT[animal] ? santaHat(...XHAT[animal]) : ""}</g></g>
+    ${flakes}
+  </svg>`;
+}
+// a new story every C.storyMinutes (10), worked out from the clock so it's the same after a reload;
+// it only changes as the slide comes up, never while children are reading it
+let storyShown = -1;
+function renderStory(t, comingUp) {
+  const list = XMAS && (C.holidayStories || []).length ? C.holidayStories : (C.stories || []); if (!list.length) return;
+  const per = Math.max(1, C.storyMinutes || 10), blocks = Math.floor(1440 / per);
+  const n = (dayNumber(t) * blocks + Math.floor((t.hh * 60 + t.mm) / per)) % list.length;
+  if (n === storyShown || (curKey === "story" && !comingUp && storyShown >= 0)) return;
+  storyShown = n;
+  const s = list[n];
+  $("stTitle").textContent = s.title;
+  $("stText").textContent = s.text;
+  $("stLesson").textContent = s.lesson;
+  $("stScene").innerHTML = sceneSVG(s.animal) + `<div class="cap">${ico("star")}Starring ${esc(s.hero)}</div>`;
+}
+function renderFact(t) {
+  const f = (C.about && C.about.facts) || []; if (!f.length) return;
+  $("abFact").innerHTML = `<div class="tile">${ico("sparkle")}</div><div><b>Did you know?</b><p>${esc(f[dayNumber(t) % f.length])}</p></div>`;
+}
+
+/* ---------- photo feed (Google Apps Script): daily Drive photos & video, food photos ---------- */
+const FEED = (C.feed && C.feed.url) || "";
+const feedGet = q => fetch(FEED + (FEED.includes("?") ? "&" : "?") + q, {credentials: "omit"}).then(r => r.json());
+const b64Blob = (data, type) => fetch(`data:${type};base64,${data}`).then(r => r.blob()).then(b => URL.createObjectURL(b));
+const b64Url = (data, type) => { const bin = atob(data), a = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); return URL.createObjectURL(new Blob([a], {type})); };
+// "Homestyle chicken noodle soup, whole wheat bread & cucumber" -> "chicken noodle soup food"
+const foodQuery = t => (String(t).split(/,|\swith\s/i)[0]
+  .replace(/\b(homestyle|mini|festive|golden|mild|classic|warm|soft|fluffy|age-appropriate|nut-free|holiday|italian-style|swedish-style|oven-baked|cheesy|creamy|whole wheat|whole grain|homemade|christmas morning)\b/gi, " ")
+  .replace(/\s+/g, " ").trim() || String(t)) + " food";
+const foodMem = {}, foodReq = {};
+function loadFood() {
+  if (!FEED) return;
+  document.querySelectorAll(".mslot[data-q]").forEach(async el => {
+    const key = "tsFood:" + el.dataset.q.toLowerCase();
+    let f = foodMem[key];
+    if (!f) { try { const c = JSON.parse(localStorage.getItem(key) || "null"); if (c && c.url && Date.now() - c.t < 7 * 864e5) f = c; } catch (e) {} }
+    if (!f) {
+      if (!foodReq[key]) foodReq[key] = feedGet("food=" + encodeURIComponent(el.dataset.q)).then(r => {
+        if (!r || !r.url) { delete foodReq[key]; return null; }
+        const v = {url: r.url, credit: r.credit || "", t: Date.now()};
+        try { localStorage.setItem(key, JSON.stringify(v)); } catch (e) {}
+        return v;
+      }).catch(() => { delete foodReq[key]; return null; });
+      f = await foodReq[key];
+    }
+    if (!f) return;
+    foodMem[key] = f;
+    const img = new Image();
+    img.onload = () => {
+      el.style.backgroundImage = `url("${f.url}")`; el.classList.add("has");
+      if (!el.querySelector(".credit")) el.insertAdjacentHTML("beforeend", `<span class="credit">Photo: ${esc(f.credit)} / Unsplash</span>`);
+    };
+    img.src = f.url;
+  });
+}
+
+/* ---------- menu helpers: food groups ---------- */
+const FOOD = [
+  ["Fruit",   "#F58BB0", /fruit|berr|banana|apple|pear|orange|grape|melon|mango|peach/i],
+  ["Veggies", "#7DD3A0", /veg|cucumber|carrot|\bpeas?\b|broccoli|corn|green beans|zucchini|salsa|tomato|spinach|potato/i],
+  ["Grains",  "#F5C451", /oat|toast|bread|pancake|waffle|muffin|cereal|rice|pasta|macaroni|tortilla|cracker|pita|noodle|lasagna|pizza|roll|wrap|graham|sandwich|nacho|alfredo|grilled cheese|pie\b/i],
+  ["Protein", "#F59E52", /\beggs?\b|chicken|turkey|(?<!green )beans?\b|lentil|fish|hummus|meatball|meatloa|beef|tofu/i],
+  ["Dairy",   "#93C5FD", /milk|chees|yogurt|cream|alfredo|mozzarella/i]
+];
+
+/* ---------- weekly learning: one plan per program, today highlighted ---------- */
+function renderLearning(t, mon) {
+  const keys = ["mon", "tue", "wed", "thu", "fri"], days = keys.map((k, n) => addDays(mon, n));
+  $("progs").innerHTML = C.learning.programs.map((p, i) => {
+    const rows = days.map((d, n) => {
+      const c = closureFor(d.iso), today = d.iso === t.iso, past = d.iso < t.iso;
+      const txt = c ? `${c.title} · centre closed` : (p.week && p.week[keys[n]]) || "";
+      return `<div class="dr${today ? " today" : ""}${past ? " past" : ""}${c ? " closed" : ""}"><span class="dd"><b>${DAYNAME[d.wd].slice(0, 3)}</b><em>${d.d}</em></span><span class="dt">${esc(txt)}</span>${today ? `<span class="tg">Today</span>` : past && !c ? ico("check", "ck") : ""}</div>`;
+    }).join("");
+    return `<div class="card prog p${i % 3}">
+      <div class="ptop"><div class="tile">${ico(p.icon)}</div><div class="label">${esc(p.name)}</div>${p.ages ? `<span class="age">${esc(p.ages)}</span>` : ""}</div>
+      <div class="theme"><small>Theme of the week</small><h3>${esc(p.theme)}</h3>${p.about ? `<p>${esc(p.about)}</p>` : ""}</div>
+      <div class="days">${rows}</div>
+      ${p.focus && p.focus.length ? `<div class="chips">${p.focus.map(f => `<span>${esc(f)}</span>`).join("")}</div>` : ""}</div>`;
+  }).join("");
+  paintIcons($("progs"));
+}
+
+/* ---------- daily content: menu, week, dates ---------- */
+function renderDayContent(t) {
+  // menu: today, or the next open day (weekends, after closing time, PD days). If the centre is
+  // closed today or before that day, a small note says so. A long closure with no menu yet
+  // (like the holidays) shows its own card instead.
+  const done = openDay(t) && t.hh * 60 + t.mm >= hm(C.hours[DAYS[t.wd]][1]);
+  let d = t, ahead = 0;
+  if (!openDay(t) || done) { const nx = nextOpen(t); if (nx) { d = nx.d; ahead = nx.n; } }
+  const label = ahead === 0 ? "Today's menu" : ahead === 1 ? "Tomorrow's menu" : `${DAYNAME[d.wd]}'s menu`;
+  let closure = null, cday = null;
+  for (let k = 0; k <= ahead && !closure; k++) { const x = addDays(t, k); if (closureFor(x.iso) && C.hours[DAYS[x.wd]]) { closure = closureFor(x.iso); cday = x; } }
+  const cn = cday ? dayNumber(cday) - dayNumber(t) : 0;
+  const closedWhen = cn === 0 ? "Closed today" : cn === 1 ? "Closed tomorrow" : cday ? `Closed ${DAYNAME[cday.wd]}` : "";
+  const day = C.menu.days[d.iso], L = C.menu.labels, TL = C.menu.taglines || {};
+  const showMenu = !!day || !closure;
+  $("mKick").textContent = showMenu ? label : closedWhen;
+  $("mDate").textContent = longDate(showMenu ? d : cday);
+  $("nutFree").style.display = C.menu.nutFree && showMenu ? "" : "none";
+  $("mClosed").hidden = !(showMenu && closure);
+  if (showMenu && closure) $("mClosed").querySelector("span").textContent = `${closedWhen} · ${closure.title}`;
+  if (!showMenu) {
+    const back = reopenText(closure);
+    $("mBody").innerHTML = `<div class="card closedbox rise"><div><div class="tile b" style="margin:auto;width:96px;height:96px;font-size:48px">${ico("star")}</div><h3>${esc(closure.title)}</h3><p class="mute" style="font-size:28px;margin:0 auto;max-width:1100px;line-height:1.45">${esc(closure.text)}</p>${back ? `<div class="reopen">${ico("calendar")}We reopen ${esc(back)} at ${ampm(C.hours[DAYS[nextOpen(fromIso(closure.to)).d.wd]][0])}</div>` : ""}</div></div>`;
+  } else if (day) {
+    const meal = (k, cls, icon) => {
+      const [main, alt] = String(day[k] || "").split(" / ");
+      const [title, ...extra] = (main || "To be announced").split(/\s+\+\s+/);
+      const size = title.length > 58 ? " l" : title.length > 34 ? " m" : "";
+      const groups = FOOD.filter(g => g[2].test(main || "")).map(g => `<span><i style="background:${g[1]}"></i>${g[0]}</span>`).join("");
+      return `<div class="card meal ${cls}">
+        <div class="ptop"><div class="tile">${ico(icon)}</div><div><div class="label">${esc(L[k])}</div>${TL[k] ? `<div class="tagline">${esc(TL[k])}</div>` : ""}</div></div>
+        <h3 class="${size.trim()}">${esc(title)}</h3>
+        ${extra.length ? `<div class="side">${ico("plus")}Served with ${esc(extra.join(" & ").replace(/^fruits$/i, "fresh fruit"))}</div>` : ""}
+        ${groups ? `<div class="fg">${groups}</div>` : ""}
+        <div class="mslot" data-q="${esc(foodQuery(title))}">${ico(icon, "mico")}</div>
+        ${alt ? `<div class="alt">${ico("leaf")}<span>Vegetarian option: <b>${esc(alt)}</b></span></div>` : ""}</div>`;
+    };
+    $("mBody").innerHTML = `<div class="meals rise">${meal("morning", "mb", "breakfast")}${meal("lunch", "ml", "lunch")}${meal("afternoon", "ms", "apple")}</div>`;
+    loadFood();
+  } else {
+    $("mBody").innerHTML = `<div class="card closedbox rise"><div><div class="tile" style="margin:auto;width:84px;height:84px;font-size:42px">${ico("lunch")}</div><h3>Menu coming soon</h3><p class="mute" style="font-size:26px;margin:0">Ask our team about today's meals.</p></div></div>`;
+  }
+  renderStory(t);
+  renderFact(t);
+  // learning week (Mon–Fri; on weekends show the coming week)
+  const mon = addDays(t, t.wd === 0 ? 1 : t.wd === 6 ? 2 : 1 - t.wd), fri = addDays(mon, 4);
+  $("lWeek").textContent = `Week of ${MON[mon.m - 1]} ${mon.d} – ${mon.m === fri.m ? "" : MON[fri.m - 1] + " "}${fri.d}`;
+  renderLearning(t, mon);
+  renderReminders(t);
+  renderSpotlight(t);
+  loadBirthdays(t);
+  // upcoming dates: a timeline of the next 3, plus a countdown
+  const until = iso => { const n = dayNumber(fromIso(iso)) - dayNumber(t); return n === 0 ? "Today" : n === 1 ? "Tomorrow" : `In ${n} days`; };
+  const items = C.dates.items.filter(e => e.date >= t.iso).slice(0, 3);
+  $("evList").innerHTML = items.length ? items.map(e => {
+    const x = fromIso(e.date);
+    return `<div class="tli${e.highlight ? " hl" : ""}"><div class="tld"><span>${MON[x.m - 1].slice(0, 3)}</span><b class="num">${x.d}</b><em>${DAYNAME[x.wd].slice(0, 3)}</em></div><div class="tlc"><div class="tlh"><h4>${esc(e.title)}</h4><span class="when">${until(e.date)}</span></div><p>${esc(e.detail)}</p></div></div>`;
+  }).join("") : `<div class="tlc"><h4>No upcoming dates right now</h4><p>Check the parent board or Lillio for news.</p></div>`;
+  const cd = C.dates.items.find(e => e.countdown && e.date > t.iso);
+  if (cd) { const n = dayNumber(fromIso(cd.date)) - dayNumber(t); $("countdown").innerHTML = `<div class="card cdown"><b class="num">${n}</b><div><span>${n === 1 ? "day" : "days"} until</span><strong>${esc(cd.countdown)}</strong></div></div>`; }
+  else $("countdown").innerHTML = "";
+}
+
+/* ---------- about, learning ---------- */
+{
+  const A = C.about, nEdu = ((C.educators && C.educators.list) || []).length;
+  $("abTitle").textContent = A.title;
+  $("abIntro").textContent = A.intro;
+  $("abStats").innerHTML = A.stats.map(x => `<div class="card stat"><b class="num">${esc(x.value === "auto" ? nEdu : x.value)}</b><span>${esc(x.label)}</span></div>`).join("");
+  const roomCol = ["#F5C451", "#F58BB0", "#B9A3F0", "#7FB5FF", "#8FD6A8"];
+  $("abRooms").innerHTML = A.rooms.map((r, i) => `<span class="chip"><span style="color:${roomCol[i % roomCol.length]};display:inline-flex">${ico("star")}</span>${esc(r)}</span>`).join("");
+  $("abPhotos").innerHTML = A.photos.slice(0, 3).map(p => `<div class="photo"><img src="${esc(p.src)}" alt=""><div class="cap">${ico("camera")}${esc(p.caption)}</div></div>`).join("");
+}
+$("lSample").innerHTML = sampleLine(C.learning.sample);
+$("dSample").innerHTML = sampleLine(C.dates.sample);
+renderHours();
+paintIcons(document);
+
+/* ---------- slideshow: crossfade, progress dots, pause / skip ---------- */
+const all = [...document.querySelectorAll(".slide")];
+const slides = C.slides.map(k => all.find(s => s.dataset.key === k)).filter(Boolean);
+all.forEach(s => { if (!slides.includes(s)) s.remove(); });
+$("dots").innerHTML = slides.map((s, i) => `<button tabindex="-1" aria-label="Show slide ${i + 1}"><i></i></button>`).join("");
+const dots = [...$("dots").children];
+const durFor = i => Math.max(5, (C.slideSecondsFor || {})[slides[i].dataset.key] || C.slideSeconds) * 1000;
+let idx = -1, startAt = 0, before = 0, paused = false;
+function show(n, dir = 1) {
+  // skip slides that have nothing to show yet (e.g. moments before today's photos arrive)
+  for (let k = 0; k < slides.length; k++) {
+    const j = (((n + k * dir) % slides.length) + slides.length) % slides.length;
+    if (!slides[j].dataset.skip) { n = j; break; }
+  }
+  idx = (n + slides.length) % slides.length;
+  slides.forEach((s, i) => s.classList.toggle("on", i === idx));
+  dots.forEach((d, i) => { d.classList.toggle("on", i === idx); d.firstChild.style.transform = "scaleX(0)"; });
+  curKey = slides[idx].dataset.key;
+  if (curKey === "menu" || curKey === "dates" || curKey === "learning") renderDayContent(now());
+  headerRight(now(), openStatus(now()));
+  if (curKey === "story") renderStory(now(), true);   // a new story every 10 minutes
+  if (curKey === "moments" && moPhotos.length) renderMoments();   // new photos on every visit
+  const mv = $("moVid");
+  if (mv) { if (curKey === "moments") mv.play().catch(() => {}); else mv.pause(); }
+  before = 0; startAt = performance.now();
+}
+function setPaused(p) {
+  if (p === paused) return;
+  paused = p;
+  if (p) before += performance.now() - startAt; else startAt = performance.now();
+  $("ctrls").classList.toggle("paused", p);
+  const b = $("bPause"); b.setAttribute("aria-label", p ? "Play" : "Pause"); b.innerHTML = ico(p ? "play" : "pause");
+}
+function frame(t) {
+  if (!paused) {
+    const p = (before + t - startAt) / durFor(idx);
+    if (p >= 1) show(idx + 1); else dots[idx].firstChild.style.transform = `scaleX(${p.toFixed(4)})`;
+  }
+  requestAnimationFrame(frame);
+}
+$("bPrev").onclick = () => show(idx - 1, -1);
+$("bNext").onclick = () => show(idx + 1);
+$("bPause").onclick = () => setPaused(!paused);
+dots.forEach((d, i) => d.onclick = () => show(i));
+let wakeT;
+const wake = () => { $("ctrls").classList.add("awake"); clearTimeout(wakeT); wakeT = setTimeout(() => $("ctrls").classList.remove("awake"), 4000); };
+addEventListener("mousemove", wake);
+addEventListener("keydown", e => {
+  wake();
+  if (["ArrowRight", "MediaTrackNext", "MediaFastForward"].includes(e.key)) { show(idx + 1); e.preventDefault(); }
+  else if (["ArrowLeft", "MediaTrackPrevious", "MediaRewind"].includes(e.key)) { show(idx - 1, -1); e.preventDefault(); }
+  else if ([" ", "Enter", "MediaPlayPause", "k", "K"].includes(e.key) || e.keyCode === 179) { setPaused(!paused); e.preventDefault(); }
+});
+
+
+/* ---------- birthdays: a slide on the day; weekend and holiday birthdays on the last open day before ---------- */
+let bdFor = "", bdTry = 0, bdData = [];
+const bdSlide = () => slides.find(x => x.dataset.key === "birthday");
+const partyHat = '<svg class="bdhat" viewBox="0 0 60 74" aria-hidden="true"><path d="M30 6L56 66Q30 76 4 66Z" fill="#F5C451"/><path d="M30 6L39 26Q30 30 21 26ZM16 38Q30 44 44 38L49 50Q30 57 11 50Z" fill="#E8467C"/><path d="M4 66Q30 76 56 66" stroke="#FFFDF9" stroke-width="5" fill="none" stroke-linecap="round"/><circle cx="30" cy="6" r="7" fill="#FFFDF9"/></svg>';
+const CAKE = `<svg class="bdcake" viewBox="0 0 300 330" aria-hidden="true">
+  <ellipse cx="150" cy="306" rx="138" ry="18" fill="#E9E4F7" opacity=".9"/>
+  <rect x="34" y="196" width="232" height="104" rx="18" fill="#F58BB0"/><rect x="34" y="262" width="232" height="38" rx="14" fill="#E8467C" opacity=".55"/>
+  <path d="M34 214C34 200 44 194 56 194H244C256 194 266 200 266 214V222C258 222 256 238 246 238S234 222 226 222S216 242 204 242S192 222 182 222S172 236 160 236S148 222 138 222S128 244 116 244S104 222 94 222S84 236 72 236S60 222 52 222S40 232 34 222Z" fill="#FFF6FA"/>
+  <rect x="76" y="112" width="148" height="90" rx="16" fill="#FFE9B8"/>
+  <path d="M76 128C76 118 84 112 94 112H206C216 112 224 118 224 128V134C218 134 216 148 208 148S198 134 190 134S182 152 172 152S162 134 154 134S144 146 134 146S126 134 118 134S108 150 98 150S88 134 82 134S76 140 76 134Z" fill="#FFFDF9"/>
+  ${[[60,262,"#F5C451",20],[96,276,"#4FC3F7",-30],[138,258,"#8B5CF6",40],[182,280,"#F5C451",-15],[226,262,"#2BB5A8",25],[110,176,"#E8467C",-20],[160,186,"#4FC3F7",30],[196,170,"#8B5CF6",-35]].map(([x,y,c,r]) => `<rect x="${x}" y="${y}" width="12" height="4" rx="2" fill="${c}" transform="rotate(${r} ${x + 6} ${y + 2})"/>`).join("")}
+  ${[112,150,188].map((x, i) => `<rect x="${x - 6}" y="66" width="12" height="48" rx="4" fill="${["#4FC3F7","#E8467C","#8B5CF6"][i]}"/><path d="M${x - 6} 78l12-6M${x - 6} 92l12-6M${x - 6} 106l12-6" stroke="#FFFDF9" stroke-width="3" opacity=".8"/><path class="fl" style="animation-delay:-${i * .37}s" d="M${x} 36C${x + 10} 48 ${x + 9} 62 ${x} 64C${x - 9} 62 ${x - 10} 48 ${x} 36Z" fill="#F5C451"/><path class="fl" style="animation-delay:-${i * .37}s" d="M${x} 48C${x + 4} 54 ${x + 4} 61 ${x} 62C${x - 4} 61 ${x - 4} 54 ${x} 48Z" fill="#FFFDF9"/>`).join("")}
+</svg>`;
+function bdEffects() {
+  const fx = $("bdFx"); if (!fx || fx.childElementCount) return;
+  let seed = 23; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  const cols = ["#F5C451", "#E8467C", "#8B5CF6", "#2BB5A8", "#4FC3F7", "#F58BB0"];
+  let h = "";
+  for (let i = 0; i < 46; i++) { const w = 8 + rnd() * 8, d = 6 + rnd() * 6; h += `<i style="left:${(rnd() * 100).toFixed(1)}%;width:${w.toFixed(0)}px;height:${(w * (.4 + rnd() * .5)).toFixed(0)}px;background:${cols[i % cols.length]};--dx:${Math.round(rnd() * 160 - 80)}px;--r:${Math.round(360 + rnd() * 720)}deg;animation-duration:${d.toFixed(1)}s;animation-delay:-${(rnd() * d).toFixed(1)}s"></i>`; }
+  [[-1, 0], [1.5, 2], [94.5, 1], [97, 4], [-.5, 5], [96, 3]].forEach(([x, c], i) => { const d = 16 + rnd() * 8, col = cols[c];
+    h += `<svg viewBox="0 0 110 260" style="left:${x}%;--dx:${Math.round(rnd() * 60 - 30)}px;animation-duration:${d.toFixed(1)}s;animation-delay:-${(rnd() * d).toFixed(1)}s;opacity:.9"><path d="M55 128Q48 170 60 200T52 258" stroke="#FFFDF9" stroke-opacity=".5" stroke-width="2" fill="none"/><ellipse cx="55" cy="62" rx="48" ry="60" fill="${col}"/><ellipse cx="38" cy="40" rx="11" ry="18" fill="#fff" opacity=".35" transform="rotate(-20 38 40)"/><path d="M49 120h12l-6 10z" fill="${col}"/></svg>`; });
+  fx.innerHTML = h;
+}
+function renderBirthdays(t) {
+  const sl = bdSlide(); if (!sl) return;
+  if (!bdData.length) { if (!sl.dataset.skip) { sl.dataset.skip = "1"; syncDots(); if (curKey === "birthday") show(idx + 1); } return; }
+  const n = bdData.length, cls = n === 1 ? "n1" : n <= 3 ? "n" + n : n === 4 ? "n4" : "many";
+  const later = bdData.some(k => k.day !== t.iso);
+  const dayLabel = d => { const x = fromIso(d), diff = dayNumber(x) - dayNumber(t); return diff <= 0 ? "Today" : diff < 7 ? DAYNAME[x.wd] : `${MON[x.m - 1]} ${x.d}`; };
+  const weekend = bdData.every(k => k.day === t.iso || [0, 6].includes(fromIso(k.day).wd));
+  $("bdKick").textContent = !later ? "Today we're celebrating" : weekend ? "Celebrating today and this weekend" : "Celebrating our birthday stars";
+  const box = $("bdKids"); box.className = "bdkids rise " + cls; box.style.setProperty("--n", Math.min(n, 3));
+  box.innerHTML = bdData.map(k => {
+    const ring = `<div class="bdring"><div class="av">${k.photo ? `<img src="${k.photo}" alt="">` : esc((k.name || "?").charAt(0).toUpperCase())}</div>${partyHat}</div>`;
+    const day = `<span class="bdday${k.day === t.iso ? "" : " later"}">${ico(k.day === t.iso ? "sparkle" : "calendar")}${esc(dayLabel(k.day))}</span>`;
+    const room = k.room ? `<span class="chip">${ico("blocks")}${esc(k.room)}</span>` : "";
+    return n === 1
+      ? `<div class="card bdcard">${ring}<div class="bdinfo"><b>${esc(k.name)}</b>${room}${day}<p>Wishing you a magical day full of fun, friends and cake!</p></div>${CAKE}</div>`
+      : `<div class="card bdcard">${ring}<b>${esc(k.name)}</b>${day}${room}</div>`;
+  }).join("");
+  bdEffects();
+  if (sl.dataset.skip) { delete sl.dataset.skip; syncDots(); }
+}
+async function loadBirthdays(t) {
+  if (C.birthdays === false || !FEED || !bdSlide()) return;
+  // open days only: today up to the day before we next open (so weekend birthdays show on Friday)
+  let want = "", to = "";
+  if (openDay(t)) { const nx = nextOpen(t); to = nx ? addDays(nx.d, -1).iso : t.iso; want = t.iso + ":" + to; }
+  if (want === bdFor || (want && Date.now() - bdTry < 10 * 60000)) return;
+  bdTry = Date.now();
+  if (!want) { bdFor = ""; bdData = []; renderBirthdays(t); return; }
+  try {
+    const r = await feedGet(`bdays=1&from=${t.iso}&to=${to}`);
+    if (!r || r.from !== t.iso) throw 0;
+    const old = bdData;
+    bdData = await Promise.all((r.kids || []).slice(0, 8).map(async k => ({ name: k.name, room: k.room, day: k.day, photo: k.photo ? await b64Blob(k.photo, k.type || "image/jpeg").catch(() => "") : "" })));
+    bdFor = want; bdTry = 0;
+    old.forEach(k => k.photo && URL.revokeObjectURL(k.photo));
+    renderBirthdays(now());
+  } catch (e) {}   // try again later (at most every 10 minutes)
+}
+
+/* ---------- moments: today's photos & one short video from Google Drive ---------- */
+const moSlide = slides.find(x => x.dataset.key === "moments");
+const syncDots = () => dots.forEach((d, i) => { d.hidden = !!slides[i].dataset.skip; });
+let moPhotos = [], moShown = 0, moClips = [], moClipIdx = 0, moTimer = 0, moVideosOff = false;
+// photos are used in turn, so every visit to the slide shows ones that weren't just on screen
+const nextPhotos = n => { const out = []; for (let i = 0; i < n && moPhotos.length; i++) out.push(moPhotos[moShown++ % moPhotos.length]); return out; };
+function renderMoments() {
+  const g = $("moGrid"); clearInterval(moTimer);
+  const hasV = moClips.length > 0, small = hasV ? 4 : 5, shown = nextPhotos(small);
+  g.classList.toggle("vid", hasV);
+  g.innerHTML = (hasV ? `<div class="mt big"><video id="moVid" muted playsinline preload="auto"></video><span class="mlive">${ico("camera")}Today's moments</span></div>` : "")
+    + shown.map((u, i) => `<div class="mt${!hasV && i === 0 ? " big" : ""}"><img src="${u}" alt=""></div>`).join("");
+  const v = $("moVid");
+  if (v) {
+    // a montage: today's clips one after another (up to 4 s each), carrying on where the last visit stopped
+    let switching = false;
+    const next = () => {
+      if (switching) return;
+      if (!moClips.length) { renderMoments(); return; }
+      switching = true; v.style.opacity = 0;
+      setTimeout(() => { v.src = moClips[moClipIdx++ % moClips.length]; if (curKey === "moments") v.play().catch(() => {}); v.style.opacity = 1; switching = false; }, 300);
+    };
+    v.onended = next;
+    v.ontimeupdate = () => { if (v.currentTime > 4) next(); };
+    v.onerror = () => { moClips.splice((moClipIdx - 1 + moClips.length) % Math.max(moClips.length, 1), 1); next(); };   // skip a clip the TV can't play
+    // never let a clip stutter: if the TV drops frames or keeps buffering, show photos only for the rest of the day
+    let stalls = 0, waitAt = 0;
+    v.onwaiting = () => { waitAt = performance.now(); };
+    v.onplaying = () => { if (waitAt && curKey === "moments" && performance.now() - waitAt > 700 && ++stalls >= 3) dropVideos(); waitAt = 0; };
+    const watch = setInterval(() => {
+      if (!document.body.contains(v)) { clearInterval(watch); return; }
+      if (curKey !== "moments" || v.paused || !v.getVideoPlaybackQuality) return;
+      const q = v.getVideoPlaybackQuality();
+      if (q.totalVideoFrames > 90 && q.droppedVideoFrames / q.totalVideoFrames > 0.15) { clearInterval(watch); dropVideos(); }
+    }, 2000);
+    next();
+  }
+  // while the slide is up, one small tile at a time changes to the next photo
+  if (moPhotos.length > shown.length * 2) {
+    const imgs = [...g.querySelectorAll(".mt:not(.big) img")];
+    let slot = 0;
+    moTimer = setInterval(() => {
+      if (curKey !== "moments" || !imgs.length) return;
+      const img = imgs[slot++ % imgs.length], next = nextPhotos(1)[0];
+      img.style.opacity = 0; setTimeout(() => { img.src = next; img.style.opacity = 1; }, 600);
+    }, 6000);
+  }
+}
+function dropVideos() {
+  moVideosOff = true;
+  moClips.forEach(u => URL.revokeObjectURL(u)); moClips = [];
+  if (curKey === "moments") renderMoments();   // otherwise the next visit redraws it
+}
+async function loadMoments() {
+  if (!moSlide) return;
+  moSlide.dataset.skip = "1"; syncDots();
+  if (!FEED) return;
+  try {
+    const day = await feedGet("date=" + now().iso), ids = day.photos || [];
+    const addPhoto = async id => {
+      try { const p = await feedGet("photo=" + encodeURIComponent(id)); if (p && p.data) moPhotos.push(await b64Blob(p.data, p.type || "image/jpeg")); } catch (e) {}
+    };
+    for (const id of ids.slice(0, 6)) await addPhoto(id);
+    if (moPhotos.length < 2) return;
+    if (curKey === "moments") renderMoments();   // otherwise each visit draws its own set (see show)
+    delete moSlide.dataset.skip; syncDots();
+    const asked = slides[(+new URLSearchParams(location.search).get("slide") || 0) - 1];
+    if (asked === moSlide && curKey !== "moments") show(slides.indexOf(moSlide));   // ?slide= pointed here
+    loadClips(day.videos || (day.video ? [day.video] : []));   // clips and photos load side by side
+    // the rest of today's photos, two at a time and never while the slide is playing
+    const pause = ms => new Promise(r => setTimeout(r, ms)), rest = ids.slice(6);
+    for (let i = 0; i < rest.length; i += 2) {
+      while (curKey === "moments") await pause(2000);
+      await Promise.all(rest.slice(i, i + 2).map(addPhoto));
+      await pause(1000);
+    }
+  } catch (e) {}
+}
+// clips start playing as soon as the first one arrives; the rest join the montage as they load
+async function loadClips(ids) {
+  for (const id of ids.slice(0, 8)) {
+    if (moVideosOff) break;
+    const data = await fetch(FEED + (FEED.includes("?") ? "&" : "?") + "raw=1&video=" + encodeURIComponent(id), {credentials: "omit"}).then(r => r.ok ? r.text() : "").catch(() => "");
+    if (!/^[A-Za-z0-9+/=\s]{1000,}$/.test(data.slice(0, 2000))) continue;   // not a clip (e.g. an error message)
+    const url = await b64Blob(data.trim(), "video/mp4").catch(() => "");
+    if (!url || moVideosOff) continue;
+    moClips.push(url);
+    if (moClips.length === 1 && curKey === "moments") renderMoments();   // show the montage straight away
+  }
+}
+// new TV-sized clips are made overnight (and sometimes during the day): if there were none
+// when the page loaded, look again every 30 minutes
+setInterval(async () => {
+  if (!FEED || moClips.length || moVideosOff || !moPhotos.length || curKey === "moments") return;
+  const day = await feedGet("date=" + now().iso).catch(() => null);
+  if (day && day.videos && day.videos.length) loadClips(day.videos);
+}, 30 * 60000);
+
+/* pick up edits by itself: every 10 minutes, compare the live page with the one on screen and reload if it changed */
+{
+  const fetchText = url => fetch(url, {cache: "no-store"}).then(r => r.ok ? r.text() : null).catch(() => null);
+  let onScreen = null;
+  fetchText(location.href).then(t => { onScreen = t; });
+  setInterval(async () => {
+    const latest = await fetchText(location.pathname + "?check=" + Date.now());
+    if (!latest || onScreen === null || latest === onScreen) return;
+    const p = new URLSearchParams(location.search); p.set("v", Date.now());
+    location.replace(location.pathname + "?" + p.toString());   // fresh address so no old copy is reused
+  }, 10 * 60000);
+}
+
+/* keep the screen awake where the browser allows it */
+const keepAwake = async () => { try { if ("wakeLock" in navigator && document.visibilityState === "visible") await navigator.wakeLock.request("screen"); } catch (e) {} };
+document.addEventListener("visibilitychange", keepAwake); keepAwake();
+
+/* start: ?slide=3 opens a given slide, ?pause=1 starts paused (handy when editing) */
+const q = new URLSearchParams(location.search);
+
+/* ---------- Christmas look: garland with lights, snow, snowy ground with trees, Santa's sleigh ---------- */
+function buildXmas() {
+  document.body.classList.add("xmas");
+  const stage = $("stage"), NS = "http://www.w3.org/2000/svg", hdr = stage.querySelector("header");
+  let seed = 11; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  // soft glow and falling snow behind the slides
+  const FLAKE = `<g stroke="#fff" stroke-width="1.7" stroke-linecap="round" fill="none">${[0, 60, 120, 180, 240, 300].map(a => `<path transform="rotate(${a})" d="M0 0V-10.5M0-6.5l-3-3M0-6.5l3-3"/>`).join("")}</g>`;
+  let snow = "";
+  for (let i = 0; i < 44; i++) { const z = 3 + rnd() * 6, d = 10 + rnd() * 10; snow += `<i style="left:${(rnd() * 100).toFixed(1)}%;width:${z.toFixed(1)}px;height:${z.toFixed(1)}px;opacity:${(.3 + rnd() * .5).toFixed(2)};--dx:${Math.round(rnd() * 80 - 40)}px;animation-duration:${d.toFixed(1)}s;animation-delay:-${(rnd() * d).toFixed(1)}s"></i>`; }
+  for (let i = 0; i < 10; i++) { const z = 18 + rnd() * 16, d = 14 + rnd() * 10; snow += `<svg viewBox="-12 -12 24 24" style="left:${(3 + rnd() * 94).toFixed(1)}%;width:${z.toFixed(0)}px;height:${z.toFixed(0)}px;--dx:${Math.round(rnd() * 120 - 60)}px;animation-duration:${d.toFixed(1)}s;animation-delay:-${(rnd() * d).toFixed(1)}s">${FLAKE}</svg>`; }
+  stage.insertAdjacentHTML("afterbegin", `<div id="xglow"></div><div id="xsnow">${snow}</div>`);
+  // pine garland across the top, with red bows and twinkling lights
+  const span = 240, sag = 30, y0 = 6, at = (x0, t) => [x0 + span * t, y0 + 4 * sag * t * (1 - t)];
+  let base = "", needles = ["", "", ""], bulbs = "", bows = "", n = 0;
+  const cols = ["#FF5252", "#F5C451", "#34C26B", "#4FC3F7", "#F58BB0"];
+  for (let x0 = 0; x0 < 1920; x0 += span) {
+    base += `${x0 === 0 ? "M" : ""}${x0},${y0} Q${x0 + span / 2},${y0 + 2 * sag} ${x0 + span},${y0} `;
+    for (let k = 0; k <= 40; k++) {
+      const t = k / 40, [x, y] = at(x0, t), a = Math.atan2(4 * sag * (1 - 2 * t), span);
+      for (const side of [-1, 1]) for (let j = 0; j < 2; j++) {
+        const ang = a + side * (Math.PI / 2 - .5 - rnd() * .5) + (j ? .6 : -.6) * side, L = 10 + rnd() * 7;
+        needles[(k + j) % 3] += `M${x.toFixed(1)} ${y.toFixed(1)}l${(Math.cos(ang) * L).toFixed(1)} ${(Math.sin(ang) * L).toFixed(1)}`;
+      }
+    }
+    for (let k = 1; k <= 5; k++) {
+      const [x, y] = at(x0, k / 6), c = cols[n % cols.length];
+      bulbs += `<g class="b" style="animation-delay:-${((n * .37) % 2.6).toFixed(2)}s"><circle cx="${x.toFixed(1)}" cy="${(y + 20).toFixed(1)}" r="10" fill="${c}" opacity=".7" filter="url(#xgl)"/><rect x="${(x - 3.5).toFixed(1)}" y="${(y + 6).toFixed(1)}" width="7" height="6" rx="1.5" fill="#3A4A3C"/><ellipse cx="${x.toFixed(1)}" cy="${(y + 19).toFixed(1)}" rx="5.5" ry="8" fill="${c}"/><ellipse cx="${(x - 1.8).toFixed(1)}" cy="${(y + 16).toFixed(1)}" rx="1.6" ry="2.6" fill="#fff" opacity=".7"/></g>`;
+      n++;
+    }
+  }
+  for (let x = 0; x <= 1920; x += span) bows += `<g transform="translate(${x} ${y0 + 8})"><path d="M-3 4L-14 34L-7 30L-2 37ZM3 4L14 34L7 30L2 37Z" fill="#B71C1C"/><path d="M0 0C-12-16-32-12-28 2C-25 12-10 8 0 0ZM0 0C12-16 32-12 28 2C25 12 10 8 0 0Z" fill="#E53935"/><circle r="6" fill="#C62828"/></g>`;
+  const garland = `<svg id="xgarland" viewBox="0 0 1920 96" xmlns="${NS}"><defs><filter id="xgl" x="-1" y="-1" width="3" height="3"><feGaussianBlur stdDeviation="4"/></filter></defs>
+    <path d="${base}" fill="none" stroke="#173F2A" stroke-width="16" stroke-linecap="round"/>
+    <g fill="none" stroke-width="3.2" stroke-linecap="round"><path d="${needles[0]}" stroke="#2F7A4C"/><path d="${needles[1]}" stroke="#3E9460"/><path d="${needles[2]}" stroke="#235E3C"/></g>
+    ${bulbs}${bows}</svg>`;
+  hdr.insertAdjacentHTML("beforebegin", garland);
+  // snowy ground with a decorated tree in each corner (behind the footer)
+  const xtree = (x, b, h) => {
+    const w = h * .3, lay = [[0, .34], [.28, .62], [.52, 1]].map(([t0, t1], i) => `<path d="M${x} ${b - h + t0 * h * .9}L${x - w * t1} ${b - h * .12 - (2 - i) * h * .24 + h * .02}H${x + w * t1}z" fill="${["#2E7D4F", "#276B44", "#1F5A39"][i]}"/>`).join("");
+    const orn = [[-.12, .36, "#E53935"], [.1, .3, "#F5C451"], [-.2, .58, "#4FC3F7"], [.16, .55, "#E53935"], [-.04, .62, "#F58BB0"], [-.24, .8, "#F5C451"], [.22, .8, "#4FC3F7"], [.02, .84, "#E53935"]].map(([dx, dy, c]) => `<circle cx="${(x + dx * h).toFixed(1)}" cy="${(b - h + dy * h).toFixed(1)}" r="${(h * .03).toFixed(1)}" fill="${c}"/>`).join("");
+    return `<rect x="${x - h * .04}" y="${b - h * .14}" width="${h * .08}" height="${h * .14}" fill="#5D4037"/>${lay}${orn}<path transform="translate(${x} ${b - h - 2}) scale(${h / 200})" d="M0-22l6 13 14 2-10 10 2 14-12-7-12 7 2-14-10-10 14-2z" fill="#F5C451"/>`;
+  };
+  stage.insertAdjacentHTML("beforeend", `<svg id="xground" viewBox="0 0 1920 190" xmlns="${NS}">
+    <path d="M0 132Q240 96 520 122T1080 118T1600 126T1920 112V190H0z" fill="#E9E4F7" fill-opacity=".08"/>
+    <path d="M0 160Q300 136 640 154T1300 150T1920 146V190H0z" fill="#E9E4F7" fill-opacity=".13"/>
+    ${xtree(20, 188, 160)}${xtree(1900, 188, 160)}</svg>`);
+  // Santa's sleigh flies across the top every few minutes
+  const deer = ox => `<g transform="translate(${ox} 0)"><ellipse cx="30" cy="42" rx="17" ry="8"/><path d="M41 38L49 22L55 24L48 42Z"/><ellipse cx="55" cy="20" rx="7.5" ry="4.5" transform="rotate(-15 55 20)"/><g fill="none" stroke="#F5C451" stroke-linecap="round"><path stroke-width="2.2" d="M52 16l-4-11M50 10l-6-3M56 15l1-11M57 8l5-3"/><path stroke-width="3" d="M20 47l-9 9M24 48l-3 12M38 47l8 10M43 45l9 7M14 39l-6-3"/></g></g>`;
+  stage.insertAdjacentHTML("beforeend", `<svg id="xsleigh" viewBox="0 0 330 84" xmlns="${NS}"><g fill="#F5C451">
+    <circle cx="26" cy="38" r="12"/><circle cx="48" cy="34" r="11"/><circle cx="52" cy="19" r="7"/><path d="M47 15L62 6L60 18Z"/><circle cx="62" cy="6" r="3"/>
+    <path d="M8 42H74Q90 42 92 28L97 28Q97 58 74 62H20Q8 62 8 42Z"/><path d="M4 72H82Q96 72 99 62" fill="none" stroke="#F5C451" stroke-width="3.5" stroke-linecap="round"/><path d="M26 62V72M64 62V72" stroke="#F5C451" stroke-width="3"/>
+    <path d="M96 34L170 30M170 30L235 28" stroke="#F5C451" stroke-width="1.5" fill="none" opacity=".8"/>
+    ${deer(112)}${deer(178)}${deer(244)}
+    <g opacity=".75"><circle cx="-6" cy="58" r="2.4"/><circle cx="-22" cy="52" r="1.8"/><circle cx="-38" cy="60" r="1.5"/><circle cx="-54" cy="54" r="1.2"/></g></g></svg>`);
+  // Santa hat on the logo
+  $("logo").parentElement.insertAdjacentHTML("beforeend", `<svg id="xhat" viewBox="0 0 96 80" xmlns="${NS}"><path d="M14 58C22 30 40 12 64 10C76 9 84 18 86 30C80 24 72 24 66 30C58 38 56 48 58 58Z" fill="#D32F2F"/><path d="M40 20C48 14 58 11 64 10C58 16 54 26 52 40Z" fill="#B71C1C" opacity=".55"/><rect x="8" y="54" width="58" height="16" rx="8" fill="#FFFDF9"/><circle cx="86" cy="34" r="9" fill="#FFFDF9"/></svg>`);
+  // welcome screen: a festive line, holly and a countdown ornament on the photo
+  $("wSub").textContent = "Merry Christmas and happy holidays to all our families!";
+  const photo = $("wPhoto").parentElement;
+  const leaf = (r, c) => `<path transform="rotate(${r})" d="M0 0L7-6L11-2L17-8L22-3L28-8L33-3L40 0L33 3L28 8L22 3L17 8L11 2L7 6Z" fill="${c}"/><path transform="rotate(${r})" d="M2 0H37" stroke="#1B4D2E" stroke-width="1.6"/>`;
+  photo.insertAdjacentHTML("beforeend", `<svg id="xholly" viewBox="0 0 132 110" xmlns="${NS}"><g transform="translate(44 40) scale(1.6)">${leaf(-18, "#2E7D4F")}${leaf(32, "#276B44")}${leaf(200, "#2E7D4F")}<circle cx="-2" cy="-5" r="5" fill="#D32F2F"/><circle cx="5" cy="2" r="5" fill="#E53935"/><circle cx="-5" cy="4" r="5" fill="#C62828"/><circle cx="-3.5" cy="-6.5" r="1.4" fill="#fff" opacity=".7"/><circle cx="3.6" cy=".6" r="1.4" fill="#fff" opacity=".7"/></g></svg>
+    <div id="xorn"><div class="xstr"></div><div class="xcap"></div><div class="xball"></div></div>`);
+  const ball = () => { const l = xmasLine(now()); $("xorn").querySelector(".xball").innerHTML = l.n ? `<b>${l.n}</b><span>sleeps until<br>Christmas</span>` : `<span class="big">${l.text.replace(" ", "<br>")}</span>`; };
+  ball(); setInterval(ball, 60000);
+}
+if (XMAS) buildXmas();
+tick(); setInterval(tick, 1000);
+loadMoments();
+renderWeather(); loadWeather(); setInterval(loadWeather, Math.max(5, C.weather.refreshMinutes) * 60000);
+show(Math.max(0, (+q.get("slide") || 1) - 1));
+if (q.get("pause") === "1") setPaused(true);
+requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
