@@ -24,7 +24,12 @@ const MAX_VIDEO_PX = 1920;  // 1080p at most: 4K clips are too heavy for the Fir
 const MAX_SOURCE_MB = 25;   // 4K clips up to this size get a TV-sized copy
 const CLIPS_PER_DAY = 8;    // the TV plays these back to back as a montage
 const TZ = 'America/Regina';
-const MAX_AGE_DAYS = 30;   // photos and clips taken longer ago than this are left out (e.g. Halloween once it's over)
+const MAX_AGE_DAYS = 90;   // photos and clips taken longer ago than this are left out
+// Holiday photos and clips are shown until a few days after the holiday, then left out until next year.
+// Add a line to do the same for another event (dates are month-day; showUntil is when they drop off).
+const SEASONS = [
+  { name: 'Halloween', from: '10-20', to: '11-01', showUntil: '11-07' },
+];
 const KIDS_FOLDER = 'TV · Children of the day (from Lillio)';
 const KIDS_PER_DAY = 3;     // everyone gets a turn before anyone is picked twice
 
@@ -107,6 +112,15 @@ function takenTimes_(all) {
   return out;
 }
 
+// Still worth showing: taken in the last MAX_AGE_DAYS, and not holiday photos whose holiday is over.
+function current_(t) {
+  if (t === null || t === undefined) return true;
+  const now = Date.now();
+  if (t < now - MAX_AGE_DAYS * 86400000) return false;
+  const md = Utilities.formatDate(new Date(t), TZ, 'MM-dd'), y = +Utilities.formatDate(new Date(t), TZ, 'yyyy');
+  return !SEASONS.some(z => md >= z.from && md <= z.to && now > Date.parse((z.showUntil < z.from ? y + 1 : y) + '-' + z.showUntil + 'T23:59:59-06:00'));
+}
+
 // The best photos and videos in the folder (and its subfolders), cached for 20 minutes.
 // New uploads are picked up automatically, and shown first the next day (see today_). "Best" means:
 //  - photos taken a few seconds apart count as one shot (bursts, retakes; at most 10 seconds),
@@ -116,14 +130,14 @@ function takenTimes_(all) {
 //  - 4K clips are never sent to the TV (too heavy for the Fire TV Stick); their 720p
 //    copies from the TV clips folder are used instead;
 //  - starred photos and videos are always included. Star a file in Drive to feature it;
-//  - anything taken more than MAX_AGE_DAYS ago is left out, so old events (like Halloween)
-//    drop off by themselves.
+//  - anything taken more than MAX_AGE_DAYS ago is left out, and holiday photos (SEASONS, like
+//    Halloween) drop off a few days after the holiday.
 function library_() {
   const cache = CacheService.getScriptCache();
   const hit = cache.get('lib8');
   if (hit) return JSON.parse(hit);
-  const files = allFiles_(), taken = takenTimes_(files), cutoff = Date.now() - MAX_AGE_DAYS * 86400000;
-  const all = files.filter(f => taken[f.id] === null || taken[f.id] >= cutoff);
+  const files = allFiles_(), taken = takenTimes_(files);
+  const all = files.filter(f => current_(taken[f.id]));
   // when the photo was taken (from the camera), or null if unknown
   const when = f => {
     const t = f.imageMediaMetadata && f.imageMediaMetadata.time;          // "2026:10:31 10:15:03"
@@ -426,7 +440,7 @@ function libraryReport() {
   Object.keys(wk).sort((a, b) => (Date.parse(a + ' 2026') || 0) - (Date.parse(b + ' 2026') || 0)).forEach(k => Logger.log('week of ' + k + ': ' + JSON.stringify(wk[k])));
   CacheService.getScriptCache().remove('lib8');
   const lib = library_();
-  Logger.log('used now (last ' + MAX_AGE_DAYS + ' days): ' + lib.photos.length + ' photos, ' + lib.videos.length + ' clips');
+  Logger.log('used now: ' + lib.photos.length + ' photos, ' + lib.videos.length + ' clips (last ' + MAX_AGE_DAYS + ' days, past holidays left out)');
 }
 
 // Run from the editor to start the children's rotation over (everyone gets a fresh turn).
