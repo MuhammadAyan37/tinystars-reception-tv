@@ -17,8 +17,9 @@ The display handles weekends, the time after closing, PD days and holiday closur
 
 A small Google Apps Script ("Tiny Stars TV photo feed", owned by marketing@tinystars.ca) does this. Its code is in `feed/Code.gs`.
 
-- **To add photos or videos:** put them in the Google Drive folder **All tinystars**. Nothing else is needed: the TV picks a new set every day.
-- **Only the best ones are used.** Photos taken within 10 seconds of each other count as one shot, and only the sharpest of each is kept. Screenshots and small images are skipped, as are clips shorter than 2.5 seconds or larger than 12 MB.
+- **To add photos or videos:** put them in the Google Drive folder **All tinystars**. Nothing else is needed: new uploads reach the TV within about 20 minutes and go first in line, and the TV picks a new set every day.
+- **Only recent ones are used.** Anything taken more than 90 days ago is left out (`MAX_AGE_DAYS`), and holiday photos drop off a few days after the holiday (`SEASONS`: Halloween photos stop after November 7). Run `libraryReport()` in the Apps Script editor to see how many photos and clips were taken each week and how many are in use.
+- **Only the best ones are used.** Photos taken a few seconds apart (bursts and retakes) count as one shot, and only the sharpest of each is kept. Screenshots and small images are skipped, as are clips shorter than 2.5 seconds or larger than 12 MB.
 - **4K clips get a TV-sized copy automatically.** The Fire TV Stick can't play iPhone 4K video smoothly, so every night a GitHub workflow (`.github/workflows/tv-clips.yml`, running `tools/convert_clips.py`) shrinks new 4K clips to 720p and saves the copies in the Drive subfolder **TV clips (made automatically)**. The TV only ever plays clips that are 1080p or smaller. If a clip still stutters, the screen switches to photos for the rest of the day by itself.
 - The workflow needs two repository secrets: `FEED_URL` (the feed's address, as in `index.html`) and `FEED_TOKEN` (the password that `setupConverter()` in the Apps Script prints). You can also run it by hand: **Actions → Make TV-sized clips → Run workflow**.
 - **To feature something:** star it in Google Drive. Starred photos and videos are always included.
