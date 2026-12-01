@@ -86,7 +86,7 @@ function allFiles_() {
   return all;
 }
 
-// The best photos and videos in the folder (and its subfolders), cached for an hour.
+// The best photos and videos in the folder (and its subfolders), cached for 20 minutes.
 // New uploads are picked up automatically, and shown first the next day (see today_). "Best" means:
 //  - photos taken a few seconds apart count as one shot (bursts, retakes; at most 10 seconds),
 //    and only the best of each is used: a starred photo first, otherwise the
@@ -97,7 +97,7 @@ function allFiles_() {
 //  - starred photos and videos are always included. Star a file in Drive to feature it.
 function library_() {
   const cache = CacheService.getScriptCache();
-  const hit = cache.get('lib7');
+  const hit = cache.get('lib8');
   if (hit) return JSON.parse(hit);
   const all = allFiles_();
   // when the photo was taken (from the camera), or null if unknown
@@ -135,7 +135,7 @@ function library_() {
   videos.sort((a, b) => (b[3] - a[3]) || (hash_(a[0]) - hash_(b[0])));
   const lib = { photos, videos, total: all.length, videoSizes: res };
   const s = JSON.stringify(lib);
-  if (s.length < 95000) cache.put('lib7', s, 3600);
+  if (s.length < 95000) cache.put('lib8', s, 1200);
   return lib;
 }
 
@@ -233,7 +233,7 @@ function saveClip_(body) {
   const file = tvFolder_().createFile(Utilities.newBlob(bytes, 'video/mp4', 'tv_' + src + '.mp4'));
   file.setDescription('720p copy of ' + source.name + ' for the reception TV');
   if (source.starred) file.setStarred(true);
-  CacheService.getScriptCache().remove('lib7');
+  CacheService.getScriptCache().remove('lib8');
   return { ok: true, id: file.getId() };
 }
 
