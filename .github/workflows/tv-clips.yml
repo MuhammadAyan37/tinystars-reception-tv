@@ -5,6 +5,7 @@ name: Make TV-sized clips
 on:
   schedule:
     - cron: "17 8 * * *"   # 2:17 AM in Grande Prairie, before the TV's 3 AM refresh
+    - cron: "47 11 * * *"  # 5:47 AM backup in case GitHub skips the night run (finished clips are skipped)
   workflow_dispatch:        # or run it by hand from the Actions tab
 
 permissions:
