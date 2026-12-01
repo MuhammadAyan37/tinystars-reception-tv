@@ -1,8 +1,9 @@
 # Tiny Stars Reception TV
 
-A full-screen 1920×1080 welcome display for the Tiny Stars Daycare & OSC reception TV. Seven slides rotate every 15 seconds. The story stays up for 30 seconds so children can finish reading, and the moments slide stays up for 24 seconds:
+A full-screen 1920×1080 welcome display for the Tiny Stars Daycare & OSC reception TV. Seven slides rotate every 15 seconds, plus a birthday slide on days with a birthday. The story stays up for 30 seconds so children can finish reading, and the moments slide stays up for 24 seconds:
 
 1. **Welcome & live dashboard**: greeting, parent reminders (an upcoming closure is added automatically a week ahead), classroom photo, live clock, Grande Prairie weather, opening hours, Google review QR code
+   - **Happy birthday!** (only on birthdays, right after the welcome): see Birthdays below
 2. **Today's menu**: today's meals, or tomorrow's (or the next open day's) after closing time, on weekends and on PD days, with a note when the centre is closed: breakfast, lunch and evening snack, each with food-group tags and a food photo picked automatically for that day's dish, plus a nut-free badge (November & December 2026 menus are already entered)
 3. **Story time**: a short children's story with an animal friend in a snowy night scene. There are 30 stories, and a new one comes up every 10 minutes (`storyMinutes` in CONFIG). It only changes while another slide is showing, never while children are reading.
 4. **About Tiny Stars**: who we are, our rooms, classroom photos and a daily "Did you know?" fact
@@ -29,6 +30,18 @@ A small Google Apps Script ("Tiny Stars TV photo feed", owned by marketing@tinys
 Each open day, three children are picked from the Lillio class lists and shown under the educator with their profile photo, first name and room. Everyone gets a turn before anyone is picked twice (about 8 weeks for the whole centre), and PD days, holidays and weekends don't use anyone's turn: on a closed day the TV shows the next open day's children as "Tomorrow's children of the day" (or "Monday's" on a weekend), the same three who are shown on that day. If two children share a first name, their last initial is added. A child without a Lillio profile photo shows their initial.
 
 The class list and photos are kept privately in the Google Drive folder "TV · Children of the day (from Lillio)" (marketing@tinystars.ca), never in this code. The TV only receives today's three children. When children join or leave, the list is synced again from Lillio. To start the rotation over, run `resetKidsRotation` in the Apps Script editor. Set `childrenOfDay: false` in CONFIG to hide the row.
+
+## Birthdays
+
+A "Happy birthday!" slide comes right after the welcome screen, but only on days with a birthday. Each child gets their Lillio photo with a party hat, their first name, room and the day. No age is shown. Birthdays on weekends and closed days are celebrated on the last open day before. The birthdays come from Lillio (month and day only) and are kept with the private class list in Drive. Set `birthdays: false` in CONFIG to turn the slide off.
+
+## Educator of the day
+
+A different educator from `educators.list` every day. To choose the educator for a particular day, add the date and their name to `educators.byDate`, for example `"2026-12-01": "Jasjit"`. An educator with a `role` (such as "Director") shows the role instead of a room.
+
+## Christmas look (built, switched off)
+
+From `christmas.from` to `christmas.to` in CONFIG (Dec 1 – Jan 3). It adds a pine garland with lights, snow, snow on the cards, trees, Santa's sleigh, a "sleeps until Christmas" countdown and the Christmas stories in `holidayStories`. Set `on: true` to switch it on. Add `?christmas=1` to the address to preview it on any day.
 
 ## Editing (staff)
 

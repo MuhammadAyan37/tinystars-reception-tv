@@ -25,7 +25,7 @@ const CONFIG = {
   timeZone: "America/Regina",
   slideSeconds: 15,                // how long each slide stays up
   slideSecondsFor: { story: 30, moments: 24 },  // slides that need longer (the story gets 30 seconds so kids can finish reading)
-  slides: ["welcome", "menu", "story", "about", "moments", "dates", "learning"], // order; remove one to hide it
+  slides: ["welcome", "birthday", "menu", "story", "about", "moments", "dates", "learning"], // order; remove one to hide it
   showSampleNotes: true,           // small "sample content" line on sections marked sample: true
   autoReloadHour: 3,               // reloads once a day at 3 AM to pick up your edits (null = off)
 
@@ -215,6 +215,50 @@ const CONFIG = {
       lesson: "Rest helps our bodies feel good." }
   ],
 
+  // ---------- Christmas look ----------
+  // Between these dates the TV turns festive by itself: a pine garland with lights, falling snow,
+  // snow on the cards, trees, Santa's sleigh, a "sleeps until Christmas" countdown and the
+  // Christmas stories below. Delete this line to turn it off.
+  christmas: { from: "2026-12-01", to: "2027-01-03", on: false },   // on: true to switch it on
+  holidayStories: [
+    { animal: "penguin", hero: "Pip the Penguin", title: "Pip's Letter to Santa",
+      text: "Pip sat down with his crayons to write to Santa. He thought about toys, then he thought about Tilly, whose mittens had a big hole. \"Dear Santa,\" he wrote, \"please bring Tilly cozy mittens.\" On Christmas morning, Tilly's paws were warm, and so was Pip's heart.",
+      lesson: "The best wishes are for others." },
+    { animal: "bear", hero: "Bella the Bear", title: "Bella's Christmas Cookies",
+      text: "Bella Bear baked a big batch of star-shaped cookies with sprinkles on top. She could have eaten them all, but she wrapped them in pretty paper instead. She gave one to every friend in the forest, and the whole forest smelled like Christmas.",
+      lesson: "Sharing makes treats even sweeter." },
+    { animal: "bunny", hero: "Benny the Bunny", title: "Trimming the Tree",
+      text: "The friends decorated the big pine tree. Benny hung popcorn, Olive added paper stars and Finn tied on shiny pinecones. But nobody could reach the top! Bella lifted Pip up high, and he placed the golden star. \"Hooray!\" everyone cheered.",
+      lesson: "Together we can reach the stars." },
+    { animal: "fox", hero: "Finn the Fox", title: "Finn's Jingle Bells",
+      text: "Finn Fox found a little jingle bell in the snow and tied it to his tail. Jingle, jingle! Everywhere he went, his friends came running to see. Soon they all had bells, and they marched through the forest in a happy, jingly holiday parade.",
+      lesson: "Music makes everyone smile." },
+    { animal: "owl", hero: "Olive the Owl", title: "Olive Spots a Sleigh",
+      text: "On Christmas Eve, Olive Owl looked up at the moon and saw something twinkle across the sky. \"Was that a sleigh?\" she whispered. She smiled, tucked her head under her wing and went straight to sleep, because Santa only comes when little ones are dreaming.",
+      lesson: "Good things are worth waiting for." },
+    { animal: "turtle", hero: "Tilly the Turtle", title: "Tilly Wraps a Present",
+      text: "Tilly Turtle made a painted rock for Bella. She wrapped it slowly and carefully, folding every corner just right and tying a big red bow. It took all afternoon! When Bella opened it, she hugged Tilly tight. \"I love it, because you made it for me.\"",
+      lesson: "Gifts made with love are the best." },
+    { animal: "penguin", hero: "Pip the Penguin", title: "The Snowman's Scarf",
+      text: "Pip and his friends built a jolly snowman with a carrot nose and button eyes. \"He looks a little chilly,\" said Pip. He took off his own red scarf and wrapped it around the snowman's neck. The snowman seemed to smile, and so did everyone else.",
+      lesson: "Kindness keeps hearts warm." },
+    { animal: "bear", hero: "Bella the Bear", title: "The Twinkly Forest",
+      text: "The forest was dark and snowy, so the friends made a plan. Each one brought a string of little lights and hung it on the big pine tree. When Olive flipped the switch, the whole tree twinkled red, green and gold. \"It's magic!\" gasped Benny.",
+      lesson: "Together we shine brighter." },
+    { animal: "bunny", hero: "Benny the Bunny", title: "Benny's Thank-You Cards",
+      text: "Benny Bunny wanted to say thank you to his teachers for all the songs, stories and hugs. He made cards with glitter, stickers and a big heart on each one. When his teachers opened them, they smiled from ear to ear, just like Benny.",
+      lesson: "A thank-you is a gift too." },
+    { animal: "fox", hero: "Finn the Fox", title: "Is It Christmas Yet?",
+      text: "Every morning, Finn Fox asked, \"Is it Christmas yet?\" So his mom made him a paper chain with one loop for every sleep. Each night, Finn tore off one loop. The chain got shorter and shorter until one morning there were no loops left. Christmas was here!",
+      lesson: "Counting the days makes waiting fun." },
+    { animal: "owl", hero: "Olive the Owl", title: "The Holiday Concert",
+      text: "The forest friends practised a song for the holiday concert, but Tilly felt shy. \"Stand next to me,\" said Olive, \"and we'll sing together.\" When the music started, Tilly sang loud and clear. Everyone clapped, and Tilly's cheeks glowed.",
+      lesson: "Friends help us feel brave." },
+    { animal: "turtle", hero: "Tilly the Turtle", title: "The Little Lost Reindeer",
+      text: "One snowy night, Tilly met a little reindeer who had lost his way. \"I need to get home to the North Pole,\" he sniffled. Tilly pointed to the brightest star in the sky. \"Follow that star!\" The reindeer flew off, calling, \"Thank you, Tilly!\"",
+      lesson: "Helping others find their way is kind." }
+  ],
+
   // ---------- Slide 4: Weekly learning & themes ----------
   learning: {
     sample: true,
@@ -251,8 +295,13 @@ const CONFIG = {
   //   photo: "assets/photos/name.webp", quote: "...", since: "With Tiny Stars since 2024"
   // ---------- Children of the day: picked from the Lillio class lists (kept privately in Google Drive) ----------
   childrenOfDay: true,   // 3 a day, everyone gets a turn before anyone is picked twice
+  // Birthdays: a "Happy birthday!" slide on the day (first name, room and photo; no age). Birthdays on
+  // weekends and holidays are celebrated on the last open day before. The slide only appears on those days.
+  birthdays: true,
 
   educators: {
+    // To pick the educator for a particular day, add the date and their name here (from the list below).
+    byDate: { "2026-12-01": "Jasjit" },
     // A different note each day; {name} is replaced with the educator's name.
     notes: [
       "Thank you, {name}, for the warm smiles at drop-off, the gentle care at nap time and the patience that helps every child feel safe. Our little stars shine brighter because of you.",
@@ -280,7 +329,7 @@ const CONFIG = {
       { name: "Kyla", room: "Green Comet Stars" },
       { name: "Stella", room: "Floating Staff" },
       { name: "Baljit", room: "Purple Comet Stars" },
-      { name: "Jasjit", room: "Blue Twinkle Stars" },
+      { name: "Jasjit", role: "Director" },
       { name: "Pahul", room: "Yellow Comet Stars" },
       { name: "Parminder", room: "Floating Staff" },
       { name: "Ramandeep", room: "Floating Staff" },
@@ -392,7 +441,7 @@ h1 em{font-style:normal;color:var(--gold)}
 .qr img{width:150px;height:150px;border-radius:18px;background:#fff;padding:8px;margin:10px 0 12px}
 .qr b{font-size:20px}
 .qr span{font-size:19px;color:var(--mute);line-height:1.3}
-.chip.lunch{max-width:860px}.chip.lunch span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.chip.lunch em{font-style:normal;color:var(--gold);white-space:nowrap}
+.chip.lunch{max-width:860px}.chip.lunch span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.chip.lunch em{font-style:normal;color:var(--gold);white-space:nowrap;flex:none}.chip.lunch svg{flex:none}
 /* slide 2 */
 .s2{display:grid;grid-template-rows:auto 1fr auto;gap:30px;height:100%}
 .top{display:flex;align-items:flex-end;justify-content:space-between;gap:24px}
@@ -586,7 +635,75 @@ footer{position:absolute;left:64px;right:64px;bottom:22px;height:56px;display:fl
 .ctrls button{all:unset;cursor:pointer;width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:var(--card);border:1px solid var(--line);color:var(--ink);font-size:24px}
 .ctrls button:hover{background:rgba(255,255,255,.12)}
 .ctrls .pp{color:var(--gold)}
-@media (prefers-reduced-motion:reduce){.slide .rise,.photo img{transition:none!important;transform:none!important}.tw,.bob,.flake,.mt img{animation:none!important}}
+/* ---------- Christmas look (body.xmas, between CONFIG.christmas.from and .to) ---------- */
+#xglow{position:absolute;inset:0;pointer-events:none;z-index:0;background:radial-gradient(900px 520px at 0% 100%,rgba(46,158,91,.17),transparent 65%),radial-gradient(900px 520px at 100% 100%,rgba(214,48,49,.16),transparent 65%),radial-gradient(1300px 360px at 50% -4%,rgba(245,196,81,.08),transparent 70%)}
+#xsnow{position:absolute;inset:0;pointer-events:none;z-index:1;overflow:hidden}
+#xsnow i{position:absolute;top:-20px;border-radius:50%;background:#fff;will-change:transform;animation:xfall linear infinite}
+#xsnow svg{position:absolute;top:-40px;opacity:.5;will-change:transform;animation:xfall2 linear infinite}
+@keyframes xfall{from{transform:translate3d(0,-30px,0)}50%{transform:translate3d(var(--dx),540px,0)}to{transform:translate3d(0,1120px,0)}}
+@keyframes xfall2{from{transform:translate3d(0,-40px,0) rotate(0)}50%{transform:translate3d(var(--dx),540px,0) rotate(180deg)}to{transform:translate3d(0,1140px,0) rotate(360deg)}}
+#xgarland{position:absolute;left:0;top:0;width:1920px;height:96px;pointer-events:none;z-index:3}
+#xgarland .b{animation:xtw 2.6s ease-in-out infinite}
+@keyframes xtw{0%,100%{opacity:1}50%{opacity:.4}}
+#xground{position:absolute;left:0;bottom:0;width:1920px;height:190px;pointer-events:none;z-index:1}
+#xsleigh{position:absolute;left:0;top:62px;width:330px;height:84px;pointer-events:none;z-index:4;opacity:0;filter:drop-shadow(0 0 10px rgba(245,196,81,.55));animation:xsl 150s linear 12s infinite}
+@keyframes xsl{0%{opacity:1;transform:translate(-360px,34px)}5%{transform:translate(380px,4px)}10%{transform:translate(1120px,26px)}15%{opacity:1;transform:translate(2000px,-4px)}15.1%,100%{opacity:0;transform:translate(2000px,-4px)}}
+.badge{position:relative}
+#xhat{position:absolute;left:-30px;top:-40px;width:96px;height:80px;transform:rotate(-24deg);filter:drop-shadow(0 6px 10px rgba(0,0,0,.35));pointer-events:none}
+#xorn{position:absolute;right:30px;top:0;width:178px;text-align:center;z-index:3;pointer-events:none;animation:xsw 4.5s ease-in-out infinite;transform-origin:50% 0}
+@keyframes xsw{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg)}}
+#xorn .xstr{width:2px;height:24px;margin:0 auto;background:rgba(245,196,81,.8)}
+#xorn .xcap{width:40px;height:18px;margin:0 auto;border-radius:6px 6px 3px 3px;background:linear-gradient(180deg,#F7D27A,#C9962B)}
+#xorn .xball{width:178px;height:178px;margin:-3px auto 0;border-radius:50%;display:grid;place-content:center;color:#fff;background:radial-gradient(circle at 32% 28%,#FF8A80 0%,#E53935 30%,#9E1B1B 78%,#6B0F14 100%);box-shadow:0 22px 40px rgba(0,0,0,.45),inset 0 -10px 24px rgba(0,0,0,.25)}
+#xorn .xball b{display:block;font-size:72px;font-weight:800;line-height:.9;letter-spacing:-.04em}
+#xorn .xball span{display:block;margin-top:6px;font-size:16px;font-weight:700;line-height:1.2;opacity:.95}
+#xorn .xball span.big{font-size:22px}
+#xholly{position:absolute;left:-8px;top:-8px;width:132px;height:110px;z-index:3;pointer-events:none;filter:drop-shadow(0 6px 10px rgba(0,0,0,.35))}
+body.xmas .dots i{background:repeating-linear-gradient(-45deg,#E53935 0 7px,#FFFDF9 7px 14px)}
+.chip.xcount{background:linear-gradient(135deg,rgba(211,47,47,.42),rgba(46,125,79,.36));border-color:rgba(255,255,255,.18)}
+.chip.xcount svg{color:#FFE082}.chip.xcount b{color:#FFE082;font-weight:800}
+body.xmas :is(.bento .card,.hero-edu,.sttext,.tlc,.cdown,.meal,.prog,.lesson){position:relative}
+body.xmas :is(.bento .card,.hero-edu,.sttext,.tlc,.cdown,.meal,.prog,.lesson)::after{content:"";position:absolute;left:0;right:0;top:0;height:18px;border-top-left-radius:inherit;border-top-right-radius:inherit;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='18' viewBox='0 0 160 18'%3E%3Cpath d='M0 0H160V9C152 9 150 15 142 15C134 15 133 11 126 11C118 11 117 18 108 18C99 18 98 12 90 12C83 12 82 16 74 16C66 16 65 10 58 10C50 10 49 17 40 17C31 17 30 11 22 11C14 11 12 14 6 13C3 12.5 1 10 0 9Z' fill='%239D93C9' fill-opacity='.45'/%3E%3Cpath d='M0 0H160V7C152 7 150 13 142 13C134 13 133 9 126 9C118 9 117 16 108 16C99 16 98 10 90 10C83 10 82 14 74 14C66 14 65 8 58 8C50 8 49 15 40 15C31 15 30 9 22 9C14 9 12 12 6 11C3 10.5 1 8 0 7Z' fill='%23F6F3FF'/%3E%3Cpath d='M0 0H160V2.5H0Z' fill='%23FFFFFF'/%3E%3C/svg%3E") 0 0/160px 18px repeat-x;pointer-events:none;z-index:2}
+/* ---------- birthdays ---------- */
+.sbd{position:relative;z-index:1;display:grid;grid-template-rows:auto 1fr;gap:26px;height:100%}
+.bdtop{display:flex;justify-content:space-between;align-items:flex-end}
+.bdkick{color:var(--berry-l)}
+.bdh{margin:6px 0 0;font-family:"Fredoka","Plus Jakarta Sans",sans-serif;font-weight:600;font-size:104px;line-height:1;letter-spacing:0;background:linear-gradient(100deg,#F7D27A 0%,#F5C451 35%,#F58BB0 70%,#B79BFF 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.bdkids{display:grid;gap:26px;min-height:0}
+.bdcard{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px 26px;background:linear-gradient(160deg,rgba(255,255,255,.10),rgba(255,255,255,.04))!important;border-color:rgba(245,196,81,.25)!important;overflow:visible}
+.bdring{position:relative;border-radius:50%;padding:8px;background:conic-gradient(from 200deg,#F5C451,#E8467C,#8B5CF6,#2BB5A8,#F5C451);box-shadow:0 26px 60px rgba(0,0,0,.45),0 0 80px rgba(245,196,81,.22)}
+.bdring .av{width:100%;height:100%;background:radial-gradient(circle at 30% 25%,#3A3180,#1C1838)}
+.bdhat{position:absolute;right:2%;top:-16%;width:34%;transform:rotate(18deg);filter:drop-shadow(0 8px 12px rgba(0,0,0,.35))}
+.bdcard b{display:block;max-width:100%;margin-top:22px;font-weight:800;letter-spacing:-.03em;line-height:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bdcard .chip{margin-top:16px;height:46px;font-size:20px}
+.bdday{display:inline-flex;align-items:center;gap:8px;margin-top:14px;padding:6px 16px;border-radius:999px;font-size:20px;font-weight:700;color:#1B1530;background:linear-gradient(90deg,#F7D27A,#F5C451)}
+.bdday.later{color:#FFE3EE;background:var(--berry-s);border:1px solid rgba(232,70,124,.4)}
+/* one child: a big card with the cake */
+.bdkids.n1{grid-template-columns:minmax(0,1fr)}
+.bdkids.n1 .bdcard{flex-direction:row;justify-content:flex-start;gap:64px;padding:40px 70px;text-align:left}
+.bdkids.n1 .bdring{width:400px;height:400px;flex:none}.bdkids.n1 .av{font-size:170px}
+.bdkids.n1 .bdinfo{flex:1;display:flex;flex-direction:column;align-items:flex-start}
+.bdkids.n1 b{font-size:124px;margin-top:0}
+.bdkids.n1 p{margin:22px 0 0;max-width:560px;font-size:34px;line-height:1.4;font-weight:500;color:#F3EDFF}
+.bdkids.n1 .bdcake{width:300px;flex:none;margin-left:auto}
+.bdkids.n2,.bdkids.n3{grid-template-columns:repeat(var(--n),minmax(0,1fr))}
+.bdkids.n2 .bdring,.bdkids.n3 .bdring{width:300px;height:300px}.bdkids.n2 .av,.bdkids.n3 .av{font-size:120px}
+.bdkids.n2 b,.bdkids.n3 b{font-size:68px}
+.bdkids.n4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.bdkids.n4 .bdring{width:240px;height:240px}.bdkids.n4 .av{font-size:96px}.bdkids.n4 b{font-size:54px}
+.bdkids.many{grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:1fr 1fr;gap:20px}
+.bdkids.many .bdcard{padding:16px}.bdkids.many .bdring{width:150px;height:150px;padding:6px}.bdkids.many .av{font-size:60px}.bdkids.many b{font-size:36px;margin-top:12px}
+.bdkids.many .chip{display:none}.bdkids.many .bdday{margin-top:8px;font-size:16px}
+.bdcake .fl{transform-origin:50% 100%;animation:bdfl 1.1s ease-in-out infinite alternate}
+@keyframes bdfl{from{transform:scale(1,1)}to{transform:scale(.86,1.12)}}
+/* confetti and balloons */
+.bdfx{position:absolute;inset:-184px -64px -96px;pointer-events:none;overflow:hidden;z-index:0}
+.bdfx i{position:absolute;top:-30px;border-radius:2px;animation:bdconf linear infinite}
+@keyframes bdconf{from{transform:translate3d(0,-40px,0) rotate(0)}to{transform:translate3d(var(--dx),1160px,0) rotate(var(--r))}}
+.bdfx svg{position:absolute;bottom:-260px;width:96px;animation:bdup linear infinite}
+@keyframes bdup{from{transform:translate3d(0,0,0)}50%{transform:translate3d(var(--dx),-700px,0)}to{transform:translate3d(0,-1500px,0)}}
+.slide:not(.on) .bdfx *,.slide:not(.on) .bdcake .fl{animation-play-state:paused}
+@media (prefers-reduced-motion:reduce){.bdfx{display:none}#xsnow,#xsleigh{display:none}#xgarland .b,#xorn{animation:none!important}.slide .rise,.photo img{transition:none!important;transform:none!important}.tw,.bob,.flake,.mt img{animation:none!important}}
 </style>
 </head>
 <body>
@@ -636,6 +753,18 @@ footer{position:absolute;left:64px;right:64px;bottom:22px;height:56px;display:fl
             <span id="qrText"></span>
           </div>
         </div>
+      </div>
+    </section>
+
+    <!-- Birthdays (only on days with a birthday) -->
+    <section class="slide" data-key="birthday" data-skip="1">
+      <div class="bdfx" id="bdFx" aria-hidden="true"></div>
+      <div class="sbd">
+        <div class="bdtop rise">
+          <div><div class="kick bdkick"><svg class="i" data-i="cake"></svg><span id="bdKick">Today we're celebrating</span></div><h2 class="bdh">Happy birthday!</h2></div>
+          <div class="chip"><svg class="i" data-i="heart"></svg>From all your friends at Tiny Stars</div>
+        </div>
+        <div class="bdkids rise" id="bdKids"></div>
       </div>
     </section>
 
@@ -730,6 +859,8 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt
 
 /* ---------- icons (24px line icons) ---------- */
 const I = {
+  cake:'<path d="M4 21h16M5 21v-7a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v7"/><path d="M5 16.5c1.2 1 2.3 1 3.5 0s2.3-1 3.5 0 2.3 1 3.5 0 2.3-1 3.5 0"/><path d="M12 12V8.5M12 5.5c-.9-.9-.9-2 0-3 .9 1 .9 2.1 0 3z"/>',
+  tree:'<path d="M12 2.5l4.6 6.3h-2.7l4.6 6.4H5.5l4.6-6.4H7.4z"/><path d="M12 15.2v5"/>',
   star:'<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/>',
   sparkle:'<path d="M12 3c.7 4.6 2.4 6.3 7 7-4.6.7-6.3 2.4-7 7-.7-4.6-2.4-6.3-7-7 4.6-.7 6.3-2.4 7-7z"/>',
   clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.2 2"/>',
@@ -920,21 +1051,24 @@ function headerRight(t, st) {
   }
   const h12 = t.hh % 12 || 12, mm = String(t.mm).padStart(2, "0");
   const w = wx ? `<span class="chip">${ico(WMO(wx.current.weather_code)[0] === "sun" && !wx.current.is_day ? "moon" : WMO(wx.current.weather_code)[0])}<span class="num">${deg(wx.current.temperature_2m)}</span></span>` : "";
-  $("hright").innerHTML = `<span class="chip">${ico("clock")}<span class="num">${h12}:${mm} ${t.hh >= 12 ? "PM" : "AM"}</span></span>${w}`;
+  const xl = XMAS ? xmasLine(t) : null;
+  const xc = xl ? `<span class="chip xcount">${ico("tree")}${xl.n ? `<b class="num">${xl.n}</b><span>${xl.text}</span>` : `<b>${xl.text}</b>`}</span>` : "";
+  $("hright").innerHTML = `${xc}<span class="chip">${ico("clock")}<span class="num">${h12}:${mm} ${t.hh >= 12 ? "PM" : "AM"}</span></span>${w}`;
 }
 
 /* ---------- educator of the day: a new educator each calendar day, in list order ---------- */
 function renderSpotlight(t) {
   const list = (C.educators && C.educators.list) || [];
   if (!list.length) { $("spot").innerHTML = ""; return; }
-  const dayNo = Math.floor(Date.UTC(t.y, t.m - 1, t.d) / 86400000), i = dayNo % list.length, e = list[i];
-  const room = r => /floating/i.test(r || "") ? "Floating educator · all rooms" : `${r} room`;
+  const dayNo = Math.floor(Date.UTC(t.y, t.m - 1, t.d) / 86400000), pick = (C.educators.byDate || {})[t.iso];
+  const e = (pick && list.find(x => x.name.toLowerCase() === String(pick).toLowerCase())) || list[dayNo % list.length];
+  const room = r => e.role ? e.role : /floating/i.test(r || "") ? "Floating educator · all rooms" : `${r} room`;
   const initial = n => (n || "?").trim().charAt(0).toUpperCase();
   const note = (e.quote || (C.educators.notes[dayNo % C.educators.notes.length] || "")).split("{name}").join(e.name);
   $("spot").innerHTML = `${ico("star", "wmstar")}
     <div class="he-top"><div class="kick">${ico("star")}Educator of the day</div><span class="chip">${ico("calendar")}${esc(longDate(t))}</span></div>
     <div class="he-who"><div class="ring"><div class="av">${e.photo ? `<img src="${esc(e.photo)}" alt="">` : esc(initial(e.name))}</div></div>
-      <div><h3 class="he-name">${esc(e.name)}</h3><span class="chip he-room">${ico(/floating/i.test(e.room || "") ? "sparkle" : "blocks")}${esc(room(e.room))}</span></div></div>
+      <div><h3 class="he-name">${esc(e.name)}</h3><span class="chip he-room">${ico(e.role ? "star" : /floating/i.test(e.room || "") ? "sparkle" : "blocks")}${esc(room(e.room))}</span></div></div>
     <p class="he-quote">${esc(note)}</p>
     <div class="he-sign">From all of us at Tiny Stars</div>${kidsHTML()}`;
   $("spot").classList.toggle("kids", !!(kidsData && kidsData.length));
@@ -969,6 +1103,22 @@ async function loadKids(t) {
 
 /* ---------- story of the day: friendly animals in a snowy night scene ---------- */
 const dayNumber = t => Math.floor(Date.UTC(t.y, t.m - 1, t.d) / 86400000);
+// Christmas look: decided when the page loads (the TV starts fresh every morning at 3 AM)
+// (add ?christmas=1 to the address to see it on any day, ?christmas=0 to hide it)
+const XMASQ = new URLSearchParams(location.search).get("christmas");
+const XMAS = XMASQ ? XMASQ === "1" : !!(C.christmas && C.christmas.on !== false && now().iso >= C.christmas.from && now().iso <= C.christmas.to);
+const xmasLine = t => {
+  const n = Math.round((Date.UTC(t.y, 11, 25) - Date.UTC(t.y, t.m - 1, t.d)) / 864e5);
+  if (t.m === 12 && n > 1) return {n, text: "sleeps until Christmas"};
+  if (t.m === 12 && n === 1) return {text: "Christmas Eve!"};
+  if (t.m === 12 && n === 0) return {text: "Merry Christmas!"};
+  if (t.m === 1 || (t.m === 12 && t.d === 31)) return {text: "Happy New Year!"};
+  return {text: "Happy holidays!"};
+};
+// Santa hats for the story animals (the penguin keeps its own hat)
+const XHAT = { bunny: [200, 126, .95, 8], bear: [200, 124, 1, 10], fox: [200, 150, .92, 6], owl: [200, 146, 1, 8], penguin: [200, 142, 1.04, 6], turtle: [328, 214, .55, 12] };
+const santaHat = (x, y, s, r) => `<g transform="translate(${x} ${y}) rotate(${r}) scale(${s})"><path d="M-62 2C-56-52-22-96 30-104C56-108 82-96 90-70C80-80 66-80 58-70C44-52 50-24 54 2Z" fill="#D32F2F"/><path d="M-18-78C6-96 30-104 30-104C14-88 6-60 6-20Z" fill="#B71C1C" opacity=".5"/><rect x="-72" y="-12" width="140" height="28" rx="14" fill="#FFFDF9"/><circle cx="90" cy="-66" r="17" fill="#FFFDF9"/></g>`;
+const gift = (x, y, w, h, c, rib) => `<g><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="5" fill="${c}"/><rect x="${x - 4}" y="${y - 10}" width="${w + 8}" height="14" rx="4" fill="${c}" style="filter:brightness(1.15)"/><rect x="${x + w / 2 - 6}" y="${y - 10}" width="12" height="${h + 10}" fill="${rib}"/><path d="M${x + w / 2} ${y - 10}c-22-24-34-4-14 0c-20 4-8 24 14 0zM${x + w / 2} ${y - 10}c22-24 34-4 14 0c20 4 8 24-14 0z" fill="${rib}"/></g>`;
 const eye = (x, y) => `<circle cx="${x}" cy="${y}" r="11" fill="#2B2147"/><circle cx="${x - 3.5}" cy="${y - 4}" r="3.6" fill="#fff"/>`;
 const blush = (x, y) => `<ellipse cx="${x}" cy="${y}" rx="15" ry="9" fill="#F7A1C4" opacity=".6"/>`;
 const smile = (x, y) => `<path d="M${x - 11} ${y}q11 11 22 0" fill="none" stroke="#2B2147" stroke-width="4.5" stroke-linecap="round"/>`;
@@ -1020,7 +1170,9 @@ function sceneSVG(animal) {
   const spark = (x, y, s, c, d) => `<path class="tw" style="animation-delay:${d}s" transform="translate(${x} ${y}) scale(${s / 24})" d="M12 2c.8 5.4 2.6 7.2 8 8-5.4.8-7.2 2.6-8 8-.8-5.4-2.6-7.2-8-8 5.4-.8 7.2-2.6 8-8z" fill="${c}"/>`;
   let stars = "";
   for (let i = 0; i < 16; i++) stars += spark(Math.round(r() * 720), Math.round(20 + r() * 420), 10 + r() * 16, i % 3 ? "#FFFDF9" : "#F5C451", (r() * 2.8).toFixed(2));
-  const tree = (x, b, h) => `<path d="M${x} ${b - h}L${x - h * .3} ${b - h * .4}H${x + h * .3}z" fill="#2B5E5A"/><path d="M${x} ${b - h * .7}L${x - h * .4} ${b}H${x + h * .4}z" fill="#24504F"/><path d="M${x} ${b - h}L${x - h * .13} ${b - h * .8}Q${x} ${b - h * .74} ${x + h * .13} ${b - h * .8}z" fill="#FFFDF9"/>`;
+  const tree = (x, b, h) => `<path d="M${x} ${b - h}L${x - h * .3} ${b - h * .4}H${x + h * .3}z" fill="#2B5E5A"/><path d="M${x} ${b - h * .7}L${x - h * .4} ${b}H${x + h * .4}z" fill="#24504F"/><path d="M${x} ${b - h}L${x - h * .13} ${b - h * .8}Q${x} ${b - h * .74} ${x + h * .13} ${b - h * .8}z" fill="#FFFDF9"/>`
+    + (XMAS ? [[-.16, .5, "#E53935"], [.12, .42, "#F5C451"], [-.24, .14, "#4FC3F7"], [.06, .2, "#E53935"], [.26, .1, "#F5C451"], [-.02, .62, "#F58BB0"]].map(([dx, dy, c]) => `<circle cx="${x + dx * h}" cy="${b - dy * h}" r="${(h * .045).toFixed(1)}" fill="${c}"/>`).join("")
+      + (h >= 150 ? `<path transform="translate(${x} ${b - h - 4}) scale(${h / 150})" d="M0-22l6 13 14 2-10 10 2 14-12-7-12 7 2-14-10-10 14-2z" fill="#F5C451"/>` : "") : "");
   let flakes = "";
   for (let i = 0; i < 18; i++) flakes += `<circle class="flake" style="animation-duration:${(7 + r() * 7).toFixed(1)}s;animation-delay:-${(r() * 12).toFixed(1)}s" cx="${Math.round(r() * 760)}" cy="0" r="${(2 + r() * 3.2).toFixed(1)}" fill="#fff" opacity=".8"/>`;
   return `<svg viewBox="0 0 760 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
@@ -1032,7 +1184,8 @@ function sceneSVG(animal) {
     ${tree(90, 590, 150)}${tree(170, 572, 110)}${tree(640, 585, 160)}${tree(712, 565, 105)}
     <path d="M0 690Q210 610 430 670T760 650V800H0z" fill="#E9E4F7"/><path d="M0 738Q240 694 480 732T760 722V800H0z" fill="#D7CFEE"/>
     <ellipse cx="380" cy="714" rx="140" ry="18" fill="#BFB5E2" opacity=".75"/>
-    <g transform="translate(180 322)"><g class="bob">${ANIMALS[animal] || ANIMALS.bunny}</g></g>
+    ${XMAS ? gift(96, 656, 64, 50, "#D32F2F", "#F5C451") + gift(172, 676, 44, 34, "#2E7D4F", "#FFFDF9") + gift(586, 664, 58, 46, "#3F51B5", "#F5C451") : ""}
+    <g transform="translate(180 322)"><g class="bob">${ANIMALS[animal] || ANIMALS.bunny}${XMAS && XHAT[animal] ? santaHat(...XHAT[animal]) : ""}</g></g>
     ${flakes}
   </svg>`;
 }
@@ -1040,7 +1193,7 @@ function sceneSVG(animal) {
 // it only changes as the slide comes up, never while children are reading it
 let storyShown = -1;
 function renderStory(t, comingUp) {
-  const list = C.stories || []; if (!list.length) return;
+  const list = XMAS && (C.holidayStories || []).length ? C.holidayStories : (C.stories || []); if (!list.length) return;
   const per = Math.max(1, C.storyMinutes || 10), blocks = Math.floor(1440 / per);
   const n = (dayNumber(t) * blocks + Math.floor((t.hh * 60 + t.mm) / per)) % list.length;
   if (n === storyShown || (curKey === "story" && !comingUp && storyShown >= 0)) return;
@@ -1169,6 +1322,7 @@ function renderDayContent(t) {
   renderLearning(t, mon);
   renderReminders(t);
   renderSpotlight(t);
+  loadBirthdays(t);
   // upcoming dates: a timeline of the next 3, plus a countdown
   const until = iso => { const n = dayNumber(fromIso(iso)) - dayNumber(t); return n === 0 ? "Today" : n === 1 ? "Tomorrow" : `In ${n} days`; };
   const items = C.dates.items.filter(e => e.date >= t.iso).slice(0, 3);
@@ -1249,6 +1403,69 @@ addEventListener("keydown", e => {
   else if (["ArrowLeft", "MediaTrackPrevious", "MediaRewind"].includes(e.key)) { show(idx - 1, -1); e.preventDefault(); }
   else if ([" ", "Enter", "MediaPlayPause", "k", "K"].includes(e.key) || e.keyCode === 179) { setPaused(!paused); e.preventDefault(); }
 });
+
+
+/* ---------- birthdays: a slide on the day; weekend and holiday birthdays on the last open day before ---------- */
+let bdFor = "", bdTry = 0, bdData = [];
+const bdSlide = () => slides.find(x => x.dataset.key === "birthday");
+const partyHat = '<svg class="bdhat" viewBox="0 0 60 74" aria-hidden="true"><path d="M30 6L56 66Q30 76 4 66Z" fill="#F5C451"/><path d="M30 6L39 26Q30 30 21 26ZM16 38Q30 44 44 38L49 50Q30 57 11 50Z" fill="#E8467C"/><path d="M4 66Q30 76 56 66" stroke="#FFFDF9" stroke-width="5" fill="none" stroke-linecap="round"/><circle cx="30" cy="6" r="7" fill="#FFFDF9"/></svg>';
+const CAKE = `<svg class="bdcake" viewBox="0 0 300 330" aria-hidden="true">
+  <ellipse cx="150" cy="306" rx="138" ry="18" fill="#E9E4F7" opacity=".9"/>
+  <rect x="34" y="196" width="232" height="104" rx="18" fill="#F58BB0"/><rect x="34" y="262" width="232" height="38" rx="14" fill="#E8467C" opacity=".55"/>
+  <path d="M34 214C34 200 44 194 56 194H244C256 194 266 200 266 214V222C258 222 256 238 246 238S234 222 226 222S216 242 204 242S192 222 182 222S172 236 160 236S148 222 138 222S128 244 116 244S104 222 94 222S84 236 72 236S60 222 52 222S40 232 34 222Z" fill="#FFF6FA"/>
+  <rect x="76" y="112" width="148" height="90" rx="16" fill="#FFE9B8"/>
+  <path d="M76 128C76 118 84 112 94 112H206C216 112 224 118 224 128V134C218 134 216 148 208 148S198 134 190 134S182 152 172 152S162 134 154 134S144 146 134 146S126 134 118 134S108 150 98 150S88 134 82 134S76 140 76 134Z" fill="#FFFDF9"/>
+  ${[[60,262,"#F5C451",20],[96,276,"#4FC3F7",-30],[138,258,"#8B5CF6",40],[182,280,"#F5C451",-15],[226,262,"#2BB5A8",25],[110,176,"#E8467C",-20],[160,186,"#4FC3F7",30],[196,170,"#8B5CF6",-35]].map(([x,y,c,r]) => `<rect x="${x}" y="${y}" width="12" height="4" rx="2" fill="${c}" transform="rotate(${r} ${x + 6} ${y + 2})"/>`).join("")}
+  ${[112,150,188].map((x, i) => `<rect x="${x - 6}" y="66" width="12" height="48" rx="4" fill="${["#4FC3F7","#E8467C","#8B5CF6"][i]}"/><path d="M${x - 6} 78l12-6M${x - 6} 92l12-6M${x - 6} 106l12-6" stroke="#FFFDF9" stroke-width="3" opacity=".8"/><path class="fl" style="animation-delay:-${i * .37}s" d="M${x} 36C${x + 10} 48 ${x + 9} 62 ${x} 64C${x - 9} 62 ${x - 10} 48 ${x} 36Z" fill="#F5C451"/><path class="fl" style="animation-delay:-${i * .37}s" d="M${x} 48C${x + 4} 54 ${x + 4} 61 ${x} 62C${x - 4} 61 ${x - 4} 54 ${x} 48Z" fill="#FFFDF9"/>`).join("")}
+</svg>`;
+function bdEffects() {
+  const fx = $("bdFx"); if (!fx || fx.childElementCount) return;
+  let seed = 23; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  const cols = ["#F5C451", "#E8467C", "#8B5CF6", "#2BB5A8", "#4FC3F7", "#F58BB0"];
+  let h = "";
+  for (let i = 0; i < 46; i++) { const w = 8 + rnd() * 8, d = 6 + rnd() * 6; h += `<i style="left:${(rnd() * 100).toFixed(1)}%;width:${w.toFixed(0)}px;height:${(w * (.4 + rnd() * .5)).toFixed(0)}px;background:${cols[i % cols.length]};--dx:${Math.round(rnd() * 160 - 80)}px;--r:${Math.round(360 + rnd() * 720)}deg;animation-duration:${d.toFixed(1)}s;animation-delay:-${(rnd() * d).toFixed(1)}s"></i>`; }
+  [[-1, 0], [1.5, 2], [94.5, 1], [97, 4], [-.5, 5], [96, 3]].forEach(([x, c], i) => { const d = 16 + rnd() * 8, col = cols[c];
+    h += `<svg viewBox="0 0 110 260" style="left:${x}%;--dx:${Math.round(rnd() * 60 - 30)}px;animation-duration:${d.toFixed(1)}s;animation-delay:-${(rnd() * d).toFixed(1)}s;opacity:.9"><path d="M55 128Q48 170 60 200T52 258" stroke="#FFFDF9" stroke-opacity=".5" stroke-width="2" fill="none"/><ellipse cx="55" cy="62" rx="48" ry="60" fill="${col}"/><ellipse cx="38" cy="40" rx="11" ry="18" fill="#fff" opacity=".35" transform="rotate(-20 38 40)"/><path d="M49 120h12l-6 10z" fill="${col}"/></svg>`; });
+  fx.innerHTML = h;
+}
+function renderBirthdays(t) {
+  const sl = bdSlide(); if (!sl) return;
+  if (!bdData.length) { if (!sl.dataset.skip) { sl.dataset.skip = "1"; syncDots(); if (curKey === "birthday") show(idx + 1); } return; }
+  const n = bdData.length, cls = n === 1 ? "n1" : n <= 3 ? "n" + n : n === 4 ? "n4" : "many";
+  const later = bdData.some(k => k.day !== t.iso);
+  const dayLabel = d => { const x = fromIso(d), diff = dayNumber(x) - dayNumber(t); return diff <= 0 ? "Today" : diff < 7 ? DAYNAME[x.wd] : `${MON[x.m - 1]} ${x.d}`; };
+  const weekend = bdData.every(k => k.day === t.iso || [0, 6].includes(fromIso(k.day).wd));
+  $("bdKick").textContent = !later ? "Today we're celebrating" : weekend ? "Celebrating today and this weekend" : "Celebrating our birthday stars";
+  const box = $("bdKids"); box.className = "bdkids rise " + cls; box.style.setProperty("--n", Math.min(n, 3));
+  box.innerHTML = bdData.map(k => {
+    const ring = `<div class="bdring"><div class="av">${k.photo ? `<img src="${k.photo}" alt="">` : esc((k.name || "?").charAt(0).toUpperCase())}</div>${partyHat}</div>`;
+    const day = `<span class="bdday${k.day === t.iso ? "" : " later"}">${ico(k.day === t.iso ? "sparkle" : "calendar")}${esc(dayLabel(k.day))}</span>`;
+    const room = k.room ? `<span class="chip">${ico("blocks")}${esc(k.room)}</span>` : "";
+    return n === 1
+      ? `<div class="card bdcard">${ring}<div class="bdinfo"><b>${esc(k.name)}</b>${room}${day}<p>Wishing you a magical day full of fun, friends and cake!</p></div>${CAKE}</div>`
+      : `<div class="card bdcard">${ring}<b>${esc(k.name)}</b>${day}${room}</div>`;
+  }).join("");
+  bdEffects();
+  if (sl.dataset.skip) { delete sl.dataset.skip; syncDots(); }
+}
+async function loadBirthdays(t) {
+  if (C.birthdays === false || !FEED || !bdSlide()) return;
+  // open days only: today up to the day before we next open (so weekend birthdays show on Friday)
+  let want = "", to = "";
+  if (openDay(t)) { const nx = nextOpen(t); to = nx ? addDays(nx.d, -1).iso : t.iso; want = t.iso + ":" + to; }
+  if (want === bdFor || (want && Date.now() - bdTry < 10 * 60000)) return;
+  bdTry = Date.now();
+  if (!want) { bdFor = ""; bdData = []; renderBirthdays(t); return; }
+  try {
+    const r = await feedGet(`bdays=1&from=${t.iso}&to=${to}`);
+    if (!r || r.from !== t.iso) throw 0;
+    const old = bdData;
+    bdData = await Promise.all((r.kids || []).slice(0, 8).map(async k => ({ name: k.name, room: k.room, day: k.day, photo: k.photo ? await b64Blob(k.photo, k.type || "image/jpeg").catch(() => "") : "" })));
+    bdFor = want; bdTry = 0;
+    old.forEach(k => k.photo && URL.revokeObjectURL(k.photo));
+    renderBirthdays(now());
+  } catch (e) {}   // try again later (at most every 10 minutes)
+}
 
 /* ---------- moments: today's photos & one short video from Google Drive ---------- */
 const moSlide = slides.find(x => x.dataset.key === "moments");
@@ -1367,6 +1584,73 @@ document.addEventListener("visibilitychange", keepAwake); keepAwake();
 
 /* start: ?slide=3 opens a given slide, ?pause=1 starts paused (handy when editing) */
 const q = new URLSearchParams(location.search);
+
+/* ---------- Christmas look: garland with lights, snow, snowy ground with trees, Santa's sleigh ---------- */
+function buildXmas() {
+  document.body.classList.add("xmas");
+  const stage = $("stage"), NS = "http://www.w3.org/2000/svg", hdr = stage.querySelector("header");
+  let seed = 11; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  // soft glow and falling snow behind the slides
+  const FLAKE = `<g stroke="#fff" stroke-width="1.7" stroke-linecap="round" fill="none">${[0, 60, 120, 180, 240, 300].map(a => `<path transform="rotate(${a})" d="M0 0V-10.5M0-6.5l-3-3M0-6.5l3-3"/>`).join("")}</g>`;
+  let snow = "";
+  for (let i = 0; i < 44; i++) { const z = 3 + rnd() * 6, d = 10 + rnd() * 10; snow += `<i style="left:${(rnd() * 100).toFixed(1)}%;width:${z.toFixed(1)}px;height:${z.toFixed(1)}px;opacity:${(.3 + rnd() * .5).toFixed(2)};--dx:${Math.round(rnd() * 80 - 40)}px;animation-duration:${d.toFixed(1)}s;animation-delay:-${(rnd() * d).toFixed(1)}s"></i>`; }
+  for (let i = 0; i < 10; i++) { const z = 18 + rnd() * 16, d = 14 + rnd() * 10; snow += `<svg viewBox="-12 -12 24 24" style="left:${(3 + rnd() * 94).toFixed(1)}%;width:${z.toFixed(0)}px;height:${z.toFixed(0)}px;--dx:${Math.round(rnd() * 120 - 60)}px;animation-duration:${d.toFixed(1)}s;animation-delay:-${(rnd() * d).toFixed(1)}s">${FLAKE}</svg>`; }
+  stage.insertAdjacentHTML("afterbegin", `<div id="xglow"></div><div id="xsnow">${snow}</div>`);
+  // pine garland across the top, with red bows and twinkling lights
+  const span = 240, sag = 30, y0 = 6, at = (x0, t) => [x0 + span * t, y0 + 4 * sag * t * (1 - t)];
+  let base = "", needles = ["", "", ""], bulbs = "", bows = "", n = 0;
+  const cols = ["#FF5252", "#F5C451", "#34C26B", "#4FC3F7", "#F58BB0"];
+  for (let x0 = 0; x0 < 1920; x0 += span) {
+    base += `${x0 === 0 ? "M" : ""}${x0},${y0} Q${x0 + span / 2},${y0 + 2 * sag} ${x0 + span},${y0} `;
+    for (let k = 0; k <= 40; k++) {
+      const t = k / 40, [x, y] = at(x0, t), a = Math.atan2(4 * sag * (1 - 2 * t), span);
+      for (const side of [-1, 1]) for (let j = 0; j < 2; j++) {
+        const ang = a + side * (Math.PI / 2 - .5 - rnd() * .5) + (j ? .6 : -.6) * side, L = 10 + rnd() * 7;
+        needles[(k + j) % 3] += `M${x.toFixed(1)} ${y.toFixed(1)}l${(Math.cos(ang) * L).toFixed(1)} ${(Math.sin(ang) * L).toFixed(1)}`;
+      }
+    }
+    for (let k = 1; k <= 5; k++) {
+      const [x, y] = at(x0, k / 6), c = cols[n % cols.length];
+      bulbs += `<g class="b" style="animation-delay:-${((n * .37) % 2.6).toFixed(2)}s"><circle cx="${x.toFixed(1)}" cy="${(y + 20).toFixed(1)}" r="10" fill="${c}" opacity=".7" filter="url(#xgl)"/><rect x="${(x - 3.5).toFixed(1)}" y="${(y + 6).toFixed(1)}" width="7" height="6" rx="1.5" fill="#3A4A3C"/><ellipse cx="${x.toFixed(1)}" cy="${(y + 19).toFixed(1)}" rx="5.5" ry="8" fill="${c}"/><ellipse cx="${(x - 1.8).toFixed(1)}" cy="${(y + 16).toFixed(1)}" rx="1.6" ry="2.6" fill="#fff" opacity=".7"/></g>`;
+      n++;
+    }
+  }
+  for (let x = 0; x <= 1920; x += span) bows += `<g transform="translate(${x} ${y0 + 8})"><path d="M-3 4L-14 34L-7 30L-2 37ZM3 4L14 34L7 30L2 37Z" fill="#B71C1C"/><path d="M0 0C-12-16-32-12-28 2C-25 12-10 8 0 0ZM0 0C12-16 32-12 28 2C25 12 10 8 0 0Z" fill="#E53935"/><circle r="6" fill="#C62828"/></g>`;
+  const garland = `<svg id="xgarland" viewBox="0 0 1920 96" xmlns="${NS}"><defs><filter id="xgl" x="-1" y="-1" width="3" height="3"><feGaussianBlur stdDeviation="4"/></filter></defs>
+    <path d="${base}" fill="none" stroke="#173F2A" stroke-width="16" stroke-linecap="round"/>
+    <g fill="none" stroke-width="3.2" stroke-linecap="round"><path d="${needles[0]}" stroke="#2F7A4C"/><path d="${needles[1]}" stroke="#3E9460"/><path d="${needles[2]}" stroke="#235E3C"/></g>
+    ${bulbs}${bows}</svg>`;
+  hdr.insertAdjacentHTML("beforebegin", garland);
+  // snowy ground with a decorated tree in each corner (behind the footer)
+  const xtree = (x, b, h) => {
+    const w = h * .3, lay = [[0, .34], [.28, .62], [.52, 1]].map(([t0, t1], i) => `<path d="M${x} ${b - h + t0 * h * .9}L${x - w * t1} ${b - h * .12 - (2 - i) * h * .24 + h * .02}H${x + w * t1}z" fill="${["#2E7D4F", "#276B44", "#1F5A39"][i]}"/>`).join("");
+    const orn = [[-.12, .36, "#E53935"], [.1, .3, "#F5C451"], [-.2, .58, "#4FC3F7"], [.16, .55, "#E53935"], [-.04, .62, "#F58BB0"], [-.24, .8, "#F5C451"], [.22, .8, "#4FC3F7"], [.02, .84, "#E53935"]].map(([dx, dy, c]) => `<circle cx="${(x + dx * h).toFixed(1)}" cy="${(b - h + dy * h).toFixed(1)}" r="${(h * .03).toFixed(1)}" fill="${c}"/>`).join("");
+    return `<rect x="${x - h * .04}" y="${b - h * .14}" width="${h * .08}" height="${h * .14}" fill="#5D4037"/>${lay}${orn}<path transform="translate(${x} ${b - h - 2}) scale(${h / 200})" d="M0-22l6 13 14 2-10 10 2 14-12-7-12 7 2-14-10-10 14-2z" fill="#F5C451"/>`;
+  };
+  stage.insertAdjacentHTML("beforeend", `<svg id="xground" viewBox="0 0 1920 190" xmlns="${NS}">
+    <path d="M0 132Q240 96 520 122T1080 118T1600 126T1920 112V190H0z" fill="#E9E4F7" fill-opacity=".08"/>
+    <path d="M0 160Q300 136 640 154T1300 150T1920 146V190H0z" fill="#E9E4F7" fill-opacity=".13"/>
+    ${xtree(20, 188, 160)}${xtree(1900, 188, 160)}</svg>`);
+  // Santa's sleigh flies across the top every few minutes
+  const deer = ox => `<g transform="translate(${ox} 0)"><ellipse cx="30" cy="42" rx="17" ry="8"/><path d="M41 38L49 22L55 24L48 42Z"/><ellipse cx="55" cy="20" rx="7.5" ry="4.5" transform="rotate(-15 55 20)"/><g fill="none" stroke="#F5C451" stroke-linecap="round"><path stroke-width="2.2" d="M52 16l-4-11M50 10l-6-3M56 15l1-11M57 8l5-3"/><path stroke-width="3" d="M20 47l-9 9M24 48l-3 12M38 47l8 10M43 45l9 7M14 39l-6-3"/></g></g>`;
+  stage.insertAdjacentHTML("beforeend", `<svg id="xsleigh" viewBox="0 0 330 84" xmlns="${NS}"><g fill="#F5C451">
+    <circle cx="26" cy="38" r="12"/><circle cx="48" cy="34" r="11"/><circle cx="52" cy="19" r="7"/><path d="M47 15L62 6L60 18Z"/><circle cx="62" cy="6" r="3"/>
+    <path d="M8 42H74Q90 42 92 28L97 28Q97 58 74 62H20Q8 62 8 42Z"/><path d="M4 72H82Q96 72 99 62" fill="none" stroke="#F5C451" stroke-width="3.5" stroke-linecap="round"/><path d="M26 62V72M64 62V72" stroke="#F5C451" stroke-width="3"/>
+    <path d="M96 34L170 30M170 30L235 28" stroke="#F5C451" stroke-width="1.5" fill="none" opacity=".8"/>
+    ${deer(112)}${deer(178)}${deer(244)}
+    <g opacity=".75"><circle cx="-6" cy="58" r="2.4"/><circle cx="-22" cy="52" r="1.8"/><circle cx="-38" cy="60" r="1.5"/><circle cx="-54" cy="54" r="1.2"/></g></g></svg>`);
+  // Santa hat on the logo
+  $("logo").parentElement.insertAdjacentHTML("beforeend", `<svg id="xhat" viewBox="0 0 96 80" xmlns="${NS}"><path d="M14 58C22 30 40 12 64 10C76 9 84 18 86 30C80 24 72 24 66 30C58 38 56 48 58 58Z" fill="#D32F2F"/><path d="M40 20C48 14 58 11 64 10C58 16 54 26 52 40Z" fill="#B71C1C" opacity=".55"/><rect x="8" y="54" width="58" height="16" rx="8" fill="#FFFDF9"/><circle cx="86" cy="34" r="9" fill="#FFFDF9"/></svg>`);
+  // welcome screen: a festive line, holly and a countdown ornament on the photo
+  $("wSub").textContent = "Merry Christmas and happy holidays to all our families!";
+  const photo = $("wPhoto").parentElement;
+  const leaf = (r, c) => `<path transform="rotate(${r})" d="M0 0L7-6L11-2L17-8L22-3L28-8L33-3L40 0L33 3L28 8L22 3L17 8L11 2L7 6Z" fill="${c}"/><path transform="rotate(${r})" d="M2 0H37" stroke="#1B4D2E" stroke-width="1.6"/>`;
+  photo.insertAdjacentHTML("beforeend", `<svg id="xholly" viewBox="0 0 132 110" xmlns="${NS}"><g transform="translate(44 40) scale(1.6)">${leaf(-18, "#2E7D4F")}${leaf(32, "#276B44")}${leaf(200, "#2E7D4F")}<circle cx="-2" cy="-5" r="5" fill="#D32F2F"/><circle cx="5" cy="2" r="5" fill="#E53935"/><circle cx="-5" cy="4" r="5" fill="#C62828"/><circle cx="-3.5" cy="-6.5" r="1.4" fill="#fff" opacity=".7"/><circle cx="3.6" cy=".6" r="1.4" fill="#fff" opacity=".7"/></g></svg>
+    <div id="xorn"><div class="xstr"></div><div class="xcap"></div><div class="xball"></div></div>`);
+  const ball = () => { const l = xmasLine(now()); $("xorn").querySelector(".xball").innerHTML = l.n ? `<b>${l.n}</b><span>sleeps until<br>Christmas</span>` : `<span class="big">${l.text.replace(" ", "<br>")}</span>`; };
+  ball(); setInterval(ball, 60000);
+}
+if (XMAS) buildXmas();
 tick(); setInterval(tick, 1000);
 loadMoments();
 renderWeather(); loadWeather(); setInterval(loadWeather, Math.max(5, C.weather.refreshMinutes) * 60000);
