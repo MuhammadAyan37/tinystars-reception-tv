@@ -1544,12 +1544,14 @@ async function loadMoments() {
   } catch (e) {}
 }
 // photos and clips already on the TV today (so new uploads can be spotted during the day)
-const moPhotoIds = new Set(), moClipIds = new Set();
+const moPhotoIds = new Map(), moClipIds = new Map();   // file id -> picture/clip on the TV
 async function addMoPhoto(id, next) {
-  if (moPhotoIds.has(id)) return; moPhotoIds.add(id);
+  if (moPhotoIds.has(id)) return; moPhotoIds.set(id, "");
   try {
     const p = await feedGet("photo=" + encodeURIComponent(id)); if (!(p && p.data)) return;
     const url = await b64Blob(p.data, p.type || "image/jpeg");
+    if (!moPhotoIds.has(id)) { URL.revokeObjectURL(url); return; }   // taken off while it was loading
+    moPhotoIds.set(id, url);
     // a new upload goes next in line, so it's on screen the next time the slide comes round
     if (next && moPhotos.length) moPhotos.splice(moShown % moPhotos.length + next - 1, 0, url); else moPhotos.push(url);
   } catch (e) {}
@@ -1558,11 +1560,12 @@ async function addMoPhoto(id, next) {
 async function loadClips(ids, next) {
   for (const id of ids.slice(0, next ? 12 : 8)) {
     if (moVideosOff) break;
-    if (moClipIds.has(id)) continue; moClipIds.add(id);
+    if (moClipIds.has(id)) continue; moClipIds.set(id, "");
     const data = await fetch(FEED + (FEED.includes("?") ? "&" : "?") + "raw=1&video=" + encodeURIComponent(id), {credentials: "omit"}).then(r => r.ok ? r.text() : "").catch(() => "");
     if (!/^[A-Za-z0-9+/=\s]{1000,}$/.test(data.slice(0, 2000))) continue;   // not a clip (e.g. an error message)
     const url = await b64Blob(data.trim(), "video/mp4").catch(() => "");
     if (!url || moVideosOff) continue;
+    moClipIds.set(id, url);
     if (next && moClips.length) moClips.splice(moClipIdx % moClips.length, 0, url); else moClips.push(url);
     if (moClips.length === 1 && curKey === "moments") renderMoments();   // show the montage straight away
   }
@@ -1572,6 +1575,17 @@ async function loadClips(ids, next) {
 setInterval(async () => {
   if (!FEED || !moSlide || curKey === "moments") return;
   const day = await feedGet("date=" + now().iso).catch(() => null); if (!day) return;
+  // take off anything that's no longer in today's set (deleted from Drive, or no longer wanted)
+  const wantP = new Set(day.photos || []), wantC = new Set(day.videos || []);
+  if (wantP.size) for (const [id, url] of [...moPhotoIds]) if (!wantP.has(id)) {
+    moPhotoIds.delete(id);
+    const i = url ? moPhotos.indexOf(url) : -1; if (i >= 0) { moPhotos.splice(i, 1); if (i < moShown % (moPhotos.length + 1)) moShown--; URL.revokeObjectURL(url); }
+  }
+  for (const [id, url] of [...moClipIds]) if (!wantC.has(id)) {
+    moClipIds.delete(id);
+    const i = url ? moClips.indexOf(url) : -1; if (i >= 0) { moClips.splice(i, 1); setTimeout(() => URL.revokeObjectURL(url), 30000); }
+  }
+  if (moPhotos.length < 2 && !moSlide.dataset.skip) { moSlide.dataset.skip = "1"; syncDots(); }
   const newPhotos = (day.photos || []).filter(id => !moPhotoIds.has(id)).slice(0, 24);
   for (let k = 0; k < newPhotos.length; k++) { while (curKey === "moments") await new Promise(r => setTimeout(r, 2000)); await addMoPhoto(newPhotos[k], k + 1); }
   if (moPhotos.length >= 2 && moSlide.dataset.skip) { delete moSlide.dataset.skip; syncDots(); }
