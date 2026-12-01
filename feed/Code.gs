@@ -24,6 +24,7 @@ const MAX_VIDEO_PX = 1920;  // 1080p at most: 4K clips are too heavy for the Fir
 const MAX_SOURCE_MB = 25;   // 4K clips up to this size get a TV-sized copy
 const CLIPS_PER_DAY = 8;    // the TV plays these back to back as a montage
 const TZ = 'America/Regina';
+const MAX_AGE_DAYS = 30;   // photos and clips taken longer ago than this are left out (e.g. Halloween once it's over)
 const KIDS_FOLDER = 'TV · Children of the day (from Lillio)';
 const KIDS_PER_DAY = 3;     // everyone gets a turn before anyone is picked twice
 
@@ -86,6 +87,26 @@ function allFiles_() {
   return all;
 }
 
+// When each photo or clip was taken. Photos carry the camera's time. Videos don't, but phone files
+// are numbered in order (IMG_9640.MOV comes between IMG_9639 and IMG_9641), so a clip gets the
+// time of the photo with the nearest number; a TV-sized copy uses its original's. Otherwise the
+// upload time. Returns { fileId: milliseconds or null }.
+function takenTimes_(all) {
+  const exif = f => { const t = f.imageMediaMetadata && f.imageMediaMetadata.time; const d = t ? Date.parse(t.replace(/^(\d{4}):(\d{2}):(\d{2})/, '$1-$2-$3').replace(' ', 'T')) : NaN; return isNaN(d) ? null : d; };
+  const num = f => { const m = /IMG_(\d{3,})/i.exec(f.name || ''); return m ? +m[1] : null; };
+  const byId = {}; all.forEach(f => { byId[f.id] = f; });
+  const ref = all.map(f => [num(f), exif(f)]).filter(x => x[0] !== null && x[1] !== null).sort((a, b) => a[0] - b[0]);
+  const near = n => {
+    let lo = 0, hi = ref.length - 1, best = null;
+    while (lo <= hi) { const mid = (lo + hi) >> 1; if (!best || Math.abs(ref[mid][0] - n) < Math.abs(best[0] - n)) best = ref[mid]; if (ref[mid][0] < n) lo = mid + 1; else hi = mid - 1; }
+    return best && Math.abs(best[0] - n) <= 300 ? best[1] : null;
+  };
+  const of = f => { const e = exif(f); if (e !== null) return e; const n = num(f), g = n !== null ? near(n) : null; return g !== null ? g : (Date.parse(f.createdTime || '') || null); };
+  const out = {};
+  all.forEach(f => { const m = f.tvCopy && /^tv_(.+)\.mp4$/.exec(f.name || ''); out[f.id] = of(m && byId[m[1]] ? byId[m[1]] : f); });
+  return out;
+}
+
 // The best photos and videos in the folder (and its subfolders), cached for 20 minutes.
 // New uploads are picked up automatically, and shown first the next day (see today_). "Best" means:
 //  - photos taken a few seconds apart count as one shot (bursts, retakes; at most 10 seconds),
@@ -94,12 +115,15 @@ function allFiles_() {
 //  - small images (screenshots, thumbnails) and video clips under 2.5 seconds are skipped;
 //  - 4K clips are never sent to the TV (too heavy for the Fire TV Stick); their 720p
 //    copies from the TV clips folder are used instead;
-//  - starred photos and videos are always included. Star a file in Drive to feature it.
+//  - starred photos and videos are always included. Star a file in Drive to feature it;
+//  - anything taken more than MAX_AGE_DAYS ago is left out, so old events (like Halloween)
+//    drop off by themselves.
 function library_() {
   const cache = CacheService.getScriptCache();
   const hit = cache.get('lib8');
   if (hit) return JSON.parse(hit);
-  const all = allFiles_();
+  const files = allFiles_(), taken = takenTimes_(files), cutoff = Date.now() - MAX_AGE_DAYS * 86400000;
+  const all = files.filter(f => taken[f.id] === null || taken[f.id] >= cutoff);
   // when the photo was taken (from the camera), or null if unknown
   const when = f => {
     const t = f.imageMediaMetadata && f.imageMediaMetadata.time;          // "2026:10:31 10:15:03"
@@ -389,6 +413,20 @@ function bdays_(from, to) {
   const res = { from: from, to: to, kids: kids };
   if (JSON.stringify(res).length < 95000) cache.put(ck, JSON.stringify(res), 3600);
   return res;
+}
+
+// Run from the editor: how many photos and clips were taken each week, and how many are used.
+function libraryReport() {
+  const all = allFiles_(), taken = takenTimes_(all), wk = {};
+  all.forEach(f => {
+    const t = taken[f.id], type = isPhoto_(f) ? 'photos' : isVideo_(f) ? (f.tvCopy ? 'tv clips' : 'videos') : 'other';
+    const d = t ? new Date(t) : null, week = d ? Utilities.formatDate(new Date(t - ((d.getDay() + 6) % 7) * 86400000), TZ, 'MMM d') : 'unknown';
+    wk[week] = wk[week] || {}; wk[week][type] = (wk[week][type] || 0) + 1;
+  });
+  Object.keys(wk).sort((a, b) => (Date.parse(a + ' 2026') || 0) - (Date.parse(b + ' 2026') || 0)).forEach(k => Logger.log('week of ' + k + ': ' + JSON.stringify(wk[k])));
+  CacheService.getScriptCache().remove('lib8');
+  const lib = library_();
+  Logger.log('used now (last ' + MAX_AGE_DAYS + ' days): ' + lib.photos.length + ' photos, ' + lib.videos.length + ' clips');
 }
 
 // Run from the editor to start the children's rotation over (everyone gets a fresh turn).
