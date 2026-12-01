@@ -85,7 +85,7 @@ function allFiles_() {
 
 // The best photos and videos in the folder (and its subfolders), cached for an hour.
 // New uploads are picked up automatically, and shown first the next day (see today_). "Best" means:
-//  - photos taken within 10 seconds of each other count as one shot (bursts, retakes),
+//  - photos taken a few seconds apart count as one shot (bursts, retakes; at most 10 seconds),
 //    and only the best of each is used: a starred photo first, otherwise the
 //    sharpest-looking one (largest file, since blurry photos compress smaller);
 //  - small images (screenshots, thumbnails) and video clips under 2.5 seconds are skipped;
@@ -94,7 +94,7 @@ function allFiles_() {
 //  - starred photos and videos are always included. Star a file in Drive to feature it.
 function library_() {
   const cache = CacheService.getScriptCache();
-  const hit = cache.get('lib6');
+  const hit = cache.get('lib7');
   if (hit) return JSON.parse(hit);
   const all = allFiles_();
   // when the photo was taken (from the camera), or null if unknown
@@ -109,8 +109,10 @@ function library_() {
     let group = [];
     const flush = () => { if (group.length) picks.push(group.sort((a, b) => score(b) - score(a))[0]); group = []; };
     list.forEach(f => {
-      const prev = group[group.length - 1];
-      if (prev && !(when(f) !== null && when(prev) !== null && when(f) - when(prev) <= 10000)) flush();
+      // the same shot: a burst or retake, a few seconds after the last one and within 10 seconds of the first
+      const prev = group[group.length - 1], first = group[0];
+      const same = prev && when(f) !== null && when(prev) !== null && when(f) - when(prev) <= 3000 && when(f) - when(first) <= 10000;
+      if (prev && !same) flush();
       group.push(f);
     });
     flush();
@@ -130,7 +132,7 @@ function library_() {
   videos.sort((a, b) => (b[3] - a[3]) || (hash_(a[0]) - hash_(b[0])));
   const lib = { photos, videos, total: all.length, videoSizes: res };
   const s = JSON.stringify(lib);
-  if (s.length < 95000) cache.put('lib6', s, 3600);
+  if (s.length < 95000) cache.put('lib7', s, 3600);
   return lib;
 }
 
@@ -228,7 +230,7 @@ function saveClip_(body) {
   const file = tvFolder_().createFile(Utilities.newBlob(bytes, 'video/mp4', 'tv_' + src + '.mp4'));
   file.setDescription('720p copy of ' + source.name + ' for the reception TV');
   if (source.starred) file.setStarred(true);
-  CacheService.getScriptCache().remove('lib6');
+  CacheService.getScriptCache().remove('lib7');
   return { ok: true, id: file.getId() };
 }
 
