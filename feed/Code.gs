@@ -58,6 +58,7 @@ const hash_ = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h 
 const isPhoto_ = f => /^image\//.test(f.mimeType) || /\.(heic|heif|jpe?g|png|webp)$/i.test(f.name);
 const isVideo_ = f => /^video\//.test(f.mimeType) || /\.(mov|mp4|m4v)$/i.test(f.name);
 const vm_ = f => f.videoMediaMetadata || {};
+const created_ = f => Math.floor(Date.parse(f.createdTime || '') / 1000) || 0;   // when it was added to Drive
 const px_ = f => Math.max(Number(vm_(f).width || 0), Number(vm_(f).height || 0));
 
 // Every file in the folder and its subfolders, with camera details. Files in the
@@ -83,7 +84,7 @@ function allFiles_() {
 }
 
 // The best photos and videos in the folder (and its subfolders), cached for an hour.
-// New uploads are picked up automatically. "Best" means:
+// New uploads are picked up automatically, and shown first the next day (see today_). "Best" means:
 //  - photos taken within 10 seconds of each other count as one shot (bursts, retakes),
 //    and only the best of each is used: a starred photo first, otherwise the
 //    sharpest-looking one (largest file, since blurry photos compress smaller);
@@ -93,7 +94,7 @@ function allFiles_() {
 //  - starred photos and videos are always included. Star a file in Drive to feature it.
 function library_() {
   const cache = CacheService.getScriptCache();
-  const hit = cache.get('lib5');
+  const hit = cache.get('lib6');
   if (hit) return JSON.parse(hit);
   const all = allFiles_();
   // when the photo was taken (from the camera), or null if unknown
@@ -117,11 +118,11 @@ function library_() {
     return picks;
   };
   const photos = bestOf(all.filter(f => isPhoto_(f) && !(f.imageMediaMetadata && Math.max(f.imageMediaMetadata.width || 0, f.imageMediaMetadata.height || 0) < 1200)),
-    f => (f.starred ? 1e12 : 0) + Number(f.size || 0)).map(f => [f.id, f.name]);
+    f => (f.starred ? 1e12 : 0) + Number(f.size || 0)).map(f => [f.id, created_(f)]);
   // videos: short clips the TV can play smoothly (1080p or smaller); starred ones come first
   const videos = all.filter(f => isVideo_(f) && Number(f.size || 0) <= SHORT_VIDEO_MB * 1048576
       && Number(vm_(f).durationMillis || 0) >= 2500 && px_(f) > 0 && px_(f) <= MAX_VIDEO_PX)
-    .map(f => [f.id, f.name, Number(f.size || 0), f.starred ? 1 : 0]);
+    .map(f => [f.id, f.name, Number(f.size || 0), f.starred ? 1 : 0, created_(f)]);
   const res = {};
   all.filter(isVideo_).forEach(f => { const k = px_(f) || 'unknown'; res[k] = (res[k] || 0) + 1; });
   // a fixed shuffle, so each day mixes moments from different days and events
@@ -129,7 +130,7 @@ function library_() {
   videos.sort((a, b) => (b[3] - a[3]) || (hash_(a[0]) - hash_(b[0])));
   const lib = { photos, videos, total: all.length, videoSizes: res };
   const s = JSON.stringify(lib);
-  if (s.length < 95000) cache.put('lib5', s, 3600);
+  if (s.length < 95000) cache.put('lib6', s, 3600);
   return lib;
 }
 
@@ -140,15 +141,26 @@ function dayNo_(iso) {
 }
 
 // Today's picks: a new set of the best photos and a few short clips every day.
+// New uploads come first: anything added to the folder since the start of the day before
+// (so photos added in the evening lead the next day), newest first, up to NEW_FIRST_MAX
+// photos; the daily rotation through the rest of the library fills the remaining spots.
+const NEW_FIRST_MAX = 40;
 function today_(date) {
   const lib = library_(), n = dayNo_(date);
-  const photos = [];
-  const k = Math.min(PHOTOS_PER_DAY, lib.photos.length);
-  for (let i = 0; i < k; i++) photos.push(lib.photos[(n * k + i) % lib.photos.length][0]);
-  const videos = [];
-  const c = Math.min(CLIPS_PER_DAY, lib.videos.length);
-  for (let i = 0; i < c; i++) videos.push(lib.videos[(n * c + i) % lib.videos.length][0]);
-  return { day: n, photos, videos, counts: { files: lib.total, bestPhotos: lib.photos.length, bestVideos: lib.videos.length, videoSizes: lib.videoSizes } };
+  const since = (n - 1) * 86400 + 6 * 3600;            // the start of the day before, in Grande Prairie
+  const pick = (list, per, firstMax, at) => {
+    const fresh = list.filter(x => (x[at] || 0) >= since).sort((a, b) => b[at] - a[at]).slice(0, firstMax);
+    const out = fresh.map(x => x[0]), got = {};
+    out.forEach(id => { got[id] = 1; });
+    const k = Math.min(per, list.length);
+    for (let i = 0; out.length < k && i < list.length; i++) {
+      const id = list[(n * k + i) % list.length][0];
+      if (!got[id]) { got[id] = 1; out.push(id); }
+    }
+    return { ids: out, fresh: fresh.length };
+  };
+  const p = pick(lib.photos, PHOTOS_PER_DAY, NEW_FIRST_MAX, 1), v = pick(lib.videos, CLIPS_PER_DAY, CLIPS_PER_DAY, 4);
+  return { day: n, photos: p.ids, videos: v.ids, counts: { files: lib.total, bestPhotos: lib.photos.length, bestVideos: lib.videos.length, newPhotos: p.fresh, newClips: v.fresh, videoSizes: lib.videoSizes } };
 }
 
 function inLibrary_(id, kind) { return library_()[kind].some(x => x[0] === id); }
@@ -216,7 +228,7 @@ function saveClip_(body) {
   const file = tvFolder_().createFile(Utilities.newBlob(bytes, 'video/mp4', 'tv_' + src + '.mp4'));
   file.setDescription('720p copy of ' + source.name + ' for the reception TV');
   if (source.starred) file.setStarred(true);
-  CacheService.getScriptCache().remove('lib5');
+  CacheService.getScriptCache().remove('lib6');
   return { ok: true, id: file.getId() };
 }
 
