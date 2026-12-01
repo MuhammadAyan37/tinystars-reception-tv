@@ -66,6 +66,11 @@ function out_(obj) {
 const hash_ = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
 const isPhoto_ = f => /^image\//.test(f.mimeType) || /\.(heic|heif|jpe?g|png|webp)$/i.test(f.name);
 const isVideo_ = f => /^video\//.test(f.mimeType) || /\.(mov|mp4|m4v)$/i.test(f.name);
+// Only real camera photos: a screenshot, a saved graphic or a downloaded picture has no camera
+// details, so it's never shown (an emailed or texted screenshot in the folder must not reach the TV).
+const cameraShot_ = f => { const m = f.imageMediaMetadata || {}; return !!(m.cameraMake || m.cameraModel) && !/screen ?shot/i.test(f.name || ''); };
+// and no screen recordings
+const screenRec_ = f => /rpreplay|screen ?record/i.test(f.name || '');
 const vm_ = f => f.videoMediaMetadata || {};
 const created_ = f => Math.floor(Date.parse(f.createdTime || '') / 1000) || 0;   // when it was added to Drive
 const px_ = f => Math.max(Number(vm_(f).width || 0), Number(vm_(f).height || 0));
@@ -74,7 +79,7 @@ const px_ = f => Math.max(Number(vm_(f).width || 0), Number(vm_(f).height || 0))
 // TV clips folder are marked tvCopy.
 function allFiles_() {
   const auth = { headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() } };
-  const fields = 'nextPageToken,files(id,name,mimeType,size,starred,createdTime,imageMediaMetadata(time,width,height),videoMediaMetadata(durationMillis,width,height))';
+  const fields = 'nextPageToken,files(id,name,mimeType,size,starred,createdTime,imageMediaMetadata(time,width,height,cameraMake,cameraModel),videoMediaMetadata(durationMillis,width,height))';
   const all = [], folders = [[FOLDER_ID, false]];
   while (folders.length) {
     const [parent, tv] = folders.shift();
@@ -126,7 +131,8 @@ function current_(t) {
 //  - photos taken a few seconds apart count as one shot (bursts, retakes; at most 10 seconds),
 //    and only the best of each is used: a starred photo first, otherwise the
 //    sharpest-looking one (largest file, since blurry photos compress smaller);
-//  - small images (screenshots, thumbnails) and video clips under 2.5 seconds are skipped;
+//  - only real camera photos: screenshots, saved graphics and downloaded pictures (no camera
+//    details), small images, screen recordings and clips under 2.5 seconds are skipped;
 //  - 4K clips are never sent to the TV (too heavy for the Fire TV Stick); their 720p
 //    copies from the TV clips folder are used instead;
 //  - starred photos and videos are always included. Star a file in Drive to feature it;
@@ -134,7 +140,7 @@ function current_(t) {
 //    Halloween) drop off a few days after the holiday.
 function library_() {
   const cache = CacheService.getScriptCache();
-  const hit = cache.get('lib8');
+  const hit = cache.get('lib9');
   if (hit) return JSON.parse(hit);
   const files = allFiles_(), taken = takenTimes_(files);
   const all = files.filter(f => current_(taken[f.id]));
@@ -160,10 +166,10 @@ function library_() {
     list.forEach(f => { if (f.starred && picks.indexOf(f) < 0) picks.push(f); });
     return picks;
   };
-  const photos = bestOf(all.filter(f => isPhoto_(f) && !(f.imageMediaMetadata && Math.max(f.imageMediaMetadata.width || 0, f.imageMediaMetadata.height || 0) < 1200)),
+  const photos = bestOf(all.filter(f => isPhoto_(f) && cameraShot_(f) && !(f.imageMediaMetadata && Math.max(f.imageMediaMetadata.width || 0, f.imageMediaMetadata.height || 0) < 1200)),
     f => (f.starred ? 1e12 : 0) + Number(f.size || 0)).map(f => [f.id, created_(f)]);
   // videos: short clips the TV can play smoothly (1080p or smaller); starred ones come first
-  const videos = all.filter(f => isVideo_(f) && Number(f.size || 0) <= SHORT_VIDEO_MB * 1048576
+  const videos = all.filter(f => isVideo_(f) && !screenRec_(f) && Number(f.size || 0) <= SHORT_VIDEO_MB * 1048576
       && Number(vm_(f).durationMillis || 0) >= 2500 && px_(f) > 0 && px_(f) <= MAX_VIDEO_PX)
     .map(f => [f.id, f.name, Number(f.size || 0), f.starred ? 1 : 0, created_(f)]);
   const res = {};
@@ -173,7 +179,7 @@ function library_() {
   videos.sort((a, b) => (b[3] - a[3]) || (hash_(a[0]) - hash_(b[0])));
   const lib = { photos, videos, total: all.length, videoSizes: res };
   const s = JSON.stringify(lib);
-  if (s.length < 95000) cache.put('lib8', s, 1200);
+  if (s.length < 95000) cache.put('lib9', s, 1200);
   return lib;
 }
 
@@ -271,7 +277,7 @@ function saveClip_(body) {
   const file = tvFolder_().createFile(Utilities.newBlob(bytes, 'video/mp4', 'tv_' + src + '.mp4'));
   file.setDescription('720p copy of ' + source.name + ' for the reception TV');
   if (source.starred) file.setStarred(true);
-  CacheService.getScriptCache().remove('lib8');
+  CacheService.getScriptCache().remove('lib9');
   return { ok: true, id: file.getId() };
 }
 
@@ -438,7 +444,10 @@ function libraryReport() {
     wk[week] = wk[week] || {}; wk[week][type] = (wk[week][type] || 0) + 1;
   });
   Object.keys(wk).sort((a, b) => (Date.parse(a + ' 2026') || 0) - (Date.parse(b + ' 2026') || 0)).forEach(k => Logger.log('week of ' + k + ': ' + JSON.stringify(wk[k])));
-  CacheService.getScriptCache().remove('lib8');
+  const noCam = all.filter(f => isPhoto_(f) && !cameraShot_(f));
+  Logger.log('left out (not camera photos): ' + noCam.length + ' ' + JSON.stringify(noCam.slice(0, 30).map(f => f.name)));
+  Logger.log('left out (screen recordings): ' + JSON.stringify(all.filter(f => isVideo_(f) && screenRec_(f)).map(f => f.name)));
+  CacheService.getScriptCache().remove('lib9');
   const lib = library_();
   Logger.log('used now: ' + lib.photos.length + ' photos, ' + lib.videos.length + ' clips (last ' + MAX_AGE_DAYS + ' days, past holidays left out)');
 }
