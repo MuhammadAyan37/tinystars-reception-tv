@@ -17,6 +17,11 @@ concurrency:
 
 jobs:
   convert:
+    # three workers side by side, each with its own share of the videos, so a big batch is done 3x faster
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [0, 1, 2]
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
@@ -28,4 +33,7 @@ jobs:
           PYTHONUNBUFFERED: "1"     # show progress in the log as it happens
           FEED_URL: ${{ secrets.FEED_URL }}
           FEED_TOKEN: ${{ secrets.FEED_TOKEN }}
+          SHARD: ${{ matrix.part }}/3
+          # run by hand (often while videos are still uploading): keep looking for new ones for 8 minutes
+          IDLE_WAIT_MIN: ${{ github.event_name == 'workflow_dispatch' && '8' || '0' }}
         run: python3 tools/convert_clips.py
