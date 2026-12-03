@@ -26,6 +26,7 @@ import tempfile
 import time
 import urllib.parse
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 
 URL = os.environ.get("FEED_URL", "").strip()
 TOKEN = os.environ.get("FEED_TOKEN", "").strip()
@@ -34,6 +35,7 @@ BUDGET_MIN = float(os.environ.get("BUDGET_MIN", "70"))   # stop starting new vid
 SECONDS = 8        # the TV shows up to 4 seconds of each clip
 SHORT_SIDE = 720   # clips
 STILL_SIDE = 1920  # still photos (long side)
+PIECES_AT_ONCE = int(os.environ.get("PIECES_AT_ONCE", "4"))   # pieces of a big video fetched together
 
 
 def call(params=None, body=None, timeout=300, tries=3):
@@ -60,19 +62,26 @@ def download(clip, path, chunk):
         with open(path, "wb") as f:
             f.write(base64.b64decode(data))
         return
-    got = 0
+    size = clip["size"]
+
+    def piece(start):
+        # each piece is a separate feed call, so a few can come at once (each takes 10-40 s)
+        data = call({"src": clip["id"], "token": TOKEN, "from": start}, timeout=600).strip()
+        if data.startswith("{"):
+            raise RuntimeError(json.loads(data).get("error", "download failed"))
+        raw = base64.b64decode(data)
+        if len(raw) != min(chunk, size - start):
+            raise RuntimeError(f"piece at {start} has {len(raw)} bytes")
+        return start, raw
+
     with open(path, "wb") as f:
-        while got < clip["size"]:
-            data = call({"src": clip["id"], "token": TOKEN, "from": got}, timeout=600).strip()
-            if data.startswith("{"):
-                raise RuntimeError(json.loads(data).get("error", "download failed"))
-            piece = base64.b64decode(data)
-            if not piece:
-                break
-            f.write(piece)
-            got += len(piece)
-    if got != clip["size"]:
-        raise RuntimeError(f"only {got} of {clip['size']} bytes arrived")
+        f.truncate(size)
+        with ThreadPoolExecutor(max_workers=PIECES_AT_ONCE) as pool:
+            for start, raw in pool.map(piece, range(0, size, chunk)):
+                f.seek(start)
+                f.write(raw)
+    if os.path.getsize(path) != size:
+        raise RuntimeError(f"only {os.path.getsize(path)} of {size} bytes arrived")
 
 
 def probe(path):
