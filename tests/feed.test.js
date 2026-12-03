@@ -105,7 +105,10 @@ video('screenRec', 'RPReplay_Final1.MP4', 30, 3840, 20, 1);
 video('notReady', 'IMG_9760.MOV', 30, 0, 0, 0.1);                      // Drive hasn't processed it yet
 video('oldFilm', 'IMG_5000.MOV', 60, 3840, 30, 2);                    // uploaded this week, but filmed in the spring
 photo('springPhoto', 'IMG_5001.HEIC', 200, true);                      // its neighbour shows when it was filmed
-video('weekOld', 'IMG_9600.MOV', 6, 1920, 5, 5);                        // added 5 days ago: gets stills, but they aren't "new" today
+video('weekOld', 'IMG_9600.MOV', 6, 1920, 5, 5);
+video('tap', 'IMG_9770.MOV', 9, 3840, 0.8, 0.3);                     // under a second: an accidental tap
+video('quickSnow', 'IMG_9771.MOV', 13, 3840, 1.2, 0.3);              // 1.2 s: a still photo, but too short for a clip
+video('shortSnow', 'IMG_9772.MOV', 22, 3840, 2, 0.3);                // 2 s: a clip and a still                        // added 5 days ago: gets stills, but they aren't "new" today
 drive.push({ id: 'oldDoneCopy', name: 'tv_oldDone.mp4', mimeType: 'video/mp4', size: String(2 * MB), starred: false, createdTime: daysAgo(19), parent: TVF,
   videoMediaMetadata: { width: 1280, height: 720, durationMillis: '7000' } });
 photo('camPhoto', 'IMG_9735.HEIC', 0.5, true);
@@ -122,6 +125,9 @@ check('a video over 500 MB is still left out', !by('tooBig'));
 check('new 1080p clip that already plays: stills only', by('hdNew') && by('hdNew').clips === 0 && by('hdNew').stills === 1);
 check('long heavy 1080p video from last month: clip only', by('hdLongOld') && by('hdLongOld').clips === 1 && by('hdLongOld').stills === 0);
 check('finished old video, screen recording and unprocessed video are not listed', !by('oldDone') && !by('screenRec') && !by('notReady'));
+check('short videos: under 1 s nothing, 1-1.5 s a still only, 1.5 s and up a clip too', !by('tap') && by('quickSnow') && by('quickSnow').clips === 0 && by('quickSnow').stills === 1
+  && by('shortSnow') && by('shortSnow').clips === 1 && by('shortSnow').stills === 1);
+check('a clip is refused for a video too short for one', post({ token: T, src: 'quickSnow', kind: 'clip', n: 1, data: mp4(50000) }).error === 'not wanted for this video');
 check('a video filmed too long ago for the TV gets nothing, even if uploaded this week', !by('oldFilm') && by('weekOld') && by('weekOld').stills === 1);
 check('newest first, and the list says how to fetch', todo.todo[0].id === 'snowHuge' || todo.todo[0].id === 'tooBig' || todo.v === 2 && todo.chunk === 16 * MB && todo.maxClips === 3 && todo.maxStills === 2, 'first: ' + todo.todo[0].id);
 
@@ -223,6 +229,8 @@ check('snow day: only new clips are shown, no older ones', onlyNew && [...seen.v
 check('snow day: every new clip and still is on screen at some point during the day', snowClips.every(id => seen.v.has(id)) && snowStills.every(id => seen.p.has(id)), seen.v.size + ' clips, ' + seen.p.size + ' photos seen');
 check('each hour half of the clips move on', overlap);
 
+run('libraryReport()');
+check('the library report says why new videos are left out', logs.some(l => /new videos left out: .*IMG_9770\.MOV: too short \(0\.8 s\).*IMG_9760\.MOV: Drive is still processing it|new videos left out: .*IMG_9760\.MOV: Drive is still processing it.*IMG_9770\.MOV: too short/.test(l)), logs.find(l => /new videos left out/.test(l)));
 run('setupConverter()');
 check('setup prints what is waiting', logs.some(l => /Videos waiting: \d+ for short clips, \d+ for still photos/.test(l)), logs[logs.length - 1]);
 
