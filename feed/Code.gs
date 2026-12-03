@@ -163,7 +163,9 @@ function library_() {
   const hit = cache.get(LIB_KEY);
   if (hit) return JSON.parse(hit);
   const files = allFiles_(), taken = takenTimes_(files), here = {};
-  files.forEach(f => { here[f.id] = 1; });
+  files.forEach(f => { here[f.id] = f; });
+  // a clip or still counts as added when its video was added, so new ones don't push real new photos aside
+  const added = f => { const m = tvOf_(f); return m && here[m.src] ? created_(here[m.src]) : created_(f); };
   // a clip or still whose video has been deleted is left out as well
   const all = files.filter(f => { const m = tvOf_(f); return current_(taken[f.id]) && !(m && !here[m.src]); });
   // when the photo was taken (from the camera), or null if unknown
@@ -191,11 +193,11 @@ function library_() {
   // a still made from one of our own videos has no camera details, but it is a real moment
   const stillOk = f => { const m = tvOf_(f); return !!(m && m.still); };
   const photos = bestOf(all.filter(f => isPhoto_(f) && (f.tvCopy ? stillOk(f) : cameraShot_(f) && !(f.imageMediaMetadata && Math.max(f.imageMediaMetadata.width || 0, f.imageMediaMetadata.height || 0) < 1200))),
-    f => (f.starred ? 1e12 : 0) + Number(f.size || 0)).map(f => [f.id, created_(f)]);
+    f => (f.starred ? 1e12 : 0) + Number(f.size || 0)).map(f => [f.id, added(f)]);
   // videos: short clips the TV can play smoothly (1080p or smaller); starred ones come first
   const videos = all.filter(f => isVideo_(f) && !screenRec_(f) && Number(f.size || 0) <= SHORT_VIDEO_MB * 1048576
       && Number(vm_(f).durationMillis || 0) >= 2500 && px_(f) > 0 && px_(f) <= MAX_VIDEO_PX)
-    .map(f => [f.id, f.name, Number(f.size || 0), f.starred ? 1 : 0, created_(f)]);
+    .map(f => [f.id, f.name, Number(f.size || 0), f.starred ? 1 : 0, added(f)]);
   const res = {};
   all.filter(isVideo_).forEach(f => { const k = px_(f) || 'unknown'; res[k] = (res[k] || 0) + 1; });
   // a fixed shuffle, so each day mixes moments from different days and events
@@ -278,7 +280,9 @@ function work_() {
   const cache = CacheService.getScriptCache(), hit = cache.get(WORK_KEY);
   if (hit) return JSON.parse(hit);
   const since = Date.now() / 1000 - STILLS_DAYS * 86400;
-  const list = allFiles_().filter(f => !f.tvCopy && isVideo_(f) && !screenRec_(f) && secs_(f) >= 2.5 && px_(f) > 0 && mb_(f) <= MAX_SOURCE_MB)
+  const files = allFiles_(), taken = takenTimes_(files);
+  // only videos the TV would show: taken in the last MAX_AGE_DAYS days, and not from a past holiday
+  const list = files.filter(f => !f.tvCopy && isVideo_(f) && !screenRec_(f) && secs_(f) >= 2.5 && px_(f) > 0 && mb_(f) <= MAX_SOURCE_MB && current_(taken[f.id]))
     .map(f => ({ id: f.id, name: f.name, size: Number(f.size || 0), secs: Math.round(secs_(f) * 10) / 10, starred: f.starred ? 1 : 0, at: created_(f),
       needsClip: px_(f) > MAX_VIDEO_PX || mb_(f) > SHORT_VIDEO_MB ? 1 : 0, recent: created_(f) >= since ? 1 : 0 }))
     .filter(v => v.needsClip || v.recent)
