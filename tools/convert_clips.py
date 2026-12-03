@@ -11,6 +11,8 @@ waiting, fetches each one (big videos arrive in pieces), and with ffmpeg:
 
 It sends them back to the feed, which keeps them in the Drive subfolder
 "TV clips (made automatically)". The TV starts using them within about 20 minutes.
+When it has finished its list it asks again, so videos uploaded while it runs are done too.
+Several copies can run side by side (SHARD="0/3", "1/3", "2/3"); each takes its own share.
 
 Runs every night from .github/workflows/tv-clips.yml. Needs two settings:
   FEED_URL    the feed's web app address (the same one as in index.html)
@@ -26,6 +28,7 @@ import tempfile
 import time
 import urllib.parse
 import urllib.request
+import zlib
 from concurrent.futures import ThreadPoolExecutor
 
 URL = os.environ.get("FEED_URL", "").strip()
@@ -36,6 +39,8 @@ SECONDS = 8        # the TV shows up to 4 seconds of each clip
 SHORT_SIDE = 720   # clips
 STILL_SIDE = 1920  # still photos (long side)
 PIECES_AT_ONCE = int(os.environ.get("PIECES_AT_ONCE", "4"))   # pieces of a big video fetched together
+SHARD = os.environ.get("SHARD", "0/1")                  # "k/N": worker k of N running side by side, each with its own share
+IDLE_WAIT_MIN = float(os.environ.get("IDLE_WAIT_MIN", "0"))   # when nothing is left, keep looking this long for videos still uploading
 
 
 def call(params=None, body=None, timeout=300, tries=3):
@@ -161,70 +166,98 @@ def send(clip, kind, n, path):
         raise RuntimeError(saved.get("error", "save failed"))
 
 
+def ask():
+    todo = json.loads(call({"todo": 1, "token": TOKEN}))
+    if "error" in todo:
+        raise PermissionError(todo["error"])
+    return todo
+
+
 def main():
     if not URL or not TOKEN:
         print("FEED_URL / FEED_TOKEN are not set; nothing to do.")
         return 0
-    todo = json.loads(call({"todo": 1, "token": TOKEN}))
-    if "error" in todo:
-        print("Feed said:", todo["error"])
+    try:
+        todo = ask()
+    except PermissionError as e:
+        print("Feed said:", e)
         return 1
     new_feed = todo.get("v", 1) >= 2
     chunk = todo.get("chunk", 0) if new_feed else 0
     max_clips = todo.get("maxClips", 1) if new_feed else 1
     max_stills = todo.get("maxStills", 0) if new_feed else 0
     max_bytes = todo.get("maxClipBytes", 12 * 1048576)
-    clips = todo["todo"][:MAX_PER_RUN]
-    print(f"{todo['remaining']} video(s) waiting; working on {len(clips)} now.")
-    started, done, failed, made_clips, made_stills = time.time(), 0, 0, 0, 0
+    part, parts = (int(x) for x in SHARD.split("/"))
+    mine = lambda clip: zlib.crc32(clip["id"].encode()) % parts == part   # the same video always goes to the same worker
+    print(f"{todo['remaining']} video(s) waiting" + (f"; this is worker {part + 1} of {parts}." if parts > 1 else "."))
+    started, done, failed, made_clips, made_stills, n = time.time(), 0, 0, 0, 0, 0
+    tried, idle_since = set(), None
     with tempfile.TemporaryDirectory() as tmp:
-        for n, clip in enumerate(clips, 1):
-            if time.time() - started > BUDGET_MIN * 60:
-                print(f"Out of time for this run after {n - 1} video(s); the rest wait for the next run.")
+        while True:
+            batch = [c for c in todo["todo"] if c["id"] not in tried and mine(c)]
+            if not batch:
+                # nothing left for this worker; videos may still be uploading, so look again for a while
+                idle_since = idle_since or time.time()
+                if not new_feed or time.time() - idle_since >= IDLE_WAIT_MIN * 60 or time.time() - started > BUDGET_MIN * 60:
+                    break
+                time.sleep(min(60, max(1, IDLE_WAIT_MIN * 30)))
+                todo = ask()
+                continue
+            idle_since = None
+            for clip in batch:
+                if n >= MAX_PER_RUN or time.time() - started > BUDGET_MIN * 60:
+                    print(f"Out of time for this run after {n} video(s); the rest wait for the next run.")
+                    batch = None
+                    break
+                tried.add(clip["id"])
+                n += 1
+                src = os.path.join(tmp, "in.mov")
+                want_clips = bool(clip.get("clips", 1)) if new_feed else True
+                want_stills = bool(clip.get("stills")) and max_stills > 0
+                try:
+                    download(clip, src, chunk)
+                    seconds, hdr = probe(src)
+                    notes = []
+                    if want_stills:
+                        # number 1 is sent last: the feed takes "number 1 is there" to mean the video is finished
+                        times = still_times(seconds, max_stills)
+                        for k in range(len(times), 0, -1):
+                            dst = os.path.join(tmp, f"still{k}.jpg")
+                            if still(src, dst, times[k - 1], hdr, tmp):
+                                send(clip, "still", k, dst)
+                                made_stills += 1
+                            elif k == 1:
+                                raise RuntimeError("ffmpeg could not take a still photo")
+                        notes.append(f"{len(times)} still(s)")
+                    if want_clips:
+                        starts = clip_starts(seconds, max_clips)
+                        for k in range(len(starts), 0, -1):
+                            dst = os.path.join(tmp, f"clip{k}.mp4")
+                            if cut(src, dst, starts[k - 1], hdr, max_bytes):
+                                if new_feed:
+                                    send(clip, "clip", k, dst)
+                                else:   # the first version of the feed takes one clip per video and no numbers
+                                    with open(dst, "rb") as f:
+                                        saved = json.loads(call(body={"token": TOKEN, "src": clip["id"], "data": base64.b64encode(f.read()).decode()}))
+                                    if not saved.get("ok"):
+                                        raise RuntimeError(saved.get("error", "save failed"))
+                                made_clips += 1
+                            elif k == 1:
+                                raise RuntimeError("ffmpeg could not convert it")
+                        notes.append(f"{len(starts)} clip(s)")
+                    done += 1
+                    print(f"[{n}] {clip['name']}: {os.path.getsize(src) // 1048576} MB, {seconds:.0f} s -> {', '.join(notes) or 'nothing needed'}")
+                except Exception as e:  # one bad video shouldn't stop the rest
+                    failed += 1
+                    print(f"[{n}] {clip['name']}: skipped ({e})")
+                finally:
+                    if os.path.exists(src):
+                        os.remove(src)
+            if batch is None or not new_feed:   # out of time, or the first feed (one list per run)
                 break
-            src = os.path.join(tmp, "in.mov")
-            want_clips = bool(clip.get("clips", 1)) if new_feed else True
-            want_stills = bool(clip.get("stills")) and max_stills > 0
-            try:
-                download(clip, src, chunk)
-                seconds, hdr = probe(src)
-                notes = []
-                if want_stills:
-                    # number 1 is sent last: the feed takes "number 1 is there" to mean the video is finished
-                    times = still_times(seconds, max_stills)
-                    for k in range(len(times), 0, -1):
-                        dst = os.path.join(tmp, f"still{k}.jpg")
-                        if still(src, dst, times[k - 1], hdr, tmp):
-                            send(clip, "still", k, dst)
-                            made_stills += 1
-                        elif k == 1:
-                            raise RuntimeError("ffmpeg could not take a still photo")
-                    notes.append(f"{len(times)} still(s)")
-                if want_clips:
-                    starts = clip_starts(seconds, max_clips)
-                    for k in range(len(starts), 0, -1):
-                        dst = os.path.join(tmp, f"clip{k}.mp4")
-                        if cut(src, dst, starts[k - 1], hdr, max_bytes):
-                            if new_feed:
-                                send(clip, "clip", k, dst)
-                            else:   # the first version of the feed takes one clip per video and no numbers
-                                with open(dst, "rb") as f:
-                                    saved = json.loads(call(body={"token": TOKEN, "src": clip["id"], "data": base64.b64encode(f.read()).decode()}))
-                                if not saved.get("ok"):
-                                    raise RuntimeError(saved.get("error", "save failed"))
-                            made_clips += 1
-                        elif k == 1:
-                            raise RuntimeError("ffmpeg could not convert it")
-                    notes.append(f"{len(starts)} clip(s)")
-                done += 1
-                print(f"[{n}/{len(clips)}] {clip['name']}: {os.path.getsize(src) // 1048576} MB, {seconds:.0f} s -> {', '.join(notes) or 'nothing needed'}")
-            except Exception as e:  # one bad video shouldn't stop the rest
-                failed += 1
-                print(f"[{n}/{len(clips)}] {clip['name']}: skipped ({e})")
-            finally:
-                if os.path.exists(src):
-                    os.remove(src)
-    print(f"Done: {done} video(s) finished ({made_clips} clips, {made_stills} stills), {failed} skipped, {todo['remaining'] - done} still waiting.")
+            todo = ask()   # anything new since (uploads still arriving)?
+    left = todo["remaining"] - (0 if new_feed else done)
+    print(f"Done: {done} video(s) finished ({made_clips} clips, {made_stills} stills), {failed} skipped; about {max(0, left)} still waiting (all workers).")
     return 0
 
 
