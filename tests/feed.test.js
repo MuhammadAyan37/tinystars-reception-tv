@@ -229,6 +229,12 @@ check('snow day: only new clips are shown, no older ones', onlyNew && [...seen.v
 check('snow day: every new clip and still is on screen at some point during the day', snowClips.every(id => seen.v.has(id)) && snowStills.every(id => seen.p.has(id)), seen.v.size + ' clips, ' + seen.p.size + ' photos seen');
 check('each hour half of the clips move on', overlap);
 
+// a stale saved list (from before an upload or an older script version) doesn't make a real video "unknown"
+cacheStore['work1'] = JSON.stringify([]);
+check('a video missing from a stale saved list can still be fetched and saved', typeof get({ src: 'shortSnow', token: T, from: '0' }) === 'string'
+  && post({ token: T, src: 'shortSnow', kind: 'clip', n: 1, data: mp4(50000) }).ok === true);
+check('a video that really is not on the list is still refused', get({ src: 'camPhoto', token: T, from: '0' }).error === 'not a clip to convert');
+
 run('libraryReport()');
 check('the library report says why new videos are left out', logs.some(l => /new videos left out: .*IMG_9770\.MOV: too short \(0\.8 s\).*IMG_9760\.MOV: Drive is still processing it|new videos left out: .*IMG_9760\.MOV: Drive is still processing it.*IMG_9770\.MOV: too short/.test(l)), logs.find(l => /new videos left out/.test(l)));
 run('setupConverter()');
