@@ -126,7 +126,9 @@ def cut(src, dst, start, hdr, max_bytes):
     """One short 720p clip starting at `start` seconds."""
     scale = f"scale='if(gt(iw,ih),-2,{SHORT_SIDE})':'if(gt(iw,ih),{SHORT_SIDE},-2)'"
     plain = f"{scale},fps=30,format=yuv420p"
-    for chain in ([TONEMAP + plain, plain] if hdr else [plain]):   # plain conversion if tone-mapping isn't available
+    # tone-map after shrinking to 720p: about 5x faster than at 4K, and the picture looks the same on the TV
+    mapped = f"fps=30,{scale}," + TONEMAP + "format=yuv420p"
+    for chain in ([mapped, plain] if hdr else [plain]):   # plain conversion if tone-mapping isn't available
         for crf in ("23", "28"):                                     # a busy scene that comes out too heavy is squeezed harder
             cmd = ["ffmpeg", "-v", "error", "-y", "-ss", f"{start:.2f}", "-i", src, "-t", str(SECONDS), "-vf", chain, "-an",
                    "-c:v", "libx264", "-profile:v", "main", "-preset", "medium", "-crf", crf,
@@ -143,9 +145,10 @@ def still(src, dst, at, hdr, tmp):
     """One still photo near `at` seconds: the sharpest of a few frames around that moment."""
     scale = f"scale='if(gt(iw,ih),min({STILL_SIDE},iw),-2)':'if(gt(iw,ih),-2,min({STILL_SIDE},ih))'"
     plain = f"fps=5,{scale},format=yuvj420p"
+    mapped = "fps=5," + TONEMAP + f"{scale},format=yuvj420p"   # only the 6 frames used are tone-mapped, at full size
     for old in glob.glob(os.path.join(tmp, "frame_*.jpg")):
         os.remove(old)
-    for chain in ([TONEMAP + plain, plain] if hdr else [plain]):
+    for chain in ([mapped, plain] if hdr else [plain]):
         cmd = ["ffmpeg", "-v", "error", "-y", "-ss", f"{max(0.0, at - 0.6):.2f}", "-i", src, "-t", "1.2", "-vf", chain,
                "-q:v", "2", os.path.join(tmp, "frame_%02d.jpg")]
         frames = glob.glob(os.path.join(tmp, "frame_*.jpg")) if subprocess.run(cmd).returncode == 0 else []
