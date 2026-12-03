@@ -39,6 +39,7 @@ def info(path):
 
 class Feed(http.server.BaseHTTPRequestHandler):
     videos, saved, order, new, requests = {}, {}, [], True, []
+    late, asked = None, 0   # a video that "finishes uploading" on the third look at the list
 
     def log_message(self, *a):
         pass
@@ -53,6 +54,9 @@ class Feed(http.server.BaseHTTPRequestHandler):
         if q.get("token") != TOKEN:
             return self.answer(json.dumps({"error": "not allowed"}))
         if "todo" in q:
+            Feed.asked += 1
+            if Feed.late and Feed.asked >= 3:
+                Feed.videos.update(Feed.late); Feed.late = None
             items = [dict(id=k, name=v["name"], size=os.path.getsize(v["path"]), secs=v["secs"], clips=v["clips"], stills=v["stills"]) for k, v in Feed.videos.items()]
             if Feed.new:
                 return self.answer(json.dumps({"v": 2, "chunk": CHUNK, "maxClips": 3, "maxStills": 2, "maxClipBytes": 12 * 1048576, "todo": items, "remaining": len(items)}))
@@ -146,6 +150,23 @@ def main():
         Feed.new, Feed.saved, Feed.order = True, {}, []
         code, log = run_converter(port, {"BUDGET_MIN": "0"})
         check("stops when the time for one run is used up", code == 0 and "Out of time" in log and len({n.split("~")[0].split(".")[0] for n in Feed.saved}) <= 1)
+
+        # ---- three workers side by side: each takes its own share, nothing is done twice
+        everything = dict(Feed.videos)
+        Feed.videos = {k: everything[k] for k in ("short4k", "portrait", "small", "broken")}
+        shares = []
+        for k in range(3):
+            Feed.saved, Feed.order = {}, []
+            code, log = run_converter(port, {"SHARD": f"{k}/3"})
+            shares.append({n.split("~")[0].split(".")[0][3:] for n in Feed.saved} | ({"broken"} if "IMG_0005.MOV: skipped" in log else set()))
+        check("workers split the videos between them with none done twice",
+              all(not (shares[a] & shares[b]) for a in range(3) for b in range(a + 1, 3)) and set().union(*shares) == set(Feed.videos), str(shares))
+
+        # ---- a video that is still uploading when the run starts is done once it arrives
+        Feed.videos, Feed.late, Feed.asked, Feed.saved, Feed.order = {"short4k": everything["short4k"]}, {"small": everything["small"]}, 0, {}, []
+        code, log = run_converter(port, {"IDLE_WAIT_MIN": "0.1"})
+        check("a video uploaded during the run is picked up", code == 0 and "tv_small~f1.jpg" in Feed.saved and "tv_short4k.mp4" in Feed.saved, log.strip().splitlines()[-1])
+        Feed.videos = everything
 
         # ---- wrong password
         env_log = run_converter(port, {"FEED_TOKEN": "wrong"})

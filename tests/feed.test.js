@@ -43,6 +43,7 @@ const folderApi = id => ({
   }
 });
 
+let fakeHour = null;   // set to try a given hour of the day
 const cacheStore = {}, props = { CONVERTER_TOKEN: 'secret-token' }, logs = [];
 let driveCalls = 0;
 const ctx = {
@@ -60,6 +61,7 @@ const ctx = {
     getUuid: () => 'uuid',
     formatDate: (d, tz, fmt) => {
       const p = {}; new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(d).forEach(x => { p[x.type] = x.value; });
+      if (fmt === 'H') return String(fakeHour !== null ? fakeHour : Number(new Intl.DateTimeFormat('en-CA', { timeZone: tz, hour: 'numeric', hourCycle: 'h23' }).format(d)));
       return fmt === 'MM-dd' ? p.month + '-' + p.day : fmt === 'yyyy' ? p.year : fmt === 'yyyy-MM-dd' ? p.year + '-' + p.month + '-' + p.day : d.toDateString().slice(4, 10);
     }
   },
@@ -167,7 +169,7 @@ check('clips from long videos are shown, the originals are not',
 check('a new clip that already plays is shown as it is', day.videos.includes('hdNew'));
 const pos = n => day.videos.indexOf(idOf(n));
 check("every new video's first clip comes before the extra clips", Math.max(pos('tv_snowLong.mp4'), pos('tv_snowHuge.mp4'), pos('tv_snowShort.mp4'), day.videos.indexOf('hdNew')) < Math.min(pos('tv_snowHuge~2.mp4'), pos('tv_snowHuge~3.mp4')));
-check('at most 12 clips a day', day.videos.length <= 12 && day.counts.newClips >= 5, 'new clips: ' + day.counts.newClips);
+check('at least 12 clips (or all there are), at most 30 at once', day.videos.length >= Math.min(12, day.counts.bestVideos) && day.videos.length <= 30 && day.counts.newClips >= 5, day.videos.length + ' clips, new: ' + day.counts.newClips);
 check('the TV can fetch a still and a clip', get({ photo: 'camPhoto' }).error === 'preview not ready' && typeof get({ video: idOf('tv_snowHuge~2.mp4'), raw: 1 }) === 'string');
 
 // a still counts as added when its video was added
@@ -190,6 +192,36 @@ check('deleting a video removes its clips and stills from the TV', !['tv_snowHug
 drive.push({ id: 'odd1', name: 'tv_snowLong~f9x.jpg', mimeType: 'image/jpeg', size: String(MB), createdTime: daysAgo(0), parent: TVF, imageMediaMetadata: { width: 1920, height: 1080 } });
 clearCache();
 check('a picture with a look-alike name is not shown', !get({}).photos.includes('odd1'));
+
+// a video that finishes uploading shows up in the converter's list straight away (no waiting for the cache)
+get({ todo: 1, token: T });
+video('justUploaded', 'IMG_9790.MOV', 33, 3840, 6, 0.01);
+todo = get({ todo: 1, token: T });
+check("a video uploaded a moment ago is in the converter's next list", !!by('justUploaded') && by('justUploaded').clips === 1 && by('justUploaded').stills === 1);
+
+// a snow day: 50 new videos, each with a clip and one or two stills, more than the TV holds at once
+for (let i = 0; i < 50; i++) {
+  video('sv' + i, 'IMG_' + (9800 + i) + '.MOV', 30, 3840, 8, 0.2);
+  drive.push({ id: 'svc' + i, name: 'tv_sv' + i + '.mp4', mimeType: 'video/mp4', size: String(MB), createdTime: daysAgo(0.1), parent: TVF, videoMediaMetadata: { width: 1280, height: 720, durationMillis: '8000' } });
+  for (let k = 1; k <= (i < 30 ? 2 : 1); k++) drive.push({ id: 'svf' + i + '_' + k, name: 'tv_sv' + i + '~f' + k + '.jpg', mimeType: 'image/jpeg', size: String(MB), createdTime: daysAgo(0.1), parent: TVF, imageMediaMetadata: { width: 1920, height: 1080 } });
+}
+clearCache();
+const snowClips = Array.from({ length: 50 }, (_, i) => 'svc' + i), snowStills = drive.filter(f => /^svf/.test(f.id)).map(f => f.id);
+const seen = { v: new Set(), p: new Set() }, sizes = [];
+let onlyNew = true, overlap = true, prev = null;
+for (let h = 7; h <= 17; h++) {         // through the daycare day
+  fakeHour = h;
+  const d = get({});
+  d.videos.forEach(id => seen.v.add(id)); d.photos.forEach(id => seen.p.add(id)); sizes.push(d.videos.length + '/' + d.photos.length);
+  if (d.videos.includes('oldDoneCopy')) onlyNew = false;
+  if (prev && d.videos.filter(id => prev.includes(id)).length !== 15) overlap = false;
+  prev = d.videos;
+}
+fakeHour = null;
+check('snow day: the TV holds 30 clips and 60 photos at a time', sizes.every(x => x === '30/60'), sizes.join(' '));
+check('snow day: only new clips are shown, no older ones', onlyNew && [...seen.v].every(id => !/^(oldDoneCopy|hdLongOld)$/.test(id)));
+check('snow day: every new clip and still is on screen at some point during the day', snowClips.every(id => seen.v.has(id)) && snowStills.every(id => seen.p.has(id)), seen.v.size + ' clips, ' + seen.p.size + ' photos seen');
+check('each hour half of the clips move on', overlap);
 
 run('setupConverter()');
 check('setup prints what is waiting', logs.some(l => /Videos waiting: \d+ for short clips, \d+ for still photos/.test(l)), logs[logs.length - 1]);
