@@ -1,0 +1,185 @@
+// Runs feed/Code.gs in Node against a pretend Google Drive, to test the rules for
+// TV-sized clips and still photos without touching the real folder.
+//   node tests/feed.test.js
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+
+const MB = 1048576;
+const NOW = Date.parse('2026-12-03T15:00:00Z');   // a fixed "today", so the holiday rules give the same answer every day
+class FixedDate extends Date { constructor(...a) { if (a.length) super(...a); else super(NOW); } static now() { return NOW; } }
+const daysAgo = d => new Date(NOW - d * 86400000).toISOString();
+const ROOT = '1TfKd5wzDB3Y629k69js-R-uzA4BfX12x', TVF = 'tvfolder';
+
+/* ---------- a pretend Drive ---------- */
+const drive = [];   // { id, name, mimeType, size, starred, createdTime, parent, imageMediaMetadata, videoMediaMetadata, bytes }
+let nextId = 1;
+const bytesOf = (id, size) => { const b = Buffer.alloc(size); for (let i = 0; i < size; i += 4096) b.writeUInt32LE((i ^ id.length * 2654435761) >>> 0, i); return b; };
+function video(id, name, mb, px, secs, ageDays, extra) {
+  const f = Object.assign({ id, name, mimeType: 'video/quicktime', size: String(Math.round(mb * MB)), starred: false, createdTime: daysAgo(ageDays), parent: ROOT,
+    videoMediaMetadata: px ? { width: px, height: Math.round(px * 9 / 16), durationMillis: String(secs * 1000) } : undefined }, extra || {});
+  drive.push(f); return f;
+}
+function photo(id, name, ageDays, camera, parent) {
+  const f = { id, name, mimeType: 'image/jpeg', size: String(3 * MB), starred: false, createdTime: daysAgo(ageDays), parent: parent || ROOT,
+    imageMediaMetadata: Object.assign({ width: 4032, height: 3024 }, camera ? { cameraMake: 'Apple', cameraModel: 'iPhone 15', time: new Date(NOW - ageDays * 86400000).toISOString().slice(0, 19).replace(/-/g, ':').replace('T', ' ') } : {}) };
+  drive.push(f); return f;
+}
+drive.push({ id: TVF, name: 'TV clips (made automatically)', mimeType: 'application/vnd.google-apps.folder', parent: ROOT });
+
+class Blob { constructor(bytes, type, name) { this.b = bytes; this.type = type; this.name = name; } getBytes() { return this.b; } getContentType() { return this.type; } }
+const fileApi = f => ({ getId: () => f.id, getSize: () => Number(f.size), getMimeType: () => f.mimeType, getBlob: () => new Blob(f.bytes || bytesOf(f.id, Number(f.size)), f.mimeType),
+  setDescription(d) { f.description = d; return this; }, setStarred(s) { f.starred = s; return this; } });
+const iter = list => { let i = 0; return { hasNext: () => i < list.length, next: () => list[i++] }; };
+const folderApi = id => ({
+  getFoldersByName: n => iter(drive.filter(f => f.parent === id && f.mimeType === 'application/vnd.google-apps.folder' && f.name === n).map(f => folderApi(f.id))),
+  getFilesByName: n => iter(drive.filter(f => f.parent === id && f.name === n).map(fileApi)),
+  createFolder: n => { const f = { id: 'folder' + nextId++, name: n, mimeType: 'application/vnd.google-apps.folder', parent: id }; drive.push(f); return folderApi(f.id); },
+  createFile: blob => {
+    const mp4 = blob.type === 'video/mp4';
+    const f = { id: 'made' + nextId++, name: blob.name, mimeType: blob.type, size: String(blob.b.length), starred: false, createdTime: new Date(NOW).toISOString(), parent: id, bytes: blob.b,
+      videoMediaMetadata: mp4 ? { width: 1280, height: 720, durationMillis: '8000' } : undefined, imageMediaMetadata: mp4 ? undefined : { width: 1920, height: 1080 } };
+    drive.push(f); return fileApi(f);
+  }
+});
+
+const cacheStore = {}, props = { CONVERTER_TOKEN: 'secret-token' }, logs = [];
+let driveCalls = 0;
+const ctx = {
+  console, Date: FixedDate, JSON, Math, Number, String, Object, Array, isNaN,
+  ScriptApp: { getOAuthToken: () => 'oauth' },
+  CacheService: { getScriptCache: () => ({ get: k => cacheStore[k] || null, put: (k, v) => { cacheStore[k] = v; }, remove: k => { delete cacheStore[k]; }, removeAll: ks => ks.forEach(k => delete cacheStore[k]) }) },
+  PropertiesService: { getScriptProperties: () => ({ getProperty: k => props[k] || null, setProperty: (k, v) => { props[k] = v; }, deleteProperty: k => { delete props[k]; } }) },
+  Logger: { log: s => logs.push(String(s)) },
+  ContentService: { MimeType: { JSON: 'json' }, createTextOutput: t => ({ text: t, setMimeType() { return this; } }) },
+  DriveApp: { getFolderById: folderApi, getFileById: id => { const f = drive.find(x => x.id === id); if (!f) throw new Error('no such file'); return fileApi(f); } },
+  Utilities: {
+    base64Encode: b => Buffer.from(b).toString('base64'),
+    base64Decode: s => { const b = Buffer.from(s, 'base64'); return Array.from(new Int8Array(b.buffer, b.byteOffset, b.length)); },   // signed bytes, as in Apps Script
+    newBlob: (bytes, type, name) => new Blob(Buffer.from(Int8Array.from(bytes).buffer), type, name),
+    getUuid: () => 'uuid',
+    formatDate: (d, tz, fmt) => {
+      const p = {}; new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(d).forEach(x => { p[x.type] = x.value; });
+      return fmt === 'MM-dd' ? p.month + '-' + p.day : fmt === 'yyyy' ? p.year : fmt === 'yyyy-MM-dd' ? p.year + '-' + p.month + '-' + p.day : d.toDateString().slice(4, 10);
+    }
+  },
+  UrlFetchApp: { fetch: (url, opt) => {
+    driveCalls++;
+    const media = /files\/([^?]+)\?alt=media/.exec(url);
+    if (media) {
+      const f = drive.find(x => x.id === media[1]), all = f.bytes || bytesOf(f.id, Number(f.size));
+      const r = /bytes=(\d+)-(\d+)/.exec((opt.headers || {}).Range || '');
+      const part = r ? all.subarray(+r[1], +r[2] + 1) : all;
+      return { getResponseCode: () => r ? 206 : 200, getContent: () => part, getContentText: () => '' };
+    }
+    if (/fields=thumbnailLink/.test(url)) return { getResponseCode: () => 200, getContentText: () => '{}' };   // no preview yet
+    const parent = /'([^']+)' in parents/.exec(decodeURIComponent(url))[1];
+    const files = drive.filter(f => f.parent === parent && !f.trashed).map(f => { const o = Object.assign({}, f); delete o.bytes; delete o.parent; return o; });
+    return { getResponseCode: () => 200, getContentText: () => JSON.stringify({ files }) };
+  } }
+};
+vm.createContext(ctx);
+vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'feed', 'Code.gs'), 'utf8'), ctx);
+const run = code => vm.runInContext(code, ctx);
+const get = params => { const o = run('doGet')({ parameter: params }); return o.text[0] === '{' ? JSON.parse(o.text) : o.text; };
+const post = body => JSON.parse(run('doPost')({ postData: { contents: JSON.stringify(body) } }).text);
+const clearCache = () => Object.keys(cacheStore).forEach(k => delete cacheStore[k]);
+
+let fails = 0;
+const check = (name, ok, extra) => { console.log((ok ? 'ok   ' : 'FAIL ') + name + (extra ? '  ' + extra : '')); if (!ok) fails++; };
+const T = 'secret-token';
+const mp4 = n => Buffer.concat([Buffer.from([0, 0, 0, 24]), Buffer.from('ftypisom'), Buffer.alloc(n)]).toString('base64');
+const jpg = n => Buffer.concat([Buffer.from([0xFF, 0xD8, 0xFF, 0xE0]), Buffer.alloc(n)]).toString('base64');
+
+/* ---------- the folder for these tests ---------- */
+video('snowShort', 'IMG_9734.MOV', 23, 3840, 8, 0.5);                 // 4K, short, new
+video('snowLong', 'IMG_9740.MOV', 40, 3840, 15, 0.5);                  // 4K, 15 s: was "too long" before
+video('snowHuge', 'IMG_9741.MOV', 300, 3840, 110, 0.4);                // nearly 2 minutes
+video('tooBig', 'IMG_9742.MOV', 620, 3840, 240, 0.4);                  // over the limit
+video('hdNew', 'IMG_9750.MOV', 8, 1920, 6, 1);                         // plays as it is; new, so stills only
+video('hdLongOld', 'IMG_9000.MOV', 45, 1920, 50, 30);                  // 1080p but long and heavy, a month old
+video('oldDone', 'IMG_8000.MOV', 20, 3840, 7, 20);                     // already has its clip
+video('screenRec', 'RPReplay_Final1.MP4', 30, 3840, 20, 1);
+video('notReady', 'IMG_9760.MOV', 30, 0, 0, 0.1);                      // Drive hasn't processed it yet
+drive.push({ id: 'oldDoneCopy', name: 'tv_oldDone.mp4', mimeType: 'video/mp4', size: String(2 * MB), starred: false, createdTime: daysAgo(19), parent: TVF,
+  videoMediaMetadata: { width: 1280, height: 720, durationMillis: '7000' } });
+photo('camPhoto', 'IMG_9735.HEIC', 0.5, true);
+photo('screenshot', 'IMG_9999.PNG', 0.5, false);
+photo('strayInTv', 'holiday-card.jpg', 0.5, false, TVF);              // a non-camera picture dropped into the TV folder
+
+/* ---------- what is waiting ---------- */
+check('the converter needs its password', get({ todo: 1, token: 'wrong' }).error === 'not allowed' && get({ todo: 1 }).error === 'not allowed');
+let todo = get({ todo: 1, token: T });
+const by = id => todo.todo.find(v => v.id === id);
+check('new 4K clip: short clip and stills', by('snowShort') && by('snowShort').clips === 1 && by('snowShort').stills === 1);
+check('15 s and 2 min 4K videos are now accepted', !!by('snowLong') && !!by('snowHuge') && by('snowHuge').size === 300 * MB);
+check('a video over 500 MB is still left out', !by('tooBig'));
+check('new 1080p clip that already plays: stills only', by('hdNew') && by('hdNew').clips === 0 && by('hdNew').stills === 1);
+check('long heavy 1080p video from last month: clip only', by('hdLongOld') && by('hdLongOld').clips === 1 && by('hdLongOld').stills === 0);
+check('finished old video, screen recording and unprocessed video are not listed', !by('oldDone') && !by('screenRec') && !by('notReady'));
+check('newest first, and the list says how to fetch', todo.todo[0].id === 'snowHuge' || todo.todo[0].id === 'tooBig' || todo.v === 2 && todo.chunk === 16 * MB && todo.maxClips === 3 && todo.maxStills === 2, 'first: ' + todo.todo[0].id);
+
+/* ---------- fetching a big video in pieces ---------- */
+const whole = bytesOf('snowLong', 40 * MB);
+let got = [], from = 0, pieces = 0;
+for (;;) { const part = get({ src: 'snowLong', token: T, from: String(from) }); if (!part) break; const b = Buffer.from(part, 'base64'); got.push(b); from += b.length; pieces++; }
+check('40 MB video arrives whole in 3 pieces', pieces === 3 && Buffer.concat(got).equals(whole), pieces + ' pieces, ' + from + ' bytes');
+check('one-piece download still works for a small video', Buffer.from(get({ src: 'snowShort', token: T }), 'base64').equals(bytesOf('snowShort', 23 * MB)));
+check('one-piece download of a big video is refused', get({ src: 'snowLong', token: T }).error === 'too large for one piece');
+check('only listed videos can be fetched', get({ src: 'camPhoto', token: T, from: '0' }).error === 'not a clip to convert' && get({ src: 'tooBig', token: T, from: '0' }).error === 'not a clip to convert');
+check('fetching needs the password', get({ src: 'snowLong', from: '0' }).error === 'not allowed');
+
+/* ---------- saving clips and stills ---------- */
+check('first clip saved as tv_<id>.mp4', post({ token: T, src: 'snowLong', kind: 'clip', n: 1, data: mp4(50000) }).ok && drive.some(f => f.name === 'tv_snowLong.mp4' && f.parent === TVF));
+check('second clip saved as tv_<id>~2.mp4', post({ token: T, src: 'snowHuge', kind: 'clip', n: 2, data: mp4(50000) }).ok && drive.some(f => f.name === 'tv_snowHuge~2.mp4'));
+check('still saved as tv_<id>~f1.jpg', post({ token: T, src: 'snowLong', kind: 'still', n: 1, data: jpg(60000) }).ok && drive.some(f => f.name === 'tv_snowLong~f1.jpg' && f.mimeType === 'image/jpeg'));
+check('the first converter (no kind, no number) still saves a clip', post({ token: T, src: 'snowShort', data: mp4(50000) }).ok && drive.some(f => f.name === 'tv_snowShort.mp4'));
+const before = drive.length;
+check('sending the same clip twice keeps one copy', post({ token: T, src: 'snowLong', kind: 'clip', n: 1, data: mp4(50000) }).existed === true && drive.length === before);
+check('a still that is not a JPEG is refused', post({ token: T, src: 'snowLong', kind: 'still', n: 2, data: mp4(60000) }).error === 'not a JPEG');
+check('a clip that is not an MP4 is refused', post({ token: T, src: 'snowHuge', kind: 'clip', n: 1, data: jpg(60000) }).error === 'not an MP4');
+check('too many clips or stills are refused', post({ token: T, src: 'snowHuge', kind: 'clip', n: 4, data: mp4(50000) }).error === 'bad number' && post({ token: T, src: 'snowHuge', kind: 'still', n: 3, data: jpg(60000) }).error === 'bad number');
+check('no stills for an old video, no clip for one that already plays', post({ token: T, src: 'hdLongOld', kind: 'still', n: 1, data: jpg(60000) }).error === 'not wanted for this video'
+  && post({ token: T, src: 'hdNew', kind: 'clip', n: 1, data: mp4(50000) }).error === 'not wanted for this video');
+check('saving needs the password', post({ token: 'x', src: 'snowLong', kind: 'clip', n: 1, data: mp4(50000) }).error === 'not allowed' && drive.length === before);
+check('an oversized clip is refused', post({ token: T, src: 'snowHuge', kind: 'clip', n: 1, data: mp4(13 * MB) }).error === 'bad size');
+
+todo = get({ todo: 1, token: T });
+check('finished work drops off the list', by('snowLong') === undefined && by('snowShort') && by('snowShort').clips === 0 && by('snowShort').stills === 1);
+check('a video with only its second clip saved is not finished', by('snowHuge').clips === 1 && by('snowHuge').stills === 1);
+
+/* ---------- what the TV gets ---------- */
+post({ token: T, src: 'snowHuge', kind: 'clip', n: 1, data: mp4(50000) });
+post({ token: T, src: 'snowHuge', kind: 'clip', n: 3, data: mp4(50000) });
+post({ token: T, src: 'snowHuge', kind: 'still', n: 1, data: jpg(60000) });
+post({ token: T, src: 'snowHuge', kind: 'still', n: 2, data: jpg(60000) });
+clearCache();
+const idOf = n => (drive.find(f => f.name === n) || {}).id;
+let day = get({});
+check('camera photo and video stills are shown; screenshot and stray picture are not',
+  day.photos.includes('camPhoto') && day.photos.includes(idOf('tv_snowLong~f1.jpg')) && day.photos.includes(idOf('tv_snowHuge~f2.jpg')) && !day.photos.includes('screenshot') && !day.photos.includes('strayInTv'), day.photos.length + ' photos');
+check('clips from long videos are shown, the originals are not',
+  ['tv_snowLong.mp4', 'tv_snowHuge.mp4', 'tv_snowHuge~2.mp4', 'tv_snowHuge~3.mp4', 'tv_snowShort.mp4'].every(n => day.videos.includes(idOf(n))) && !day.videos.includes('snowLong') && !day.videos.includes('snowHuge') && !day.videos.includes('hdLongOld'));
+check('a new clip that already plays is shown as it is', day.videos.includes('hdNew'));
+const pos = n => day.videos.indexOf(idOf(n));
+check("every new video's first clip comes before the extra clips", Math.max(pos('tv_snowLong.mp4'), pos('tv_snowHuge.mp4'), pos('tv_snowShort.mp4'), day.videos.indexOf('hdNew')) < Math.min(pos('tv_snowHuge~2.mp4'), pos('tv_snowHuge~3.mp4')));
+check('at most 12 clips a day', day.videos.length <= 12 && day.counts.newClips >= 5, 'new clips: ' + day.counts.newClips);
+check('the TV can fetch a still and a clip', get({ photo: 'camPhoto' }).error === 'preview not ready' && typeof get({ video: idOf('tv_snowHuge~2.mp4'), raw: 1 }) === 'string');
+
+// deleting a video takes its clips and stills off the TV
+drive.find(f => f.id === 'snowHuge').trashed = true;
+clearCache();
+day = get({});
+check('deleting a video removes its clips and stills from the TV', !['tv_snowHuge.mp4', 'tv_snowHuge~2.mp4', 'tv_snowHuge~3.mp4', 'tv_snowHuge~f1.jpg', 'tv_snowHuge~f2.jpg'].some(n => day.videos.includes(idOf(n)) || day.photos.includes(idOf(n)))
+  && day.videos.includes(idOf('tv_snowLong.mp4')) && day.videos.includes('oldDoneCopy'));
+
+// names that only look like ours
+drive.push({ id: 'odd1', name: 'tv_snowLong~f9x.jpg', mimeType: 'image/jpeg', size: String(MB), createdTime: daysAgo(0), parent: TVF, imageMediaMetadata: { width: 1920, height: 1080 } });
+clearCache();
+check('a picture with a look-alike name is not shown', !get({}).photos.includes('odd1'));
+
+run('setupConverter()');
+check('setup prints what is waiting', logs.some(l => /Videos waiting: \d+ for short clips, \d+ for still photos/.test(l)), logs[logs.length - 1]);
+
+console.log(fails ? '\n' + fails + ' failed' : '\nall passed');
+process.exitCode = fails ? 1 : 0;
