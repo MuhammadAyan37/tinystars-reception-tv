@@ -31,6 +31,8 @@ const STILLS_DAYS = 7;      // "new" for still photos: added to the folder in th
 const CLIPS_PER_DAY = 12;   // the TV plays these back to back as a montage (at least this many a day)
 const CLIPS_AT_ONCE = 30;   // with more new clips than this, they take turns through the day (see today_)
 const TZ = 'America/Regina';
+const MIN_CLIP_SECS = 1.5;  // shorter videos are not shown as clips (accidental taps)
+const MIN_STILL_SECS = 1;   // ...but a new one of at least this long still gives a still photo
 const MAX_AGE_DAYS = 90;   // photos and clips taken longer ago than this are left out
 // Holiday photos and clips are shown until a few days after the holiday, then left out until next year.
 // Add a line to do the same for another event (dates are month-day; showUntil is when they drop off).
@@ -152,7 +154,7 @@ function current_(t) {
 //    and only the best of each is used: a starred photo first, otherwise the
 //    sharpest-looking one (largest file, since blurry photos compress smaller);
 //  - only real camera photos: screenshots, saved graphics and downloaded pictures (no camera
-//    details), small images, screen recordings and clips under 2.5 seconds are skipped;
+//    details), small images, screen recordings and clips under MIN_CLIP_SECS are skipped;
 //  - 4K and long videos are never sent to the TV (too heavy for the Fire TV Stick); the short
 //    720p clips made from them (TV clips folder) are used instead, and the still photos made
 //    from videos are shown with the other photos. Delete a video and its clips and stills go too;
@@ -197,7 +199,7 @@ function library_() {
     f => (f.starred ? 1e12 : 0) + Number(f.size || 0)).map(f => [f.id, added(f)]);
   // videos: short clips the TV can play smoothly (1080p or smaller); starred ones come first
   const videos = all.filter(f => isVideo_(f) && !screenRec_(f) && Number(f.size || 0) <= SHORT_VIDEO_MB * 1048576
-      && Number(vm_(f).durationMillis || 0) >= 2500 && px_(f) > 0 && px_(f) <= MAX_VIDEO_PX)
+      && secs_(f) >= MIN_CLIP_SECS && px_(f) > 0 && px_(f) <= MAX_VIDEO_PX)
     .map(f => [f.id, f.name, Number(f.size || 0), f.starred ? 1 : 0, added(f)]);
   const res = {};
   all.filter(isVideo_).forEach(f => { const k = px_(f) || 'unknown'; res[k] = (res[k] || 0) + 1; });
@@ -293,9 +295,9 @@ function work_() {
   const since = Date.now() / 1000 - STILLS_DAYS * 86400;
   const files = allFiles_(), taken = takenTimes_(files);
   // only videos the TV would show: taken in the last MAX_AGE_DAYS days, and not from a past holiday
-  const list = files.filter(f => !f.tvCopy && isVideo_(f) && !screenRec_(f) && secs_(f) >= 2.5 && px_(f) > 0 && mb_(f) <= MAX_SOURCE_MB && current_(taken[f.id]))
+  const list = files.filter(f => !f.tvCopy && isVideo_(f) && !screenRec_(f) && secs_(f) >= MIN_STILL_SECS && px_(f) > 0 && mb_(f) <= MAX_SOURCE_MB && current_(taken[f.id]))
     .map(f => ({ id: f.id, name: f.name, size: Number(f.size || 0), secs: Math.round(secs_(f) * 10) / 10, starred: f.starred ? 1 : 0, at: created_(f),
-      needsClip: px_(f) > MAX_VIDEO_PX || mb_(f) > SHORT_VIDEO_MB ? 1 : 0, recent: created_(f) >= since ? 1 : 0 }))
+      needsClip: secs_(f) >= MIN_CLIP_SECS && (px_(f) > MAX_VIDEO_PX || mb_(f) > SHORT_VIDEO_MB) ? 1 : 0, recent: created_(f) >= since ? 1 : 0 }))
     .filter(v => v.needsClip || v.recent)
     .sort((a, b) => b.at - a.at);                       // newest first
   const s = JSON.stringify(list);
@@ -534,6 +536,11 @@ function libraryReport() {
   const noCam = all.filter(f => isPhoto_(f) && !f.tvCopy && !cameraShot_(f));
   Logger.log('left out (not camera photos): ' + noCam.length + ' ' + JSON.stringify(noCam.slice(0, 30).map(f => f.name)));
   Logger.log('left out (screen recordings): ' + JSON.stringify(all.filter(f => isVideo_(f) && screenRec_(f)).map(f => f.name)));
+  // videos added in the last two days that get no clip or still, and why
+  const lately = Date.now() / 1000 - 2 * 86400;
+  Logger.log('new videos left out: ' + JSON.stringify(all.filter(f => !f.tvCopy && isVideo_(f) && created_(f) >= lately).map(f =>
+    screenRec_(f) ? f.name + ': screen recording' : !px_(f) ? f.name + ': Drive is still processing it' : secs_(f) < MIN_STILL_SECS ? f.name + ': too short (' + secs_(f).toFixed(1) + ' s)'
+      : mb_(f) > MAX_SOURCE_MB ? f.name + ': too big' : secs_(f) < MIN_CLIP_SECS ? f.name + ': still photo only (' + secs_(f).toFixed(1) + ' s)' : '').filter(String)));
   CacheService.getScriptCache().removeAll([LIB_KEY, WORK_KEY]);
   const lib = library_();
   Logger.log('used now: ' + lib.photos.length + ' photos, ' + lib.videos.length + ' clips (last ' + MAX_AGE_DAYS + ' days, past holidays left out)');
