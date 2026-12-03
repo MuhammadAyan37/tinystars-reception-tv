@@ -289,8 +289,8 @@ function tvFolder_() {
 // processing, up to MAX_SOURCE_MB. Returns [{ id, name, size, secs, starred, needsClip, recent }].
 //  - needsClip: the TV can't play it as it is (4K, or heavier than a short clip)
 //  - recent: added in the last STILLS_DAYS days, so it also gets still photos
-function work_() {
-  const cache = CacheService.getScriptCache(), hit = cache.get(WORK_KEY);
+function work_(fresh) {
+  const cache = CacheService.getScriptCache(), hit = fresh ? null : cache.get(WORK_KEY);
   if (hit) return JSON.parse(hit);
   const since = Date.now() / 1000 - STILLS_DAYS * 86400;
   const files = allFiles_(), taken = takenTimes_(files);
@@ -303,6 +303,12 @@ function work_() {
   const s = JSON.stringify(list);
   if (s.length < 95000) cache.put(WORK_KEY, s, 600);
   return list;
+}
+
+// One video from the converter's list. If the saved list doesn't have it (it may be from before an
+// upload, or from an older version of this script), the folder is looked at again before saying no.
+function workItem_(id) {
+  return work_().find(x => x.id === id) || work_(true).find(x => x.id === id);
 }
 
 // What is still to do: videos without their first clip, and recent videos without their first
@@ -326,7 +332,7 @@ function todo_(token) {
 // the end. Without "from" it sends the whole video (the first converter; small videos only).
 function source_(id, token, from) {
   checkToken_(token);
-  const v = work_().find(x => x.id === id);
+  const v = workItem_(id);
   if (!v) throw new Error('not a clip to convert');
   if (from === undefined || from === null || from === '') {
     if (v.size > WHOLE_MB * 1048576) throw new Error('too large for one piece');
@@ -348,7 +354,7 @@ function source_(id, token, from) {
 function saveClip_(body) {
   checkToken_(body.token);
   const src = String(body.src || ''), still = body.kind === 'still', n = Math.floor(Number(body.n || 1));
-  const v = work_().find(x => x.id === src);
+  const v = workItem_(src);
   if (!v) throw new Error('not a clip to convert');
   if (!(n >= 1 && n <= (still ? MAX_STILLS : MAX_CLIPS))) throw new Error('bad number');
   if (still ? !v.recent : !v.needsClip) throw new Error('not wanted for this video');
