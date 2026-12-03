@@ -7,9 +7,10 @@
  * Deploy: Deploy > New deployment > Web app
  *         Execute as: Me    Who has access: Anyone
  * Food photos: Project Settings > Script Properties > UNSPLASH_ACCESS_KEY
- * TV-sized clips: a nightly GitHub workflow (tools/convert_clips.py) shrinks 4K clips to
- *   720p and saves them in the subfolder "TV clips (made automatically)". It signs in with
- *   the CONVERTER_TOKEN script property; run setupConverter() once to create it.
+ * TV-sized clips and stills: a nightly GitHub workflow (tools/convert_clips.py) turns videos
+ *   the TV can't play (4K, or long) into short 720p clips, and saves a few sharp still photos
+ *   from each new video. They go in the subfolder "TV clips (made automatically)". It signs in
+ *   with the CONVERTER_TOKEN script property; run setupConverter() once to create it.
  * Children of the day: the class lists and profile photos come from Lillio and are kept in
  *   the private Drive folder "TV · Children of the day (from Lillio)" (not inside All tinystars).
  *   The TV only ever receives today's 3 children: first name, room and a small photo.
@@ -21,8 +22,13 @@ const TV_FOLDER = 'TV clips (made automatically)';       // inside it, made by t
 const PHOTOS_PER_DAY = 60;  // the TV shows a new handful each time the slide comes round
 const SHORT_VIDEO_MB = 12;  // "short clips": videos up to this size can be shown
 const MAX_VIDEO_PX = 1920;  // 1080p at most: 4K clips are too heavy for the Fire TV Stick and lag
-const MAX_SOURCE_MB = 25;   // 4K clips up to this size get a TV-sized copy
-const CLIPS_PER_DAY = 8;    // the TV plays these back to back as a montage
+const MAX_SOURCE_MB = 500;  // videos up to this size get TV-sized clips (about 3 minutes of iPhone 4K)
+const CHUNK_MB = 16;        // big videos are handed to the converter in pieces of this size
+const WHOLE_MB = 25;        // the old converter took a video in one piece; that only works up to this size
+const MAX_CLIPS = 3;        // a long video gives up to this many short clips,
+const MAX_STILLS = 2;       // and a new video up to this many still photos
+const STILLS_DAYS = 7;      // "new" for still photos: added to the folder in the last week
+const CLIPS_PER_DAY = 12;   // the TV plays these back to back as a montage
 const TZ = 'America/Regina';
 const MAX_AGE_DAYS = 90;   // photos and clips taken longer ago than this are left out
 // Holiday photos and clips are shown until a few days after the holiday, then left out until next year.
@@ -37,7 +43,7 @@ function doGet(e) {
   const p = (e && e.parameter) || {};
   try {
     if (p.todo) return out_(todo_(p.token));
-    if (p.src) return ContentService.createTextOutput(source_(p.src, p.token));
+    if (p.src) return ContentService.createTextOutput(source_(p.src, p.token, p.from));
     if (p.photo) return out_(photo_(p.photo));
     if (p.video && p.raw) return ContentService.createTextOutput(video_(p.video).data);   // plain base64, cheaper for the TV to decode
     if (p.video) return out_(video_(p.video));
@@ -74,6 +80,19 @@ const screenRec_ = f => /rpreplay|screen ?record/i.test(f.name || '');
 const vm_ = f => f.videoMediaMetadata || {};
 const created_ = f => Math.floor(Date.parse(f.createdTime || '') / 1000) || 0;   // when it was added to Drive
 const px_ = f => Math.max(Number(vm_(f).width || 0), Number(vm_(f).height || 0));
+const mb_ = f => Number(f.size || 0) / 1048576;
+const secs_ = f => Number(vm_(f).durationMillis || 0) / 1000;
+// What the converter makes is named after the video it came from:
+//   tv_<video id>.mp4       the first short clip
+//   tv_<video id>~2.mp4     a further clip from a long video (~2, ~3)
+//   tv_<video id>~f1.jpg    a still photo (~f1, ~f2)
+// Returns { src, still, n } for such a file, or null.
+const tvOf_ = f => {
+  const m = f.tvCopy && /^tv_([A-Za-z0-9_-]+?)(?:~(f?)(\d))?\.(mp4|jpg)$/.exec(f.name || '');
+  return m ? { src: m[1], still: m[4] === 'jpg', n: +(m[3] || 1) } : null;
+};
+const tvName_ = (src, still, n) => 'tv_' + src + (still ? '~f' + n + '.jpg' : n > 1 ? '~' + n + '.mp4' : '.mp4');
+const LIB_KEY = 'lib10', WORK_KEY = 'work1';
 
 // Every file in the folder and its subfolders, with camera details. Files in the
 // TV clips folder are marked tvCopy.
@@ -113,7 +132,7 @@ function takenTimes_(all) {
   };
   const of = f => { const e = exif(f); if (e !== null) return e; const n = num(f), g = n !== null ? near(n) : null; return g !== null ? g : (Date.parse(f.createdTime || '') || null); };
   const out = {};
-  all.forEach(f => { const m = f.tvCopy && /^tv_(.+)\.mp4$/.exec(f.name || ''); out[f.id] = of(m && byId[m[1]] ? byId[m[1]] : f); });
+  all.forEach(f => { const m = tvOf_(f); out[f.id] = of(m && byId[m.src] ? byId[m.src] : f); });
   return out;
 }
 
@@ -133,17 +152,20 @@ function current_(t) {
 //    sharpest-looking one (largest file, since blurry photos compress smaller);
 //  - only real camera photos: screenshots, saved graphics and downloaded pictures (no camera
 //    details), small images, screen recordings and clips under 2.5 seconds are skipped;
-//  - 4K clips are never sent to the TV (too heavy for the Fire TV Stick); their 720p
-//    copies from the TV clips folder are used instead;
+//  - 4K and long videos are never sent to the TV (too heavy for the Fire TV Stick); the short
+//    720p clips made from them (TV clips folder) are used instead, and the still photos made
+//    from videos are shown with the other photos. Delete a video and its clips and stills go too;
 //  - starred photos and videos are always included. Star a file in Drive to feature it;
 //  - anything taken more than MAX_AGE_DAYS ago is left out, and holiday photos (SEASONS, like
 //    Halloween) drop off a few days after the holiday.
 function library_() {
   const cache = CacheService.getScriptCache();
-  const hit = cache.get('lib9');
+  const hit = cache.get(LIB_KEY);
   if (hit) return JSON.parse(hit);
-  const files = allFiles_(), taken = takenTimes_(files);
-  const all = files.filter(f => current_(taken[f.id]));
+  const files = allFiles_(), taken = takenTimes_(files), here = {};
+  files.forEach(f => { here[f.id] = 1; });
+  // a clip or still whose video has been deleted is left out as well
+  const all = files.filter(f => { const m = tvOf_(f); return current_(taken[f.id]) && !(m && !here[m.src]); });
   // when the photo was taken (from the camera), or null if unknown
   const when = f => {
     const t = f.imageMediaMetadata && f.imageMediaMetadata.time;          // "2026:10:31 10:15:03"
@@ -166,7 +188,9 @@ function library_() {
     list.forEach(f => { if (f.starred && picks.indexOf(f) < 0) picks.push(f); });
     return picks;
   };
-  const photos = bestOf(all.filter(f => isPhoto_(f) && cameraShot_(f) && !(f.imageMediaMetadata && Math.max(f.imageMediaMetadata.width || 0, f.imageMediaMetadata.height || 0) < 1200)),
+  // a still made from one of our own videos has no camera details, but it is a real moment
+  const stillOk = f => { const m = tvOf_(f); return !!(m && m.still); };
+  const photos = bestOf(all.filter(f => isPhoto_(f) && (f.tvCopy ? stillOk(f) : cameraShot_(f) && !(f.imageMediaMetadata && Math.max(f.imageMediaMetadata.width || 0, f.imageMediaMetadata.height || 0) < 1200))),
     f => (f.starred ? 1e12 : 0) + Number(f.size || 0)).map(f => [f.id, created_(f)]);
   // videos: short clips the TV can play smoothly (1080p or smaller); starred ones come first
   const videos = all.filter(f => isVideo_(f) && !screenRec_(f) && Number(f.size || 0) <= SHORT_VIDEO_MB * 1048576
@@ -179,7 +203,7 @@ function library_() {
   videos.sort((a, b) => (b[3] - a[3]) || (hash_(a[0]) - hash_(b[0])));
   const lib = { photos, videos, total: all.length, videoSizes: res };
   const s = JSON.stringify(lib);
-  if (s.length < 95000) cache.put('lib9', s, 1200);
+  if (s.length < 95000) cache.put(LIB_KEY, s, 1200);
   return lib;
 }
 
@@ -197,8 +221,10 @@ const NEW_FIRST_MAX = 40;
 function today_(date) {
   const lib = library_(), n = dayNo_(date);
   const since = (n - 1) * 86400 + 6 * 3600;            // the start of the day before, in Grande Prairie
+  // among new clips, every video's first clip comes before the extra clips of long videos
+  const extra = x => /~\d\.mp4$/.test(String(x[1] || '')) ? 1 : 0;
   const pick = (list, per, firstMax, at) => {
-    const fresh = list.filter(x => (x[at] || 0) >= since).sort((a, b) => b[at] - a[at]).slice(0, firstMax);
+    const fresh = list.filter(x => (x[at] || 0) >= since).sort((a, b) => (extra(a) - extra(b)) || (b[at] - a[at])).slice(0, firstMax);
     const out = fresh.map(x => x[0]), got = {};
     out.forEach(id => { got[id] = 1; });
     const k = Math.min(per, list.length);
@@ -244,40 +270,84 @@ function tvFolder_() {
   return it.hasNext() ? it.next() : parent.createFolder(TV_FOLDER);
 }
 
-// 4K clips that don't have a TV-sized copy yet.
-function sources_() {
-  const all = allFiles_(), done = {};
-  all.forEach(f => { const m = f.tvCopy && /^tv_(.+)\.mp4$/.exec(f.name); if (m) done[m[1]] = 1; });
-  return all.filter(f => !f.tvCopy && isVideo_(f) && px_(f) > MAX_VIDEO_PX && Number(vm_(f).durationMillis || 0) >= 2500
-    && Number(f.size || 0) <= MAX_SOURCE_MB * 1048576 && !done[f.id]);
+// Videos the converter works on: real videos (not screen recordings) that Drive has finished
+// processing, up to MAX_SOURCE_MB. Returns [{ id, name, size, secs, starred, needsClip, recent }].
+//  - needsClip: the TV can't play it as it is (4K, or heavier than a short clip)
+//  - recent: added in the last STILLS_DAYS days, so it also gets still photos
+function work_() {
+  const cache = CacheService.getScriptCache(), hit = cache.get(WORK_KEY);
+  if (hit) return JSON.parse(hit);
+  const since = Date.now() / 1000 - STILLS_DAYS * 86400;
+  const list = allFiles_().filter(f => !f.tvCopy && isVideo_(f) && !screenRec_(f) && secs_(f) >= 2.5 && px_(f) > 0 && mb_(f) <= MAX_SOURCE_MB)
+    .map(f => ({ id: f.id, name: f.name, size: Number(f.size || 0), secs: Math.round(secs_(f) * 10) / 10, starred: f.starred ? 1 : 0, at: created_(f),
+      needsClip: px_(f) > MAX_VIDEO_PX || mb_(f) > SHORT_VIDEO_MB ? 1 : 0, recent: created_(f) >= since ? 1 : 0 }))
+    .filter(v => v.needsClip || v.recent)
+    .sort((a, b) => b.at - a.at);                       // newest first
+  const s = JSON.stringify(list);
+  if (s.length < 95000) cache.put(WORK_KEY, s, 600);
+  return list;
+}
+
+// What is still to do: videos without their first clip, and recent videos without their first
+// still. (The converter saves number 1 last, so "number 1 is there" means the video is finished.)
+function todoList_() {
+  const made = {};
+  allFiles_().forEach(f => { const m = tvOf_(f); if (m && m.n === 1) made[m.src + (m.still ? '~f' : '~c')] = 1; });
+  return work_().map(v => ({ id: v.id, name: v.name, size: v.size, secs: v.secs, clips: v.needsClip && !made[v.id + '~c'] ? 1 : 0, stills: v.recent && !made[v.id + '~f'] ? 1 : 0 }))
+    .filter(v => v.clips || v.stills);
 }
 
 function todo_(token) {
   checkToken_(token);
-  const list = sources_();
-  return { todo: list.slice(0, 60).map(f => ({ id: f.id, name: f.name })), remaining: list.length };
+  const list = todoList_();
+  return { v: 2, chunk: CHUNK_MB * 1048576, maxClips: MAX_CLIPS, maxStills: MAX_STILLS, maxClipBytes: SHORT_VIDEO_MB * 1048576, todo: list.slice(0, 60), remaining: list.length };
 }
 
-// One 4K clip, whole, for the converter.
-function source_(id, token) {
+// A video for the converter, as base64. With "from" (a byte position) it sends the next piece of
+// CHUNK_MB, so a video of any allowed size can be fetched piece by piece; an empty answer means
+// the end. Without "from" it sends the whole video (the first converter; small videos only).
+function source_(id, token, from) {
   checkToken_(token);
-  if (!sources_().some(f => f.id === id)) throw new Error('not a clip to convert');
-  return Utilities.base64Encode(DriveApp.getFileById(id).getBlob().getBytes());
+  const v = work_().find(x => x.id === id);
+  if (!v) throw new Error('not a clip to convert');
+  if (from === undefined || from === null || from === '') {
+    if (v.size > WHOLE_MB * 1048576) throw new Error('too large for one piece');
+    return Utilities.base64Encode(DriveApp.getFileById(id).getBlob().getBytes());
+  }
+  const a = Math.floor(Number(from));
+  if (!(a >= 0)) throw new Error('bad position');
+  if (a >= v.size) return '';
+  const b = Math.min(v.size, a + CHUNK_MB * 1048576) - 1;
+  const r = UrlFetchApp.fetch('https://www.googleapis.com/drive/v3/files/' + id + '?alt=media',
+    { headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken(), Range: 'bytes=' + a + '-' + b }, muteHttpExceptions: true });
+  const code = r.getResponseCode();
+  if (code !== 206 && !(code === 200 && a === 0 && b === v.size - 1)) throw new Error('Drive answered ' + code);
+  return Utilities.base64Encode(r.getContent());
 }
 
-// Save a finished TV-sized copy next to the others.
+// Save a finished clip or still photo next to the others.
+// body = { token, src, data (base64), kind: 'clip' | 'still', n }; the first converter sends no kind or n.
 function saveClip_(body) {
   checkToken_(body.token);
-  const src = String(body.src || '');
-  const source = sources_().find(f => f.id === src);
-  if (!source) throw new Error('not a clip to convert');
+  const src = String(body.src || ''), still = body.kind === 'still', n = Math.floor(Number(body.n || 1));
+  const v = work_().find(x => x.id === src);
+  if (!v) throw new Error('not a clip to convert');
+  if (!(n >= 1 && n <= (still ? MAX_STILLS : MAX_CLIPS))) throw new Error('bad number');
+  if (still ? !v.recent : !v.needsClip) throw new Error('not wanted for this video');
   const bytes = Utilities.base64Decode(String(body.data || ''));
-  if (bytes.length < 10000 || bytes.length > SHORT_VIDEO_MB * 1048576) throw new Error('bad size');
-  if (String.fromCharCode(bytes[4], bytes[5], bytes[6], bytes[7]) !== 'ftyp') throw new Error('not an MP4');
-  const file = tvFolder_().createFile(Utilities.newBlob(bytes, 'video/mp4', 'tv_' + src + '.mp4'));
-  file.setDescription('720p copy of ' + source.name + ' for the reception TV');
-  if (source.starred) file.setStarred(true);
-  CacheService.getScriptCache().remove('lib9');
+  if (still) {
+    if (bytes.length < 20000 || bytes.length > 4 * 1048576) throw new Error('bad size');
+    if ((bytes[0] & 255) !== 0xFF || (bytes[1] & 255) !== 0xD8 || (bytes[2] & 255) !== 0xFF) throw new Error('not a JPEG');
+  } else {
+    if (bytes.length < 10000 || bytes.length > SHORT_VIDEO_MB * 1048576) throw new Error('bad size');
+    if (String.fromCharCode(bytes[4], bytes[5], bytes[6], bytes[7]) !== 'ftyp') throw new Error('not an MP4');
+  }
+  const name = tvName_(src, still, n), folder = tvFolder_(), old = folder.getFilesByName(name);
+  if (old.hasNext()) return { ok: true, id: old.next().getId(), existed: true };   // sent twice: keep the first
+  const file = folder.createFile(Utilities.newBlob(bytes, still ? 'image/jpeg' : 'video/mp4', name));
+  file.setDescription((still ? 'Still photo ' + n + ' from ' : n > 1 ? 'Short clip ' + n + ' from ' : '720p copy of ') + v.name + ' for the reception TV');
+  if (v.starred) file.setStarred(true);
+  CacheService.getScriptCache().remove(LIB_KEY);
   return { ok: true, id: file.getId() };
 }
 
@@ -288,7 +358,8 @@ function setupConverter() {
   if (!key) { key = Utilities.getUuid().replace(/-/g, '') + Utilities.getUuid().replace(/-/g, ''); props.setProperty('CONVERTER_TOKEN', key); }
   tvFolder_();
   Logger.log('Copy this into the GitHub secret FEED_TOKEN: ' + key);
-  Logger.log('4K clips waiting for a TV copy: ' + sources_().length);
+  const list = todoList_();
+  Logger.log('Videos waiting: ' + list.filter(v => v.clips).length + ' for short clips, ' + list.filter(v => v.stills).length + ' for still photos');
 }
 
 // ---------- food photos ----------
@@ -439,15 +510,15 @@ function bdays_(from, to) {
 function libraryReport() {
   const all = allFiles_(), taken = takenTimes_(all), wk = {};
   all.forEach(f => {
-    const t = taken[f.id], type = isPhoto_(f) ? 'photos' : isVideo_(f) ? (f.tvCopy ? 'tv clips' : 'videos') : 'other';
+    const t = taken[f.id], type = isPhoto_(f) ? (f.tvCopy ? 'tv stills' : 'photos') : isVideo_(f) ? (f.tvCopy ? 'tv clips' : 'videos') : 'other';
     const d = t ? new Date(t) : null, week = d ? Utilities.formatDate(new Date(t - ((d.getDay() + 6) % 7) * 86400000), TZ, 'MMM d') : 'unknown';
     wk[week] = wk[week] || {}; wk[week][type] = (wk[week][type] || 0) + 1;
   });
   Object.keys(wk).sort((a, b) => (Date.parse(a + ' 2026') || 0) - (Date.parse(b + ' 2026') || 0)).forEach(k => Logger.log('week of ' + k + ': ' + JSON.stringify(wk[k])));
-  const noCam = all.filter(f => isPhoto_(f) && !cameraShot_(f));
+  const noCam = all.filter(f => isPhoto_(f) && !f.tvCopy && !cameraShot_(f));
   Logger.log('left out (not camera photos): ' + noCam.length + ' ' + JSON.stringify(noCam.slice(0, 30).map(f => f.name)));
   Logger.log('left out (screen recordings): ' + JSON.stringify(all.filter(f => isVideo_(f) && screenRec_(f)).map(f => f.name)));
-  CacheService.getScriptCache().remove('lib9');
+  CacheService.getScriptCache().removeAll([LIB_KEY, WORK_KEY]);
   const lib = library_();
   Logger.log('used now: ' + lib.photos.length + ' photos, ' + lib.videos.length + ' clips (last ' + MAX_AGE_DAYS + ' days, past holidays left out)');
 }
