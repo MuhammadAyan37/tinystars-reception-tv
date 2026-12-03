@@ -101,6 +101,9 @@ video('hdLongOld', 'IMG_9000.MOV', 45, 1920, 50, 30);                  // 1080p 
 video('oldDone', 'IMG_8000.MOV', 20, 3840, 7, 20);                     // already has its clip
 video('screenRec', 'RPReplay_Final1.MP4', 30, 3840, 20, 1);
 video('notReady', 'IMG_9760.MOV', 30, 0, 0, 0.1);                      // Drive hasn't processed it yet
+video('oldFilm', 'IMG_5000.MOV', 60, 3840, 30, 2);                    // uploaded this week, but filmed in the spring
+photo('springPhoto', 'IMG_5001.HEIC', 200, true);                      // its neighbour shows when it was filmed
+video('weekOld', 'IMG_9600.MOV', 6, 1920, 5, 5);                        // added 5 days ago: gets stills, but they aren't "new" today
 drive.push({ id: 'oldDoneCopy', name: 'tv_oldDone.mp4', mimeType: 'video/mp4', size: String(2 * MB), starred: false, createdTime: daysAgo(19), parent: TVF,
   videoMediaMetadata: { width: 1280, height: 720, durationMillis: '7000' } });
 photo('camPhoto', 'IMG_9735.HEIC', 0.5, true);
@@ -117,6 +120,7 @@ check('a video over 500 MB is still left out', !by('tooBig'));
 check('new 1080p clip that already plays: stills only', by('hdNew') && by('hdNew').clips === 0 && by('hdNew').stills === 1);
 check('long heavy 1080p video from last month: clip only', by('hdLongOld') && by('hdLongOld').clips === 1 && by('hdLongOld').stills === 0);
 check('finished old video, screen recording and unprocessed video are not listed', !by('oldDone') && !by('screenRec') && !by('notReady'));
+check('a video filmed too long ago for the TV gets nothing, even if uploaded this week', !by('oldFilm') && by('weekOld') && by('weekOld').stills === 1);
 check('newest first, and the list says how to fetch', todo.todo[0].id === 'snowHuge' || todo.todo[0].id === 'tooBig' || todo.v === 2 && todo.chunk === 16 * MB && todo.maxClips === 3 && todo.maxStills === 2, 'first: ' + todo.todo[0].id);
 
 /* ---------- fetching a big video in pieces ---------- */
@@ -165,6 +169,15 @@ const pos = n => day.videos.indexOf(idOf(n));
 check("every new video's first clip comes before the extra clips", Math.max(pos('tv_snowLong.mp4'), pos('tv_snowHuge.mp4'), pos('tv_snowShort.mp4'), day.videos.indexOf('hdNew')) < Math.min(pos('tv_snowHuge~2.mp4'), pos('tv_snowHuge~3.mp4')));
 check('at most 12 clips a day', day.videos.length <= 12 && day.counts.newClips >= 5, 'new clips: ' + day.counts.newClips);
 check('the TV can fetch a still and a clip', get({ photo: 'camPhoto' }).error === 'preview not ready' && typeof get({ video: idOf('tv_snowHuge~2.mp4'), raw: 1 }) === 'string');
+
+// a still counts as added when its video was added
+post({ token: T, src: 'weekOld', kind: 'still', n: 1, data: jpg(60000) });
+clearCache();
+const lib = run('library_()'), addedAt = id => (lib.photos.find(x => x[0] === id) || [])[1];
+const sec = d => Math.floor(Date.parse(d) / 1000);
+check("a still's \"added\" time is its video's, so old videos' stills don't count as new",
+  addedAt(idOf('tv_weekOld~f1.jpg')) === sec(daysAgo(5)) && addedAt(idOf('tv_snowLong~f1.jpg')) === sec(daysAgo(0.5)));
+check('today: the 5-day-old video\'s still is not in the new-first group', (() => { const d = get({}); return d.counts.newPhotos === lib.photos.filter(x => x[1] >= sec(daysAgo(0.5)) - 86400).length; })());
 
 // deleting a video takes its clips and stills off the TV
 drive.find(f => f.id === 'snowHuge').trashed = true;
