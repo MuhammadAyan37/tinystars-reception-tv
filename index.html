@@ -24,7 +24,7 @@ const CONFIG = {
   // so "America/Regina" keeps the TV correct even on devices with older time-zone data.
   timeZone: "America/Regina",
   slideSeconds: 15,                // how long each slide stays up
-  slideSecondsFor: { story: 30, moments: 24 },  // slides that need longer (the story gets 30 seconds so kids can finish reading)
+  slideSecondsFor: { story: 30, moments: 36 },  // slides that need longer (the story gets 30 seconds so kids can finish reading; moments plays 9 clips of 4 s)
   slides: ["welcome", "birthday", "menu", "story", "about", "moments", "dates", "learning"], // order; remove one to hide it
   showSampleNotes: true,           // small "sample content" line on sections marked sample: true
   autoReloadHour: 3,               // reloads once a day at 3 AM to pick up your edits (null = off)
@@ -1467,7 +1467,7 @@ async function loadBirthdays(t) {
   } catch (e) {}   // try again later (at most every 10 minutes)
 }
 
-/* ---------- moments: today's photos & one short video from Google Drive ---------- */
+/* ---------- moments: today's photos & short clips from Google Drive ---------- */
 const moSlide = slides.find(x => x.dataset.key === "moments");
 const syncDots = () => dots.forEach((d, i) => { d.hidden = !!slides[i].dataset.skip; });
 let moPhotos = [], moShown = 0, moClips = [], moClipIdx = 0, moTimer = 0, moVideosOff = false;
@@ -1558,7 +1558,7 @@ async function addMoPhoto(id, next) {
 }
 // clips start playing as soon as the first one arrives; the rest join the montage as they load
 async function loadClips(ids, next) {
-  for (const id of ids.slice(0, 12)) {
+  for (const id of ids.slice(0, 30)) {   // the feed sends up to 30 at a time; on a busy day they take turns by the hour
     if (moVideosOff) break;
     if (moClipIds.has(id)) continue; moClipIds.set(id, "");
     const data = await fetch(FEED + (FEED.includes("?") ? "&" : "?") + "raw=1&video=" + encodeURIComponent(id), {credentials: "omit"}).then(r => r.ok ? r.text() : "").catch(() => "");
