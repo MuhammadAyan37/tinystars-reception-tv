@@ -1,61 +1,155 @@
 #!/usr/bin/env python3
-"""Make TV-sized copies of new 4K clips in the Tiny Stars Drive folder.
+"""Make TV-sized clips and still photos from the videos in the Tiny Stars Drive folder.
 
-iPhone clips are 4K, which the reception TV's Fire TV Stick can't play smoothly.
-This script asks the Apps Script feed (feed/Code.gs) which 4K clips don't have a
-copy yet, shrinks each one to 720p H.264 (up to 8 seconds, no sound) with ffmpeg,
-and sends the copy back. The feed saves it in the Drive subfolder
-"TV clips (made automatically)", and the TV starts using it the next day.
+The reception TV's Fire TV Stick can't play iPhone 4K video, or long heavy videos,
+smoothly. This script asks the Apps Script feed (feed/Code.gs) which videos are
+waiting, fetches each one (big videos arrive in pieces), and with ffmpeg:
+
+  - cuts short 720p H.264 clips, up to 8 seconds each and without sound: one from a
+    short video, two or three from different moments of a long one;
+  - saves one or two sharp still photos from each new video.
+
+It sends them back to the feed, which keeps them in the Drive subfolder
+"TV clips (made automatically)". The TV starts using them within about 20 minutes.
 
 Runs every night from .github/workflows/tv-clips.yml. Needs two settings:
   FEED_URL    the feed's web app address (the same one as in index.html)
   FEED_TOKEN  the converter password (run setupConverter() in the Apps Script)
 """
 import base64
+import glob
 import json
 import os
 import subprocess
 import sys
 import tempfile
+import time
 import urllib.parse
 import urllib.request
 
 URL = os.environ.get("FEED_URL", "").strip()
 TOKEN = os.environ.get("FEED_TOKEN", "").strip()
 MAX_PER_RUN = int(os.environ.get("MAX_PER_RUN", "50"))
-SECONDS = 8      # the TV shows up to 4 seconds of each clip
-SHORT_SIDE = 720
+BUDGET_MIN = float(os.environ.get("BUDGET_MIN", "70"))   # stop starting new videos after this long; the rest wait for the next run
+SECONDS = 8        # the TV shows up to 4 seconds of each clip
+SHORT_SIDE = 720   # clips
+STILL_SIDE = 1920  # still photos (long side)
 
 
-def call(params=None, body=None, timeout=300):
+def call(params=None, body=None, timeout=300, tries=3):
     """GET with query parameters, or POST a JSON body. Returns the response text."""
     url = URL + ("?" + urllib.parse.urlencode(params) if params else "")
     data = json.dumps(body).encode() if body is not None else None
-    req = urllib.request.Request(url, data=data, headers={"Content-Type": "application/json"} if data else {})
-    with urllib.request.urlopen(req, timeout=timeout) as r:
-        return r.read().decode()
+    for attempt in range(tries):
+        try:
+            req = urllib.request.Request(url, data=data, headers={"Content-Type": "application/json"} if data else {})
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                return r.read().decode()
+        except Exception:
+            if attempt == tries - 1:
+                raise
+            time.sleep(5 * (attempt + 1))
 
 
-def is_hdr(path):
-    """iPhone HDR clips (HLG / Dolby Vision) need tone-mapping, or they look washed out."""
+def download(clip, path, chunk):
+    """Fetch a video from the feed. With a piece size it comes piece by piece, so size doesn't matter."""
+    if not chunk:   # the first version of the feed: the whole video in one answer
+        data = call({"src": clip["id"], "token": TOKEN}, timeout=600).strip()
+        if data.startswith("{"):
+            raise RuntimeError(json.loads(data).get("error", "download failed"))
+        with open(path, "wb") as f:
+            f.write(base64.b64decode(data))
+        return
+    got = 0
+    with open(path, "wb") as f:
+        while got < clip["size"]:
+            data = call({"src": clip["id"], "token": TOKEN, "from": got}, timeout=600).strip()
+            if data.startswith("{"):
+                raise RuntimeError(json.loads(data).get("error", "download failed"))
+            piece = base64.b64decode(data)
+            if not piece:
+                break
+            f.write(piece)
+            got += len(piece)
+    if got != clip["size"]:
+        raise RuntimeError(f"only {got} of {clip['size']} bytes arrived")
+
+
+def probe(path):
+    """(seconds, is_hdr). iPhone HDR video (HLG / Dolby Vision) needs tone-mapping, or it looks washed out."""
     out = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries",
-                          "stream=color_transfer", "-of", "csv=p=0", path], capture_output=True, text=True).stdout
-    return any(t in out for t in ("arib-std-b67", "smpte2084"))
+                          "stream=color_transfer:format=duration", "-of", "json", path], capture_output=True, text=True).stdout
+    try:
+        info = json.loads(out)
+        seconds = float(info.get("format", {}).get("duration") or 0)
+        transfer = (info.get("streams") or [{}])[0].get("color_transfer", "")
+    except (ValueError, IndexError):
+        seconds, transfer = 0.0, ""
+    return seconds, transfer in ("arib-std-b67", "smpte2084")
 
 
-def shrink(src, dst):
+def clip_starts(seconds, most):
+    """Where each short clip starts: the opening, and for long videos one or two later moments."""
+    last = max(0.0, seconds - SECONDS)
+    if seconds < 16 or most < 2:
+        return [0.0]
+    if seconds < 40 or most < 3:
+        return [0.0, min(last, seconds * 0.55)]
+    return [0.0, seconds * 0.4, min(last, seconds * 0.75)]
+
+
+def still_times(seconds, most):
+    """Moments to take still photos from: one from a short video, two from a longer one."""
+    if seconds < 10 or most < 2:
+        return [seconds * 0.4]
+    return [seconds * 0.25, seconds * 0.7]
+
+
+TONEMAP = "zscale=t=linear:npl=100,format=gbrpf32le,zscale=p=bt709,tonemap=tonemap=hable:desat=0,zscale=t=bt709:m=bt709:r=tv,"
+
+
+def cut(src, dst, start, hdr, max_bytes):
+    """One short 720p clip starting at `start` seconds."""
     scale = f"scale='if(gt(iw,ih),-2,{SHORT_SIDE})':'if(gt(iw,ih),{SHORT_SIDE},-2)'"
-    sdr = f"{scale},fps=30,format=yuv420p"
-    hdr = ("zscale=t=linear:npl=100,format=gbrpf32le,zscale=p=bt709,tonemap=tonemap=hable:desat=0,"
-           f"zscale=t=bt709:m=bt709:r=tv,{scale},fps=30,format=yuv420p")
-    for chain in ([hdr, sdr] if is_hdr(src) else [sdr]):   # plain conversion if tone-mapping isn't available
-        cmd = ["ffmpeg", "-v", "error", "-y", "-i", src, "-t", str(SECONDS), "-vf", chain, "-an",
-               "-c:v", "libx264", "-profile:v", "main", "-preset", "medium", "-crf", "23",
-               "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709",
-               "-movflags", "+faststart", dst]
-        if subprocess.run(cmd).returncode == 0 and os.path.exists(dst) and os.path.getsize(dst) > 10000:
-            return True
+    plain = f"{scale},fps=30,format=yuv420p"
+    for chain in ([TONEMAP + plain, plain] if hdr else [plain]):   # plain conversion if tone-mapping isn't available
+        for crf in ("23", "28"):                                     # a busy scene that comes out too heavy is squeezed harder
+            cmd = ["ffmpeg", "-v", "error", "-y", "-ss", f"{start:.2f}", "-i", src, "-t", str(SECONDS), "-vf", chain, "-an",
+                   "-c:v", "libx264", "-profile:v", "main", "-preset", "medium", "-crf", crf,
+                   "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709",
+                   "-movflags", "+faststart", dst]
+            if subprocess.run(cmd).returncode != 0 or not os.path.exists(dst) or os.path.getsize(dst) <= 10000:
+                break                                                # this chain doesn't work here: try the next one
+            if os.path.getsize(dst) <= max_bytes:
+                return True
     return False
+
+
+def still(src, dst, at, hdr, tmp):
+    """One still photo near `at` seconds: the sharpest of a few frames around that moment."""
+    scale = f"scale='if(gt(iw,ih),min({STILL_SIDE},iw),-2)':'if(gt(iw,ih),-2,min({STILL_SIDE},ih))'"
+    plain = f"fps=5,{scale},format=yuvj420p"
+    for old in glob.glob(os.path.join(tmp, "frame_*.jpg")):
+        os.remove(old)
+    for chain in ([TONEMAP + plain, plain] if hdr else [plain]):
+        cmd = ["ffmpeg", "-v", "error", "-y", "-ss", f"{max(0.0, at - 0.6):.2f}", "-i", src, "-t", "1.2", "-vf", chain,
+               "-q:v", "2", os.path.join(tmp, "frame_%02d.jpg")]
+        frames = glob.glob(os.path.join(tmp, "frame_*.jpg")) if subprocess.run(cmd).returncode == 0 else []
+        if frames:
+            # a sharp frame has more detail, and more detail makes a bigger JPEG: keep the biggest
+            best = max(frames, key=os.path.getsize)
+            if os.path.getsize(best) >= 20000:
+                os.replace(best, dst)
+                return True
+    return False
+
+
+def send(clip, kind, n, path):
+    with open(path, "rb") as f:
+        payload = base64.b64encode(f.read()).decode()
+    saved = json.loads(call(body={"token": TOKEN, "src": clip["id"], "kind": kind, "n": n, "data": payload}))
+    if not saved.get("ok"):
+        raise RuntimeError(saved.get("error", "save failed"))
 
 
 def main():
@@ -66,31 +160,62 @@ def main():
     if "error" in todo:
         print("Feed said:", todo["error"])
         return 1
+    new_feed = todo.get("v", 1) >= 2
+    chunk = todo.get("chunk", 0) if new_feed else 0
+    max_clips = todo.get("maxClips", 1) if new_feed else 1
+    max_stills = todo.get("maxStills", 0) if new_feed else 0
+    max_bytes = todo.get("maxClipBytes", 12 * 1048576)
     clips = todo["todo"][:MAX_PER_RUN]
-    print(f"{todo['remaining']} clip(s) waiting; converting {len(clips)} now.")
-    done = failed = 0
+    print(f"{todo['remaining']} video(s) waiting; working on {len(clips)} now.")
+    started, done, failed, made_clips, made_stills = time.time(), 0, 0, 0, 0
     with tempfile.TemporaryDirectory() as tmp:
         for n, clip in enumerate(clips, 1):
-            src, dst = os.path.join(tmp, "in.mov"), os.path.join(tmp, "out.mp4")
+            if time.time() - started > BUDGET_MIN * 60:
+                print(f"Out of time for this run after {n - 1} video(s); the rest wait for the next run.")
+                break
+            src = os.path.join(tmp, "in.mov")
+            want_clips = bool(clip.get("clips", 1)) if new_feed else True
+            want_stills = bool(clip.get("stills")) and max_stills > 0
             try:
-                data = call({"src": clip["id"], "token": TOKEN}, timeout=600).strip()
-                if data.startswith("{"):
-                    raise RuntimeError(json.loads(data).get("error", "download failed"))
-                with open(src, "wb") as f:
-                    f.write(base64.b64decode(data))
-                if not shrink(src, dst):
-                    raise RuntimeError("ffmpeg could not convert it")
-                with open(dst, "rb") as f:
-                    payload = base64.b64encode(f.read()).decode()
-                saved = json.loads(call(body={"token": TOKEN, "src": clip["id"], "data": payload}))
-                if not saved.get("ok"):
-                    raise RuntimeError(saved.get("error", "save failed"))
+                download(clip, src, chunk)
+                seconds, hdr = probe(src)
+                notes = []
+                if want_stills:
+                    # number 1 is sent last: the feed takes "number 1 is there" to mean the video is finished
+                    times = still_times(seconds, max_stills)
+                    for k in range(len(times), 0, -1):
+                        dst = os.path.join(tmp, f"still{k}.jpg")
+                        if still(src, dst, times[k - 1], hdr, tmp):
+                            send(clip, "still", k, dst)
+                            made_stills += 1
+                        elif k == 1:
+                            raise RuntimeError("ffmpeg could not take a still photo")
+                    notes.append(f"{len(times)} still(s)")
+                if want_clips:
+                    starts = clip_starts(seconds, max_clips)
+                    for k in range(len(starts), 0, -1):
+                        dst = os.path.join(tmp, f"clip{k}.mp4")
+                        if cut(src, dst, starts[k - 1], hdr, max_bytes):
+                            if new_feed:
+                                send(clip, "clip", k, dst)
+                            else:   # the first version of the feed takes one clip per video and no numbers
+                                with open(dst, "rb") as f:
+                                    saved = json.loads(call(body={"token": TOKEN, "src": clip["id"], "data": base64.b64encode(f.read()).decode()}))
+                                if not saved.get("ok"):
+                                    raise RuntimeError(saved.get("error", "save failed"))
+                            made_clips += 1
+                        elif k == 1:
+                            raise RuntimeError("ffmpeg could not convert it")
+                    notes.append(f"{len(starts)} clip(s)")
                 done += 1
-                print(f"[{n}/{len(clips)}] {clip['name']}: {os.path.getsize(src) // 1048576} MB -> {os.path.getsize(dst) // 1024} KB")
-            except Exception as e:  # one bad clip shouldn't stop the rest
+                print(f"[{n}/{len(clips)}] {clip['name']}: {os.path.getsize(src) // 1048576} MB, {seconds:.0f} s -> {', '.join(notes) or 'nothing needed'}")
+            except Exception as e:  # one bad video shouldn't stop the rest
                 failed += 1
                 print(f"[{n}/{len(clips)}] {clip['name']}: skipped ({e})")
-    print(f"Done: {done} converted, {failed} skipped, {todo['remaining'] - done} still waiting.")
+            finally:
+                if os.path.exists(src):
+                    os.remove(src)
+    print(f"Done: {done} video(s) finished ({made_clips} clips, {made_stills} stills), {failed} skipped, {todo['remaining'] - done} still waiting.")
     return 0
 
 
