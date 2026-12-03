@@ -20,9 +20,10 @@ A small Google Apps Script ("Tiny Stars TV photo feed", owned by marketing@tinys
 - **To add photos or videos:** put them in the Google Drive folder **All tinystars**. Nothing else is needed: new uploads reach the TV within about 20 minutes and go first in line, and the TV picks a new set every day.
 - **Only recent ones are used.** Anything taken more than 90 days ago is left out (`MAX_AGE_DAYS`), and holiday photos drop off a few days after the holiday (`SEASONS`: Halloween photos stop after November 7). Run `libraryReport()` in the Apps Script editor to see how many photos and clips were taken each week and how many are in use.
 - **Only the best ones are used.** Photos taken a few seconds apart (bursts and retakes) count as one shot, and only the sharpest of each is kept. Screenshots and small images are skipped, as are clips shorter than 2.5 seconds or larger than 12 MB.
-- **4K clips get a TV-sized copy automatically.** The Fire TV Stick can't play iPhone 4K video smoothly, so every night a GitHub workflow (`.github/workflows/tv-clips.yml`, running `tools/convert_clips.py`) shrinks new 4K clips to 720p and saves the copies in the Drive subfolder **TV clips (made automatically)**. The TV only ever plays clips that are 1080p or smaller. If a clip still stutters, the screen switches to photos for the rest of the day by itself.
+- **Long and 4K videos are turned into short clips automatically.** The Fire TV Stick can't play iPhone 4K video, or long heavy videos, smoothly. So every night a GitHub workflow (`.github/workflows/tv-clips.yml`, running `tools/convert_clips.py`) cuts each new video into short 720p clips of up to 8 seconds: one from a short video, two or three from different moments of a long one. It saves them in the Drive subfolder **TV clips (made automatically)**. Videos up to 500 MB are handled (about 3 minutes of iPhone 4K). The TV only ever plays clips that are 1080p or smaller, up to 12 a day. If a clip still stutters, the screen switches to photos for the rest of the day by itself.
+- **Videos also give still photos.** From each video added in the last week, the same workflow saves one or two sharp still photos (the sharpest frame near a moment). They sit in the same subfolder and are shown with the other photos. Delete a video from the folder and its clips and stills leave the TV too.
 - The workflow needs two repository secrets: `FEED_URL` (the feed's address, as in `index.html`) and `FEED_TOKEN` (the password that `setupConverter()` in the Apps Script prints). You can also run it by hand: **Actions → Make TV-sized clips → Run workflow**.
-- **To feature something:** star it in Google Drive. Starred photos and videos are always included.
+- **To feature something:** star it in Google Drive. Starred photos are always included, and starred clips come first.
 - **Food photos** come from Unsplash, matched to each dish on the menu, with the photographer's name shown. The Unsplash key is saved in the script's **Script Properties** (`UNSPLASH_ACCESS_KEY`), never in this code.
 - The Drive folder stays private. The TV only receives the day's picks, one file at a time.
 
@@ -78,7 +79,8 @@ Adding `?slide=2` to the address opens that slide first, and `?pause=1` starts t
 
 - `index.html`: the whole app (CONFIG at the top)
 - `feed/Code.gs`: the Google Apps Script for daily photos, videos and food photos
-- `tools/convert_clips.py` and `.github/workflows/tv-clips.yml`: the nightly 4K-to-720p clip converter
+- `tools/convert_clips.py` and `.github/workflows/tv-clips.yml`: the nightly converter that makes short clips and still photos from videos
+- `tests/feed.test.js` and `tests/converter_test.py`: tests for the feed's rules (with a pretend Drive) and for the converter (with made-up videos)
 - `assets/logo.webp`: the Tiny Stars logo
 - `assets/review-qr.svg`: QR code that opens the Google review page
 - `assets/photos/`: classroom photos

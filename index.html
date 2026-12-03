@@ -1558,7 +1558,7 @@ async function addMoPhoto(id, next) {
 }
 // clips start playing as soon as the first one arrives; the rest join the montage as they load
 async function loadClips(ids, next) {
-  for (const id of ids.slice(0, next ? 12 : 8)) {
+  for (const id of ids.slice(0, 12)) {
     if (moVideosOff) break;
     if (moClipIds.has(id)) continue; moClipIds.set(id, "");
     const data = await fetch(FEED + (FEED.includes("?") ? "&" : "?") + "raw=1&video=" + encodeURIComponent(id), {credentials: "omit"}).then(r => r.ok ? r.text() : "").catch(() => "");
