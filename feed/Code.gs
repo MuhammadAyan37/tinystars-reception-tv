@@ -28,7 +28,8 @@ const WHOLE_MB = 25;        // the old converter took a video in one piece; that
 const MAX_CLIPS = 3;        // a long video gives up to this many short clips,
 const MAX_STILLS = 2;       // and a new video up to this many still photos
 const STILLS_DAYS = 7;      // "new" for still photos: added to the folder in the last week
-const CLIPS_PER_DAY = 12;   // the TV plays these back to back as a montage
+const CLIPS_PER_DAY = 12;   // the TV plays these back to back as a montage (at least this many a day)
+const CLIPS_AT_ONCE = 30;   // with more new clips than this, they take turns through the day (see today_)
 const TZ = 'America/Regina';
 const MAX_AGE_DAYS = 90;   // photos and clips taken longer ago than this are left out
 // Holiday photos and clips are shown until a few days after the holiday, then left out until next year.
@@ -215,28 +216,38 @@ function dayNo_(iso) {
   return Math.floor(Date.UTC(y, m - 1, dd) / 86400000);
 }
 
-// Today's picks: a new set of the best photos and a few short clips every day.
-// New uploads come first: anything added to the folder since the start of the day before
-// (so photos added in the evening lead the next day), newest first, up to NEW_FIRST_MAX
-// photos; the daily rotation through the rest of the library fills the remaining spots.
-const NEW_FIRST_MAX = 40;
+// Today's picks: a new set of the best photos and short clips every day.
+// New uploads come first, and when there are enough of them the TV shows only those (a day of
+// snow videos is a snow day on the TV): anything added to the folder since the start of the day
+// before (so photos added in the evening lead the next day), each video's first clip before the
+// extra clips of long videos, newest first. The TV holds PHOTOS_PER_DAY photos and CLIPS_AT_ONCE
+// clips at a time; when more are new than that, they take turns: every hour half of the set moves
+// on to the next ones (the TV checks every 20 minutes), so every new upload is on screen during
+// the day. With only a few new ones, the daily rotation through the rest of the library fills
+// the remaining spots (at least CLIPS_PER_DAY clips).
 function today_(date) {
   const lib = library_(), n = dayNo_(date);
   const since = (n - 1) * 86400 + 6 * 3600;            // the start of the day before, in Grande Prairie
+  const hour = Number(Utilities.formatDate(new Date(), TZ, 'H')) || 0;
   // among new clips, every video's first clip comes before the extra clips of long videos
   const extra = x => /~\d\.mp4$/.test(String(x[1] || '')) ? 1 : 0;
-  const pick = (list, per, firstMax, at) => {
-    const fresh = list.filter(x => (x[at] || 0) >= since).sort((a, b) => (extra(a) - extra(b)) || (b[at] - a[at])).slice(0, firstMax);
-    const out = fresh.map(x => x[0]), got = {};
+  const pick = (list, most, least, at) => {
+    const fresh = list.filter(x => (x[at] || 0) >= since).sort((a, b) => (extra(a) - extra(b)) || (b[at] - a[at]));
+    let out = fresh.map(x => x[0]);
+    if (out.length > most) {                             // more new ones than fit: this hour's turn
+      const start = (hour * Math.max(1, Math.floor(most / 2))) % out.length;
+      out = out.concat(out).slice(start, start + most);
+    }
+    const got = {};
     out.forEach(id => { got[id] = 1; });
-    const k = Math.min(per, list.length);
+    const k = Math.min(least, list.length);
     for (let i = 0; out.length < k && i < list.length; i++) {
       const id = list[(n * k + i) % list.length][0];
       if (!got[id]) { got[id] = 1; out.push(id); }
     }
     return { ids: out, fresh: fresh.length };
   };
-  const p = pick(lib.photos, PHOTOS_PER_DAY, NEW_FIRST_MAX, 1), v = pick(lib.videos, CLIPS_PER_DAY, CLIPS_PER_DAY, 4);
+  const p = pick(lib.photos, PHOTOS_PER_DAY, PHOTOS_PER_DAY, 1), v = pick(lib.videos, CLIPS_AT_ONCE, CLIPS_PER_DAY, 4);
   return { day: n, photos: p.ids, videos: v.ids, counts: { files: lib.total, bestPhotos: lib.photos.length, bestVideos: lib.videos.length, newPhotos: p.fresh, newClips: v.fresh, videoSizes: lib.videoSizes } };
 }
 
@@ -303,8 +314,9 @@ function todoList_() {
 
 function todo_(token) {
   checkToken_(token);
+  CacheService.getScriptCache().remove(WORK_KEY);   // look at the folder again: videos may still be uploading
   const list = todoList_();
-  return { v: 2, chunk: CHUNK_MB * 1048576, maxClips: MAX_CLIPS, maxStills: MAX_STILLS, maxClipBytes: SHORT_VIDEO_MB * 1048576, todo: list.slice(0, 60), remaining: list.length };
+  return { v: 2, chunk: CHUNK_MB * 1048576, maxClips: MAX_CLIPS, maxStills: MAX_STILLS, maxClipBytes: SHORT_VIDEO_MB * 1048576, todo: list.slice(0, 300), remaining: list.length };
 }
 
 // A video for the converter, as base64. With "from" (a byte position) it sends the next piece of
