@@ -11,7 +11,7 @@ A full-screen 1920×1080 welcome display for the Tiny Stars Daycare & OSC recept
 6. **Educator of the day, children of the day & dates to remember**: a different educator every day from the Lillio staff list, with a thank-you note; three children of the day with their Lillio profile photo (see below); the next three dates with a countdown, and days until winter break
 7. **Weekly learning & themes**: Infant & Toddler, Preschool & Pre-K and OSC, with each day's activity and today highlighted
 
-The display handles weekends, the time after closing, PD days and holiday closures by itself. Weather comes from Open-Meteo (no account or key needed) and refreshes every 15 minutes.
+The display handles weekends, the time after closing, PD days and holiday closures by itself. Weather comes from Environment Canada, the same numbers as weather.gc.ca: the temperature and wind chill measured at Grande Prairie Airport and Environment Canada's forecast for Grande Prairie (city page `ab-31`, through their open data service api.weather.gc.ca; no account or key needed). It refreshes every 15 minutes. If Environment Canada can't be reached, the last reading stays up for 6 hours, and only then does Open-Meteo fill in.
 
 ## Daily photos, videos and food photos
 

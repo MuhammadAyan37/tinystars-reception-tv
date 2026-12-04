@@ -34,7 +34,9 @@ const CONFIG = {
     thu: ["06:30", "18:00"], fri: ["06:30", "18:00"], sat: null, sun: null
   },
 
-  weather: { place: "Grande Prairie", latitude: 55.1707, longitude: -118.7947, refreshMinutes: 15 },
+  // Environment Canada city page "ab-31" is Grande Prairie (readings from Grande Prairie Airport). Latitude and
+  // longitude are only used if Environment Canada can't be reached for 6 hours.
+  weather: { place: "Grande Prairie", ecccSite: "ab-31", latitude: 55.1707, longitude: -118.7947, refreshMinutes: 15 },
 
   review: { qr: "assets/review-qr.svg", title: "Loved your visit?", text: "Scan to leave us a Google review" },
 
@@ -950,7 +952,6 @@ function renderReminders(t) {
   }
   $("rem").innerHTML = list.slice(0, 3).map(r => `<div class="card"><div class="tile${r.berry ? " b" : ""}">${ico(r.icon)}</div><div><b>${esc(r.title)}</b> <span>· ${esc(r.text)}</span></div></div>`).join("");
 }
-$("wPlace").textContent = C.weather.place;
 $("qrTitle").textContent = C.review.title;
 $("qrImg").src = C.review.qr;
 $("qrText").textContent = C.review.text;
@@ -1008,33 +1009,84 @@ function tick() {
   if (C.autoReloadHour != null && reloadPeriod(t) !== loadedPeriod && performance.now() > 120000) location.reload();
 }
 
-/* ---------- weather (Open-Meteo, no key needed) ---------- */
+/* ---------- weather (Environment Canada: the same numbers as weather.gc.ca) ---------- */
+// The temperature is Environment Canada's reading at Grande Prairie Airport, and the outlook is their
+// public forecast for Grande Prairie. If Environment Canada can't be reached, the last reading stays up
+// for 6 hours; only after that does Open-Meteo (a computer model, which can be several degrees off) fill in.
 let wx = null;
+/* weather-parse:start (tests/weather.test.js runs this part on its own) */
 const WMO = c => c === 0 ? ["sun", "Clear"] : c <= 2 ? ["cloudsun", c === 1 ? "Mostly clear" : "Partly cloudy"] : c === 3 ? ["cloud", "Cloudy"] :
   c <= 48 ? ["fog", "Foggy"] : c <= 57 ? ["rain", "Drizzle"] : c <= 67 ? ["rain", "Rain"] : c <= 77 ? ["snow", "Snow"] :
   c <= 82 ? ["rain", "Showers"] : c <= 86 ? ["snow", "Snow showers"] : ["bolt", "Thunderstorms"];
+// the TV's picture for Environment Canada's words ("A mix of sun and cloud", "Chance of flurries", ...)
+const wxIcon = s => {
+  s = String(s || "").toLowerCase();
+  return /thunder/.test(s) ? "bolt" : /snow|flurr|ice crystal|ice pellet|blizzard/.test(s) ? "snow" : /rain|shower|drizzle/.test(s) ? "rain"
+    : /fog|haze|smoke|mist|dust/.test(s) ? "fog" : /mostly cloudy|mainly cloudy|overcast/.test(s) ? "cloud" : /mainly sunny|mainly clear/.test(s) ? "sun"
+    : /cloudy periods|mix of sun|partly|few clouds|increasing cloud|clearing/.test(s) ? "cloudsun" : /cloud/.test(s) ? "cloud" : /sun|clear/.test(s) ? "sun" : "cloudsun";
+};
+// Environment Canada's city page (api.weather.gc.ca, citypageweather-realtime) -> what the TV shows
+function ecccWx(p) {
+  const en = v => v && typeof v === "object" && "en" in v ? v.en : v;
+  const val = o => { const v = o && en(o.value); return v === "" || v == null || isNaN(Number(v)) ? null : Number(v); };
+  const cc = p.currentConditions || {}, fc = (p.forecastGroup && p.forecastGroup.forecasts) || [];
+  const temp = val(cc.temperature);
+  if (temp == null) throw new Error("no current temperature");
+  const chill = val(cc.windChill), hx = val(cc.humidex), rs = p.riseSet || {};
+  const first = fc[0] || {}, label = en(cc.condition) || en(first.abbreviatedForecast && first.abbreviatedForecast.textSummary) || "";
+  const days = [], byName = {};
+  fc.forEach(f => {
+    const name = String(en(f.period && f.period.value) || "").replace(/ night$/i, "");
+    if (!name) return;
+    const night = / night$/i.test(String(en(f.period.value) || "")) || /night/i.test(String(en(f.period.textForecastName) || ""));
+    let d = byName[name];
+    if (!d) { d = byName[name] = { name, hi: null, lo: null, icon: null }; days.push(d); }
+    [].concat((f.temperatures && f.temperatures.temperature) || []).forEach(t => { const v = val(t); if (v == null) return; if (en(t.class) === "high") d.hi = v; else if (en(t.class) === "low") d.lo = v; });
+    if (!night || !d.icon) d.icon = wxIcon(en(f.abbreviatedForecast && f.abbreviatedForecast.textSummary));   // the daytime forecast sets the picture
+  });
+  return { src: "eccc", temp, label, icon: wxIcon(label), rise: Date.parse(en(rs.sunrise)) || null, set: Date.parse(en(rs.sunset)) || null,
+    feels: chill != null ? ["Wind chill", chill] : hx != null ? ["Humidex", hx] : null, days };
+}
+/* weather-parse:end */
+function meteoWx(m) {
+  const c = m.current, d = m.daily, [icon, label] = WMO(c.weather_code);
+  return { src: "open-meteo", temp: c.temperature_2m, label, icon, night: !c.is_day, feels: ["Feels like", c.apparent_temperature],
+    days: d.time.map((iso, i) => ({ name: DAYNAME[fromIso(iso).wd], hi: d.temperature_2m_max[i], lo: d.temperature_2m_min[i], icon: WMO(d.weather_code[i])[0] })) };
+}
 const deg = v => `${Math.round(v) === 0 ? 0 : Math.round(v)}°`.replace("-", "−");
+const wxNight = () => wx.rise && wx.set ? !(Date.now() >= wx.rise && Date.now() < wx.set) : !!wx.night;
+const wxPic = () => wx.icon === "sun" && wxNight() ? "moon" : wx.icon;
 function renderWeather() {
+  $("wPlace").textContent = C.weather.place + (wx && wx.src === "eccc" ? " · Environment Canada" : "");
   if (!wx) { $("wNow").innerHTML = `<div class="d"><b>Weather is on its way</b>It appears once the TV is online.</div>`; $("wFc").innerHTML = ""; return; }
-  const cur = wx.current, dl = wx.daily, [icon, label] = WMO(cur.weather_code);
-  const ic = icon === "sun" && !cur.is_day ? "moon" : icon;
-  $("wNow").innerHTML = `${ico(ic, "wi")}<div class="t num">${deg(cur.temperature_2m)}</div><div class="d"><b>${label}</b>Feels like ${deg(cur.apparent_temperature)}<br>H ${deg(dl.temperature_2m_max[0])} · L ${deg(dl.temperature_2m_min[0])}</div>`;
-  $("wFc").innerHTML = [1, 2, 3].map(i => {
-    const d = fromIso(dl.time[i]);
-    return `<div>${ico(WMO(dl.weather_code[i])[0])}<span>${DAYNAME[d.wd].slice(0, 3)}<br><b class="num">${deg(dl.temperature_2m_max[i])}</b> ${deg(dl.temperature_2m_min[i])}</span></div>`;
-  }).join("");
+  let k = wx.days.findIndex(d => d.name === DAYNAME[now().wd]);
+  if (k < 0) k = 0;
+  const td = wx.days[k] || {};
+  const hl = [td.hi != null ? `H ${deg(td.hi)}` : "", td.lo != null ? `L ${deg(td.lo)}` : ""].filter(Boolean).join(" · ");
+  const feels = wx.feels && Math.round(wx.feels[1]) !== Math.round(wx.temp) ? `${wx.feels[0]} ${deg(wx.feels[1])}` : "";
+  $("wNow").innerHTML = `${ico(wxPic(), "wi")}<div class="t num">${deg(wx.temp)}</div><div class="d"><b>${esc(wx.label)}</b>${[feels, hl].filter(Boolean).join("<br>")}</div>`;
+  $("wFc").innerHTML = wx.days.slice(k + 1, k + 4).map(d =>
+    `<div>${ico(d.icon || "cloudsun")}<span>${esc(d.name.slice(0, 3))}<br><b class="num">${d.hi != null ? deg(d.hi) : "–"}</b> ${d.lo != null ? deg(d.lo) : ""}</span></div>`).join("");
 }
 async function loadWeather() {
   const w = C.weather;
-  const url = `https://api.open-meteo.com/v1/forecast?latitude=${w.latitude}&longitude=${w.longitude}&current=temperature_2m,apparent_temperature,weather_code,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=4`;
+  let got = null;
   try {
-    const r = await fetch(url, {cache: "no-store"});
+    const r = await fetch(`https://api.weather.gc.ca/collections/citypageweather-realtime/items/${w.ecccSite}?f=json&lang=en`, {cache: "no-store", credentials: "omit"});
     if (!r.ok) throw new Error(r.status);
-    wx = await r.json();
-    try { localStorage.setItem("ts-weather", JSON.stringify({at: Date.now(), wx})); } catch (e) {}
+    got = ecccWx((await r.json()).properties);
+    try { localStorage.setItem("ts-weather-eccc", JSON.stringify({at: Date.now(), wx: got})); } catch (e) {}
   } catch (e) {
-    try { const c = JSON.parse(localStorage.getItem("ts-weather")); if (c && Date.now() - c.at < 6 * 3600e3) wx = c.wx; } catch (e2) {}
+    try { const c = JSON.parse(localStorage.getItem("ts-weather-eccc")); if (c && c.wx && Date.now() - c.at < 6 * 3600e3) got = c.wx; } catch (e2) {}
+    if (!got) {
+      try {
+        const url = `https://api.open-meteo.com/v1/forecast?latitude=${w.latitude}&longitude=${w.longitude}&current=temperature_2m,apparent_temperature,weather_code,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=5`;
+        const r = await fetch(url, {cache: "no-store"});
+        if (r.ok) got = meteoWx(await r.json());
+      } catch (e3) {}
+    }
   }
+  if (got) wx = got;
   renderWeather(); headerRight(now(), openStatus(now()));
 }
 
@@ -1050,7 +1102,7 @@ function headerRight(t, st) {
     return;
   }
   const h12 = t.hh % 12 || 12, mm = String(t.mm).padStart(2, "0");
-  const w = wx ? `<span class="chip">${ico(WMO(wx.current.weather_code)[0] === "sun" && !wx.current.is_day ? "moon" : WMO(wx.current.weather_code)[0])}<span class="num">${deg(wx.current.temperature_2m)}</span></span>` : "";
+  const w = wx ? `<span class="chip">${ico(wxPic())}<span class="num">${deg(wx.temp)}</span></span>` : "";
   const xl = XMAS ? xmasLine(t) : null;
   const xc = xl ? `<span class="chip xcount">${ico("tree")}${xl.n ? `<b class="num">${xl.n}</b><span>${xl.text}</span>` : `<b>${xl.text}</b>`}</span>` : "";
   $("hright").innerHTML = `${xc}<span class="chip">${ico("clock")}<span class="num">${h12}:${mm} ${t.hh >= 12 ? "PM" : "AM"}</span></span>${w}`;
