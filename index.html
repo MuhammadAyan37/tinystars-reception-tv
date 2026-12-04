@@ -37,6 +37,18 @@ const CONFIG = {
   // Environment Canada city page "ab-31" is Grande Prairie (readings from Grande Prairie Airport). Latitude and
   // longitude are only used if Environment Canada can't be reached for 6 hours.
   weather: { place: "Grande Prairie", ecccSite: "ab-31", latitude: 55.1707, longitude: -118.7947, refreshMinutes: 4 },
+  // Daily look: the night sky behind everything takes a different colour each day, in turn (the gold, pink and
+  // white stay the same, so it always looks like Tiny Stars). daily: false keeps the first look every day.
+  // Add ?theme=3 to the address to preview the third look.
+  theme: { daily: false, list: [
+    { name: "Midnight indigo", bg1: "#1E1A38", bgm: "#18152F", bg0: "#141226", glow1: "rgba(92,78,180,.20)", glow2: "rgba(138,52,120,.16)", base: "#0E0C1D" },
+    { name: "Deep ocean",      bg1: "#0F2A3A", bgm: "#0C2230", bg0: "#081923", glow1: "rgba(38,166,154,.20)", glow2: "rgba(56,120,200,.16)", base: "#06131B" },
+    { name: "Northern lights", bg1: "#0F2424", bgm: "#0C1D1E", bg0: "#091517", glow1: "rgba(72,200,150,.18)", glow2: "rgba(130,100,220,.18)", base: "#071012" },
+    { name: "Berry dusk",      bg1: "#2A1631", bgm: "#221228", bg0: "#190D1E", glow1: "rgba(232,70,124,.20)", glow2: "rgba(245,166,35,.10)", base: "#120914" },
+    { name: "Twilight blue",   bg1: "#16213F", bgm: "#121B35", bg0: "#0D1429", glow1: "rgba(79,140,255,.20)", glow2: "rgba(140,100,230,.14)", base: "#0A0F1F" },
+    { name: "Warm ember",      bg1: "#2A1A1C", bgm: "#221517", bg0: "#181012", glow1: "rgba(245,140,60,.16)", glow2: "rgba(200,60,90,.14)", base: "#120B0D" },
+    { name: "Evergreen",       bg1: "#132620", bgm: "#0F1F1A", bg0: "#0B1713", glow1: "rgba(80,170,110,.18)", glow2: "rgba(245,196,81,.10)", base: "#08110E" },
+  ] },
 
   review: { qr: "assets/review-qr.svg", title: "Loved your visit?", text: "Scan to leave us a Google review" },
 
@@ -366,12 +378,12 @@ const CONFIG = {
    PICTURE: real classroom photos framed like a magazine spread; one live bento row of time, weather, hours, review.
    COLOUR and TYPE: midnight indigo #141226–#1E1A38, warm white #FFFDF9, soft gold #F5C451, berry #E8467C; Plus Jakarta Sans.
    LAYOUT: fixed 1920x1080 stage scaled to any screen; header, one 1792x800 slide area, footer with dots and controls. */
-:root{--bg0:#141226;--bg1:#1E1A38;--ink:#FFFDF9;--mute:rgba(255,253,249,.66);--faint:rgba(255,253,249,.42);--gold:#F5C451;--gold-s:rgba(245,196,81,.14);--berry:#E8467C;--berry-l:#F58BB0;--berry-s:rgba(232,70,124,.16);--card:rgba(255,255,255,.06);--line:rgba(255,255,255,.10);--r:28px}
+:root{--bg0:#141226;--bg1:#1E1A38;--bgm:#18152F;--glow1:rgba(92,78,180,.20);--glow2:rgba(138,52,120,.16);--base:#0E0C1D;--ink:#FFFDF9;--mute:rgba(255,253,249,.66);--faint:rgba(255,253,249,.42);--gold:#F5C451;--gold-s:rgba(245,196,81,.14);--berry:#E8467C;--berry-l:#F58BB0;--berry-s:rgba(232,70,124,.16);--card:rgba(255,255,255,.06);--line:rgba(255,255,255,.10);--r:28px}
 *{box-sizing:border-box;min-width:0}
-html,body{margin:0;height:100%;overflow:hidden;background:#0e0c1d}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--base)}
 body{font-family:"Plus Jakarta Sans","Inter","Segoe UI",system-ui,sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased;cursor:default}
 #stage{position:absolute;left:50%;top:50%;width:1920px;height:1080px;transform:translate(-50%,-50%) scale(var(--s,1));overflow:hidden;
-  background:radial-gradient(1100px 760px at 12% -6%,rgba(92,78,180,.20),transparent 62%),radial-gradient(1000px 700px at 104% 108%,rgba(138,52,120,.16),transparent 60%),linear-gradient(158deg,var(--bg1) 0%,#18152f 48%,var(--bg0) 100%)}
+  background:radial-gradient(1100px 760px at 12% -6%,var(--glow1),transparent 62%),radial-gradient(1000px 700px at 104% 108%,var(--glow2),transparent 60%),linear-gradient(158deg,var(--bg1) 0%,var(--bgm) 48%,var(--bg0) 100%);transition:background 1.5s}
 #stage::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:.05;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)'/%3E%3C/svg%3E")}
 #sky{position:absolute;inset:0;width:100%;height:100%}
 svg.i{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
@@ -1325,7 +1337,21 @@ function renderLearning(t, mon) {
 }
 
 /* ---------- daily content: menu, week, dates ---------- */
+/* ---------- daily look: the night sky's colour changes each day (CONFIG.theme) ---------- */
+/* theme-pick:start (tests/theme.test.js runs this part on its own) */
+// which look to show: ?theme=N if asked, otherwise the day's turn (each look in order, one per day)
+const themeIndex = (t, count, daily, asked) =>
+  asked >= 1 && asked <= count ? asked - 1 : daily && count ? Math.floor(Date.UTC(t.y, t.m - 1, t.d) / 86400000) % count : 0;
+/* theme-pick:end */
+function applyTheme(t) {
+  const th = C.theme || {}, list = th.list || [];
+  if (!list.length) return;
+  const v = list[themeIndex(t, list.length, !!th.daily, +new URLSearchParams(location.search).get("theme"))], root = document.documentElement;
+  ["bg0", "bg1", "bgm", "glow1", "glow2", "base"].forEach(k => { if (v[k]) root.style.setProperty("--" + k, v[k]); });
+  root.dataset.theme = v.name || "";
+}
 function renderDayContent(t) {
+  applyTheme(t);
   // menu: today, or the next open day (weekends, after closing time, PD days). If the centre is
   // closed today or before that day, a small note says so. A long closure with no menu yet
   // (like the holidays) shows its own card instead.
