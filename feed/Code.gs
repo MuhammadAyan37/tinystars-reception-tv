@@ -35,7 +35,7 @@ const STILLS_DAYS = 7;      // "new" for still photos: added to the folder in th
 const CLIPS_PER_DAY = 12;   // the TV plays these back to back as a montage (at least this many a day)
 const CLIPS_AT_ONCE = 30;   // with more new clips than this, they take turns through the day (see today_)
 const TZ = 'America/Regina';
-const MIN_CLIP_SECS = 1.5;  // shorter videos are not shown as clips (accidental taps)
+const MIN_CLIP_SECS = 1;    // shorter videos are not shown as clips (accidental taps)
 const MIN_STILL_SECS = 1;   // ...but a new one of at least this long still gives a still photo (if VIDEO_STILLS)
 const MAX_AGE_DAYS = 90;   // photos and clips taken longer ago than this are left out
 // Holiday photos and clips are shown until a few days after the holiday, then left out until next year.
@@ -227,21 +227,22 @@ function dayNo_(iso) {
 // snow videos is a snow day on the TV): anything added to the folder since the start of the day
 // before (so photos added in the evening lead the next day), each video's first clip before the
 // extra clips of long videos, newest first. The TV holds PHOTOS_PER_DAY photos and CLIPS_AT_ONCE
-// clips at a time; when more are new than that, they take turns: every hour half of the set moves
-// on to the next ones (the TV checks every 20 minutes), so every new upload is on screen during
-// the day. With only a few new ones, the daily rotation through the rest of the library fills
+// clips at a time; when more are new than that, they take turns: every half hour half of the set
+// moves on to the next ones (the TV checks every 20 minutes), so every new upload is on screen
+// during the day. With only a few new ones, the daily rotation through the rest of the library fills
 // the remaining spots (at least CLIPS_PER_DAY clips).
 function today_(date) {
   const lib = library_(), n = dayNo_(date);
   const since = (n - 1) * 86400 + 6 * 3600;            // the start of the day before, in Grande Prairie
-  const hour = Number(Utilities.formatDate(new Date(), TZ, 'H')) || 0;
+  const now = new Date(), hour = Number(Utilities.formatDate(now, TZ, 'H')) || 0, min = Number(Utilities.formatDate(now, TZ, 'm')) || 0;
+  const turn = hour * 2 + (min >= 30 ? 1 : 0);         // a new turn every half hour
   // among new clips, every video's first clip comes before the extra clips of long videos
   const extra = x => /~\d\.mp4$/.test(String(x[1] || '')) ? 1 : 0;
   const pick = (list, most, least, at) => {
     const fresh = list.filter(x => (x[at] || 0) >= since).sort((a, b) => (extra(a) - extra(b)) || (b[at] - a[at]));
     let out = fresh.map(x => x[0]);
-    if (out.length > most) {                             // more new ones than fit: this hour's turn
-      const start = (hour * Math.max(1, Math.floor(most / 2))) % out.length;
+    if (out.length > most) {                             // more new ones than fit: this half hour's turn
+      const start = (turn * Math.max(1, Math.floor(most / 2))) % out.length;
       out = out.concat(out).slice(start, start + most);
     }
     const got = {};
