@@ -1015,6 +1015,12 @@ body.d-spotlight .bdday.later{color:var(--berry)}
 body.d-spotlight .ctrls button{background:#fff;border:0}
 body.d-spotlight .dots button{background:rgba(255,255,255,.35)}
 body.d-spotlight .dots button.on{background:rgba(255,255,255,.22)}
+/* ===== Christmas (body.xmas) on top of each design ===== */
+/* white snow on white cards: a soft shadow under it so it shows */
+body.xmas:is(.d-paper,.d-spotlight) :is(.bento .card,.hero-edu,.sttext,.tlc,.cdown,.meal,.prog,.lesson)::after{filter:drop-shadow(0 3px 3px rgba(40,70,130,.28))}
+/* Thursday: the photo starts at the very top, so the bauble hangs lower and the holly sits out */
+body.d-block #xorn{top:300px;right:46px}
+body.d-block #xholly{display:none}
 </style>
 </head>
 <body>
