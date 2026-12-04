@@ -264,5 +264,20 @@ def main():
     return 0
 
 
+def check():
+    """The workflow's quick first look (--check): is anything waiting? Writes work=yes/no for GitHub,
+    so the daytime checks finish in seconds when nothing new has been uploaded."""
+    try:
+        waiting = int(ask().get("remaining", 0)) if URL and TOKEN else 0
+    except Exception as e:
+        print(f"Could not ask the feed ({e}); looking properly to be safe.")
+        waiting = 1
+    print(f"{waiting} video(s) waiting.")
+    if os.environ.get("GITHUB_OUTPUT"):
+        with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+            f.write(f"work={'yes' if waiting else 'no'}\n")
+    return 0
+
+
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(check() if "--check" in sys.argv[1:] else main())
