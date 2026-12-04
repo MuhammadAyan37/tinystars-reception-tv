@@ -368,7 +368,7 @@ const CONFIG = {
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Fredoka:wght@500;600&family=Fraunces:opsz,wght@9..144,600&family=Nunito:wght@500;600;700;800&family=Sora:wght@500;600;700&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Fredoka:wght@500;600&family=Fraunces:opsz,wght@9..144,600&family=Nunito:wght@500;600;700;800&family=Sora:wght@500;600;700&family=Outfit:wght@400;500;600;700&family=Caveat:wght@600&display=swap" rel="stylesheet">
 <style>
 /* VOICE: calm, warm boutique childcare — a hotel-lobby welcome, not a cartoon.
    IDEA: a quiet night sky over the reception desk; Tiny Stars' gold and berry shine only where it matters.
@@ -1051,8 +1051,9 @@ body{--xr:#FF6B6B}
 .xmr{position:relative}
 .xmwire{position:absolute;left:0;top:0;width:900px;height:140px;overflow:visible}
 .xmwire .b{animation:xtw 2.6s ease-in-out infinite}
-.pol{position:absolute;width:330px;padding:16px 16px 64px;background:#FBFAF6;border-radius:4px;box-shadow:0 24px 46px rgba(0,0,0,.38);transform-origin:50% -10px;transform:rotate(var(--r));animation:xpol 6s ease-in-out infinite alternate}
+.pol{position:absolute;width:350px;padding:16px 16px 66px;background:#FBFAF6;border-radius:4px;box-shadow:0 24px 46px rgba(0,0,0,.38);transform-origin:50% -10px;transform:rotate(var(--r));animation:xpol 6s ease-in-out infinite alternate}
 .pol img{display:block;width:100%;aspect-ratio:1;object-fit:cover;border-radius:2px;background:#E7E2DA}
+.pol span{position:absolute;left:12px;right:12px;bottom:14px;text-align:center;font-family:"Caveat",cursive;font-weight:600;font-size:34px;line-height:1;color:#3B3A44;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pol::before{content:"";position:absolute;left:50%;top:-24px;width:16px;height:42px;margin-left:-8px;border-radius:3px;background:linear-gradient(90deg,#A97D52,#D9B48A 50%,#A97D52);box-shadow:0 3px 6px rgba(0,0,0,.3);z-index:1}
 @keyframes xpol{from{transform:rotate(calc(var(--r) - 1.4deg))}to{transform:rotate(calc(var(--r) + 1.4deg))}}
 .xmgifts{position:absolute;right:0;bottom:0;width:560px;height:210px;filter:drop-shadow(0 16px 22px rgba(0,0,0,.3))}
@@ -2101,7 +2102,7 @@ document.addEventListener("visibilitychange", keepAwake); keepAwake();
 const q = new URLSearchParams(location.search);
 
 /* ---------- Merry Christmas slide: greeting, countdown bauble, holiday dates, photos on a string of lights ---------- */
-const XM_PHOTOS = ["assets/photos/classroom.webp", "assets/photos/playroom.webp", "assets/photos/outdoor.webp", "assets/photos/infant-room.webp"];
+const XM_PHOTOS = [["assets/photos/classroom.webp", "Our classroom"], ["assets/photos/playroom.webp", "The big play room"], ["assets/photos/outdoor.webp", "Our play yard"], ["assets/photos/infant-room.webp", "Cozy infant room"]];
 const xmWire = x => 24 + 84 * (1 - ((x - 450) / 450) ** 2);   // the string of lights across the photos
 let xmTurn = 0;
 function buildXmasSlide() {
@@ -2131,10 +2132,11 @@ function renderXmasSlide(t) {
   }).join("");
   // three photos on the string: today's photos of the children once there are enough, otherwise the centre's own
   const box = $("xmPics") && $("xmPics").querySelector(".xmpols"); if (!box) return;
-  const pics = moPhotos.length >= 3 ? moPhotos : XM_PHOTOS;
+  const day = `${MON[t.m - 1].slice(0, 3)} ${t.d}`;
+  const pics = moPhotos.length >= 3 ? moPhotos.map(u => [u, `Tiny Stars · ${day}`]) : XM_PHOTOS;
   const pick = [0, 1, 2].map(k => pics[(xmTurn * 3 + k) % pics.length]); xmTurn++;
-  box.innerHTML = [[165, -5], [450, 2.5], [735, 6]].map(([cx, r], k) =>
-    `<div class="pol" style="left:${cx - 165}px;top:${(xmWire(cx) + 14).toFixed(0)}px;--r:${r}deg;animation-delay:-${k * 2.1}s"><img src="${esc(pick[k])}" alt=""></div>`).join("");
+  box.innerHTML = [[175, -5], [450, 2.5], [725, 6]].map(([cx, r], k) =>
+    `<div class="pol" style="left:${cx - 175}px;top:${(xmWire(cx) + 14).toFixed(0)}px;--r:${r}deg;animation-delay:-${k * 2.1}s"><img src="${esc(pick[k][0])}" alt=""><span>${esc(pick[k][1])}</span></div>`).join("");
 }
 
 /* ---------- Christmas look: garland with lights, snow, snowy ground with trees, Santa's sleigh ---------- */
