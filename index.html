@@ -1017,7 +1017,9 @@ body.d-spotlight .dots button{background:rgba(255,255,255,.35)}
 body.d-spotlight .dots button.on{background:rgba(255,255,255,.22)}
 /* ===== Christmas (body.xmas) on top of each design ===== */
 /* white snow on white cards: a soft shadow under it so it shows */
-body.xmas:is(.d-paper,.d-spotlight) :is(.bento .card,.hero-edu,.sttext,.tlc,.cdown,.meal,.prog,.lesson)::after{filter:drop-shadow(0 3px 3px rgba(40,70,130,.28))}
+body.xmas:is(.d-paper,.d-playroom,.d-spotlight) :is(.bento .card,.hero-edu,.sttext,.tlc,.cdown,.meal,.prog,.lesson)::after{filter:drop-shadow(0 3px 3px rgba(40,70,130,.28))}
+/* the "sleeps until Christmas" chip in solid red and green on the light and blue designs */
+body:is(.d-paper,.d-playroom,.d-spotlight) .chip.xcount{background:linear-gradient(135deg,#C62828,#2E7D4F);border:0;color:#fff}
 /* Thursday: the photo starts at the very top, so the bauble hangs lower and the holly sits out */
 body.d-block #xorn{top:300px;right:46px}
 body.d-block #xholly{display:none}
