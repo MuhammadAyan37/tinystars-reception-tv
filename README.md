@@ -41,6 +41,21 @@ A "Happy birthday!" slide comes right after the welcome screen, but only on days
 
 A different educator from `educators.list` every day. To choose the educator for a particular day, add the date and their name to `educators.byDate`, for example `"2026-12-01": "Jasjit"`. An educator with a `role` (such as "Director") shows the role instead of a room.
 
+## A different design every weekday
+
+Each weekday the whole TV changes its look: layout, letters, cards and colours. Every slide follows the day's design.
+
+| Day | Design | Look |
+| --- | --- | --- |
+| Monday | `night` | Dark night sky with stars, photo on the right, four cards along the bottom |
+| Tuesday | `paper` | Light cream paper, serif headlines, photo on the left, one white strip of facts |
+| Wednesday | `playroom` | Light pastels and round shapes, facts on top, photo in a white frame below |
+| Thursday | `block` | Deep green, big type, the photo from top to bottom down the right side |
+| Friday | `spotlight` | Bright blue with white cards, greeting centred, one big photo in the middle |
+| Saturday & Sunday | `night` | Same as Monday |
+
+Change which design goes with which day in `design` in CONFIG (`index.html`), or set `on: false` to keep Monday's look every day. To see a design on any day, add `?design=paper` (or a weekday, like `?design=friday`) to the address. The switch happens by itself at midnight.
+
 ## Christmas look (built, switched off)
 
 From `christmas.from` to `christmas.to` in CONFIG (Dec 1 – Jan 3). It adds a pine garland with lights, snow, snow on the cards, trees, Santa's sleigh, a "sleeps until Christmas" countdown and the Christmas stories in `holidayStories`. Set `on: true` to switch it on. Add `?christmas=1` to the address to preview it on any day.

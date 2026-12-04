@@ -37,18 +37,12 @@ const CONFIG = {
   // Environment Canada city page "ab-31" is Grande Prairie (readings from Grande Prairie Airport). Latitude and
   // longitude are only used if Environment Canada can't be reached for 6 hours.
   weather: { place: "Grande Prairie", ecccSite: "ab-31", latitude: 55.1707, longitude: -118.7947, refreshMinutes: 4 },
-  // Daily look: the night sky behind everything takes a different colour each day, in turn (the gold, pink and
-  // white stay the same, so it always looks like Tiny Stars). daily: false keeps the first look every day.
-  // Add ?theme=3 to the address to preview the third look.
-  theme: { daily: false, list: [
-    { name: "Midnight indigo", bg1: "#1E1A38", bgm: "#18152F", bg0: "#141226", glow1: "rgba(92,78,180,.20)", glow2: "rgba(138,52,120,.16)", base: "#0E0C1D" },
-    { name: "Deep ocean",      bg1: "#0F2A3A", bgm: "#0C2230", bg0: "#081923", glow1: "rgba(38,166,154,.20)", glow2: "rgba(56,120,200,.16)", base: "#06131B" },
-    { name: "Northern lights", bg1: "#0F2424", bgm: "#0C1D1E", bg0: "#091517", glow1: "rgba(72,200,150,.18)", glow2: "rgba(130,100,220,.18)", base: "#071012" },
-    { name: "Berry dusk",      bg1: "#2A1631", bgm: "#221228", bg0: "#190D1E", glow1: "rgba(232,70,124,.20)", glow2: "rgba(245,166,35,.10)", base: "#120914" },
-    { name: "Twilight blue",   bg1: "#16213F", bgm: "#121B35", bg0: "#0D1429", glow1: "rgba(79,140,255,.20)", glow2: "rgba(140,100,230,.14)", base: "#0A0F1F" },
-    { name: "Warm ember",      bg1: "#2A1A1C", bgm: "#221517", bg0: "#181012", glow1: "rgba(245,140,60,.16)", glow2: "rgba(200,60,90,.14)", base: "#120B0D" },
-    { name: "Evergreen",       bg1: "#132620", bgm: "#0F1F1A", bg0: "#0B1713", glow1: "rgba(80,170,110,.18)", glow2: "rgba(245,196,81,.10)", base: "#08110E" },
-  ] },
+  // Design of the day: each weekday has its own look (layout, letters, cards and colours).
+  //   night = dark night sky · paper = cream paper with serif headlines · playroom = soft pastels
+  //   block = deep green with the photo down the side · spotlight = bright blue with white cards
+  // Saturday and Sunday use the weekend one. on: false keeps Monday's look every day.
+  // Add ?design=paper (or ?design=friday) to the address to see a look on any day.
+  design: { on: true, monday: "night", tuesday: "paper", wednesday: "playroom", thursday: "block", friday: "spotlight", weekend: "night" },
 
   review: { qr: "assets/review-qr.svg", title: "Loved your visit?", text: "Scan to leave us a Google review" },
 
@@ -371,7 +365,7 @@ const CONFIG = {
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Fredoka:wght@500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Fredoka:wght@500;600&family=Fraunces:opsz,wght@9..144,600&family=Nunito:wght@500;600;700;800&family=Sora:wght@500;600;700&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE: calm, warm boutique childcare — a hotel-lobby welcome, not a cartoon.
    IDEA: a quiet night sky over the reception desk; Tiny Stars' gold and berry shine only where it matters.
@@ -718,6 +712,309 @@ body.xmas :is(.bento .card,.hero-edu,.sttext,.tlc,.cdown,.meal,.prog,.lesson)::a
 @keyframes bdup{from{transform:translate3d(0,0,0)}50%{transform:translate3d(var(--dx),-700px,0)}to{transform:translate3d(0,-1500px,0)}}
 .slide:not(.on) .bdfx *,.slide:not(.on) .bdcake .fl{animation-play-state:paused}
 @media (prefers-reduced-motion:reduce){.bdfx{display:none}#xsnow,#xsleigh{display:none}#xgarland .b,#xorn{animation:none!important}.slide .rise,.photo img{transition:none!important;transform:none!important}.tw,.bob,.flake,.mt img{animation:none!important}}
+/* ---------- design of the day (CONFIG.design): each weekday has its own layout, letters, cards and colours ----------
+   Monday "night" is the look above. The others change it with a class on <body>: d-paper (Tuesday), d-playroom
+   (Wednesday), d-block (Thursday) and d-spotlight (Friday). Saturday and Sunday use Monday's. */
+
+/* ===== light designs (paper, playroom): dark text on a light page, so the few fixed light colours above change too ===== */
+body:is(.d-paper,.d-playroom) #sky{display:none}
+body:is(.d-paper,.d-playroom) .card{-webkit-backdrop-filter:none;backdrop-filter:none}
+body:is(.d-paper,.d-playroom) .cap{color:#fff}
+body:is(.d-paper,.d-playroom) .mlive{color:#fff}
+body:is(.d-paper,.d-playroom) .pill{color:var(--berry)}
+body:is(.d-paper,.d-playroom) .wm{color:rgba(31,27,45,.05)}
+body:is(.d-paper,.d-playroom) .dots button{background:rgba(31,27,45,.18)}
+body:is(.d-paper,.d-playroom) .dots button.on{background:rgba(31,27,45,.10)}
+body:is(.d-paper,.d-playroom) .ctrls button:hover{background:rgba(31,27,45,.06)}
+body:is(.d-paper,.d-playroom) :is(.fg span,.age,.chips span,.mini){background:rgba(31,27,45,.04)}
+body:is(.d-paper,.d-playroom) .alt{background:rgba(31,27,45,.03)}
+body:is(.d-paper,.d-playroom) .alt svg{color:#2E8B57}
+body:is(.d-paper,.d-playroom) .dr{background:rgba(31,27,45,.035);border-color:rgba(31,27,45,.06)}
+body:is(.d-paper,.d-playroom) .dr.today{box-shadow:0 8px 20px rgba(31,27,45,.08)}
+body:is(.d-paper,.d-playroom) .tg{color:#fff}
+body:is(.d-paper,.d-playroom) .lesson{background:var(--berry-s);border-color:rgba(194,24,91,.22)}
+body:is(.d-paper,.d-playroom) .hero-edu{background:#fff!important;border-color:var(--line)!important}
+body:is(.d-paper,.d-playroom) .wmstar{color:rgba(178,111,18,.07)}
+body:is(.d-paper,.d-playroom) .he-quote{color:var(--ink);border-left-color:var(--gold)}
+body:is(.d-paper,.d-playroom) .kod{border-top-color:var(--line)}
+body:is(.d-paper,.d-playroom) :is(.ring,.kd-ring,.bdring){box-shadow:0 18px 40px rgba(31,27,45,.18)}
+body:is(.d-paper,.d-playroom) :is(.tld,.tlc){background:#fff;box-shadow:0 8px 22px rgba(31,27,45,.05)}
+body:is(.d-paper,.d-playroom) .tli.hl .tld{background:#FFF0F5}
+body:is(.d-paper,.d-playroom) .tli.hl .when{color:var(--berry)}
+body:is(.d-paper,.d-playroom) .cdown{background:linear-gradient(135deg,rgba(245,196,81,.24),rgba(232,70,124,.10))!important;border-color:transparent!important}
+body:is(.d-paper,.d-playroom) .mt{box-shadow:0 16px 36px rgba(31,27,45,.12);border-color:transparent}
+body:is(.d-paper,.d-playroom) .bdh{background:linear-gradient(100deg,#D9822B 0%,#D93D75 55%,#6A4BD1 100%);-webkit-background-clip:text;background-clip:text}
+body:is(.d-paper,.d-playroom) .bdcard{background:#fff!important;border-color:var(--line)!important}
+body:is(.d-paper,.d-playroom) .bdkids.n1 p{color:var(--ink)}
+body:is(.d-paper,.d-playroom) .bdday.later{color:var(--berry)}
+body:is(.d-paper,.d-playroom) #xsnow i{background:#A8C4E6}
+body:is(.d-paper,.d-playroom) .chip.xcount{color:#fff}
+
+/* ===== Tuesday · Morning paper: cream paper, serif headlines, white cards, photo on the left ===== */
+body.d-paper{--ink:#1F1B2D;--mute:rgba(31,27,45,.66);--faint:rgba(31,27,45,.46);--gold:#B26F12;--gold-s:rgba(178,111,18,.11);--berry:#C2185B;--berry-l:#C2185B;--berry-s:rgba(194,24,91,.09);--card:#FFFFFF;--line:rgba(31,27,45,.12);--r:14px;--base:#EFE7DA}
+body.d-paper #stage{background:linear-gradient(180deg,#F7F2E9,#F1EADD)}
+body.d-paper #stage::after{opacity:.06}
+body.d-paper .card{box-shadow:0 1px 0 rgba(31,27,45,.03),0 14px 34px rgba(70,48,12,.07)}
+body.d-paper :is(h1,h2,.meal h3,.time,.sttl,.theme h3,.he-name,.bdh,.tlc h4){font-family:"Fraunces",Georgia,serif;font-weight:600;letter-spacing:-.015em}
+body.d-paper .sttl{color:var(--ink)}
+body.d-paper h1{font-size:86px;line-height:1}
+body.d-paper :is(.kick,.label){font-size:16px;font-weight:800;letter-spacing:.16em;text-transform:uppercase}
+body.d-paper header::after{content:"";position:absolute;left:0;right:0;bottom:-18px;height:2px;background:var(--ink);opacity:.85}
+body.d-paper .badge{box-shadow:none;border:1px solid var(--line)}
+body.d-paper .chip{background:#fff;box-shadow:0 6px 18px rgba(70,48,12,.06)}
+body.d-paper .tile{border-radius:10px}
+/* welcome */
+body.d-paper .s1top{grid-template-columns:780px minmax(0,1fr)}
+body.d-paper .s1top .photo{order:-1;border-radius:6px;border:0;box-shadow:0 18px 40px rgba(70,48,12,.16)}
+body.d-paper .photo::after{background:linear-gradient(180deg,transparent 62%,rgba(20,14,6,.42))}
+body.d-paper .hello{padding:2px 0 0 10px}
+body.d-paper .rem{gap:0}
+body.d-paper .rem .card{background:none;border:0;border-top:1px solid var(--line);border-radius:0;box-shadow:none;padding:14px 0}
+body.d-paper .rem .card:last-child{border-bottom:1px solid var(--line)}
+body.d-paper .bento{gap:0;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 14px 34px rgba(70,48,12,.07)}
+body.d-paper .bento .card{background:none;border:0;border-left:1px solid var(--line);border-radius:0;box-shadow:none}
+body.d-paper .bento .card:first-child{border-left:0}
+body.d-paper .wnow .t{font-family:"Plus Jakarta Sans",sans-serif;font-weight:700;letter-spacing:-.04em}
+body.d-paper .qr img{border:1px solid var(--line)}
+/* menu: the dish photo on top of each column */
+body.d-paper .meal{padding:0 30px 24px;background:#fff!important;border-color:var(--line)!important;gap:16px}
+body.d-paper .meal.mb{--ac:#B26F12;--acs:rgba(178,111,18,.11)}
+body.d-paper .meal.ml{--ac:#C2185B;--acs:rgba(194,24,91,.09)}
+body.d-paper .meal.ms{--ac:#6A4BD1;--acs:rgba(106,75,209,.10)}
+body.d-paper .meal::before{display:none}
+body.d-paper .mslot{order:-1;flex:0 0 330px;margin:0 -30px 4px;border-top:0}
+body.d-paper .mslot.has::before{background:none}
+body.d-paper .meal h3{font-size:46px}body.d-paper .meal h3.m{font-size:38px}body.d-paper .meal h3.l{font-size:32px}
+body.d-paper .alt{margin-top:auto}
+/* other slides: learning colours for a light page, and story, about and moments turned the other way round */
+body.d-paper .prog.p0{--ac:#B26F12;--acs:rgba(178,111,18,.11);--acb:rgba(178,111,18,.35)}
+body.d-paper .prog.p1{--ac:#C2185B;--acs:rgba(194,24,91,.09);--acb:rgba(194,24,91,.3)}
+body.d-paper .prog.p2{--ac:#6A4BD1;--acs:rgba(106,75,209,.10);--acb:rgba(106,75,209,.3)}
+body.d-paper .prog::before{height:3px}
+body.d-paper .s7{grid-template-columns:760px minmax(0,1fr)}
+body.d-paper .s7 .scene{order:-1;border-radius:6px}
+body.d-paper .s6{grid-template-columns:820px minmax(0,1fr)}
+body.d-paper .abr{order:-1}
+body.d-paper .abr .photo{border-radius:6px;border:0}
+body.d-paper .mgrid{grid-template-columns:1fr 1fr 1.9fr}
+body.d-paper .mt{border-radius:6px}
+body.d-paper .mt.big{grid-column:3}
+
+/* ===== Wednesday · Playroom: soft pastels, round shapes, Fredoka; the facts on top, photo and words below ===== */
+body.d-playroom{--ink:#22304A;--mute:rgba(34,48,74,.68);--faint:rgba(34,48,74,.48);--gold:#D9771F;--gold-s:rgba(217,119,31,.13);--berry:#D93D75;--berry-l:#D93D75;--berry-s:rgba(217,61,117,.11);--card:#FFFFFF;--line:rgba(34,48,74,.09);--r:36px;--base:#EAF3FB;font-family:"Nunito","Plus Jakarta Sans",sans-serif}
+body.d-playroom #stage{background:radial-gradient(520px 520px at 4% 96%,rgba(255,214,102,.50),transparent 70%),radial-gradient(640px 560px at 98% 2%,rgba(150,210,255,.60),transparent 70%),radial-gradient(460px 420px at 64% 104%,rgba(255,176,210,.45),transparent 70%),linear-gradient(160deg,#EEF7FF 0%,#FFF6EA 55%,#FFF0F6 100%)}
+body.d-playroom #stage::after{opacity:0}
+body.d-playroom .card{border:0;box-shadow:0 18px 44px rgba(34,48,74,.10)}
+body.d-playroom :is(h1,h2,.meal h3,.time,.wnow .t,.brand b,.theme h3,.he-name,.stat b,.cdown b,.tld b,.kd b,.bdcard b){font-family:"Fredoka","Nunito",sans-serif;font-weight:600;letter-spacing:0}
+body.d-playroom h1{font-size:80px}
+body.d-playroom .kick{font-weight:800}
+body.d-playroom .badge{border-radius:30px;box-shadow:0 14px 30px rgba(34,48,74,.12)}
+body.d-playroom .chip{background:#fff;border:0;box-shadow:0 10px 24px rgba(34,48,74,.09)}
+body.d-playroom .tile{border-radius:50%}
+/* welcome */
+body.d-playroom .s1{grid-template-rows:282px 490px}
+body.d-playroom .bento{order:-1}
+body.d-playroom .bento .card{padding:22px 26px}
+body.d-playroom .bento .card:nth-child(1){background:#FFF1C2}
+body.d-playroom .bento .card:nth-child(2){background:#D9EEFF}
+body.d-playroom .bento .card:nth-child(3){background:#DDF5E6}
+body.d-playroom .bento .card:nth-child(4){background:#FFE1EC}
+body.d-playroom .time{font-size:104px}
+body.d-playroom .wnow{margin-top:6px}body.d-playroom .wnow .t{font-size:84px}body.d-playroom .wnow .wi{font-size:80px}
+body.d-playroom .qr img{width:130px;height:130px;margin:6px 0 8px}
+body.d-playroom .s1top{grid-template-columns:760px minmax(0,1fr)}
+body.d-playroom .s1top .photo{order:-1;border-radius:48px;border:10px solid #fff;box-shadow:0 22px 50px rgba(34,48,74,.16)}
+body.d-playroom .photo::after{display:none}
+body.d-playroom .hello{justify-content:center;gap:26px;padding:0 0 0 12px}
+body.d-playroom .rem .card{border-radius:999px;padding:10px 26px 10px 10px}
+body.d-playroom .rem .card:nth-child(1) .tile{background:#FFE9A8;color:#B3640C}
+body.d-playroom .rem .card:nth-child(2) .tile{background:#FFD3E2;color:#C0306A}
+body.d-playroom .rem .card:nth-child(3) .tile{background:#CFEBFF;color:#2D72B8}
+/* menu: one pastel card per meal, photo in a white frame */
+body.d-playroom .meal{padding:30px 32px 32px;gap:16px;border:0!important}
+body.d-playroom .meal.mb{--ac:#C9690F;--acs:rgba(201,105,15,.14);background:#FFF1C2!important}
+body.d-playroom .meal.ml{--ac:#C0306A;--acs:rgba(192,48,106,.12);background:#FFE1EC!important}
+body.d-playroom .meal.ms{--ac:#5B47C7;--acs:rgba(91,71,199,.12);background:#E7E1FF!important}
+body.d-playroom :is(.meal,.prog)::before{display:none}
+body.d-playroom :is(.meal,.prog) .tile{background:#fff}
+body.d-playroom .mslot{margin:6px 0 0;border:8px solid #fff;border-radius:30px;box-shadow:0 12px 28px rgba(34,48,74,.12);overflow:hidden}
+body.d-playroom .mslot.has::before{background:none}
+body.d-playroom .meal h3{font-size:50px}body.d-playroom .meal h3.m{font-size:42px}body.d-playroom .meal h3.l{font-size:35px}
+body.d-playroom :is(.fg span,.age,.chips span,.mini,.dr){background:rgba(255,255,255,.7);border-color:transparent}
+body.d-playroom .alt{margin:0;border-radius:20px;border:0;background:rgba(255,255,255,.7)}
+body.d-playroom .pill{background:#fff;border-color:transparent;box-shadow:0 10px 24px rgba(34,48,74,.08)}
+/* other slides: the same pastels, round photos */
+body.d-playroom .prog.p0{--ac:#C9690F;--acs:rgba(201,105,15,.14);--acb:rgba(201,105,15,.35);background:#FFF1C2}
+body.d-playroom .prog.p1{--ac:#C0306A;--acs:rgba(192,48,106,.12);--acb:rgba(192,48,106,.3);background:#FFE1EC}
+body.d-playroom .prog.p2{--ac:#5B47C7;--acs:rgba(91,71,199,.12);--acb:rgba(91,71,199,.3);background:#E7E1FF}
+body.d-playroom .stats .card:nth-child(1){background:#FFF1C2}
+body.d-playroom .stats .card:nth-child(2){background:#FFE1EC}
+body.d-playroom .stats .card:nth-child(3){background:#D9EEFF}
+body.d-playroom .fact{background:#DDF5E6}
+body.d-playroom .sttext{background:#FFF8E6}
+body.d-playroom :is(.mt,.abr .photo){border-radius:40px;border:8px solid #fff}
+body.d-playroom .scene{border-radius:40px}
+body.d-playroom :is(.tld,.tlc){border:0}
+body.d-playroom .cdown{background:#FFF1C2!important}
+
+/* ===== Thursday · Colour block: deep green, big Sora type, the photo full height down the right side ===== */
+body.d-block{--ink:#FFF8EC;--mute:rgba(255,248,236,.72);--faint:rgba(255,248,236,.5);--gold:#F5C451;--gold-s:rgba(245,196,81,.16);--card:rgba(255,255,255,.075);--line:rgba(255,248,236,.14);--r:10px;--base:#0B2F2B;font-family:"Sora","Plus Jakarta Sans",sans-serif}
+body.d-block #stage{background:linear-gradient(160deg,#124640 0%,#0D3833 55%,#0A2C28 100%)}
+body.d-block #sky{opacity:.35}
+body.d-block .card:not(.scene){background:var(--card)}
+body.d-block .card{border-radius:10px;box-shadow:none;border:0;-webkit-backdrop-filter:none;backdrop-filter:none}
+body.d-block :is(h1,h2,.meal h3,.time,.wnow .t,.sttl,.theme h3,.he-name,.bdh,.stat b,.cdown b){font-family:"Sora",sans-serif;font-weight:700;letter-spacing:-.035em}
+body.d-block .sttl{color:var(--ink)}
+body.d-block h1{font-size:92px;line-height:.98}
+body.d-block :is(.kick,.label){letter-spacing:.06em;text-transform:uppercase;font-size:17px;font-weight:700}
+body.d-block .badge{border-radius:10px;box-shadow:none}
+body.d-block .chip{border-radius:10px;background:rgba(10,30,28,.55);border:1px solid rgba(255,255,255,.22);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+body.d-block .tile{border-radius:8px}
+body.d-block :is(.pill,.mini,.fg span,.chips span,.age,.dr,.tld,.tlc,.cap,.lesson,.when,.tg){border-radius:8px}
+/* welcome: words on the left, the photo from top to bottom on the right */
+body.d-block .s1{grid-template-columns:960px;grid-template-rows:290px 482px}
+body.d-block .s1top{display:contents}
+body.d-block .hello.rise{transform:none}
+body.d-block .s1top .photo{position:absolute;top:-184px;bottom:-96px;right:-64px;width:800px;border:0;border-radius:0}
+body.d-block .photo::after{background:linear-gradient(180deg,rgba(0,0,0,.28),transparent 26%,transparent 48%,rgba(5,25,22,.85))}
+body.d-block .cap{top:212px;bottom:auto;left:24px}
+body.d-block .hello{justify-content:flex-start;gap:18px;padding:0}
+body.d-block .hello p{margin-top:18px}
+body.d-block .rem{position:absolute;right:-64px;bottom:-6px;width:800px;padding:0 36px;gap:10px;z-index:1}
+body.d-block .rem .card{background:rgba(8,30,27,.62);border:1px solid rgba(255,255,255,.16);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+body.d-block .bento{grid-template-columns:400px minmax(0,1fr);grid-template-rows:1fr 1fr;gap:16px}
+body.d-block .bento .card{padding:20px 24px}
+body.d-block .bento .card:nth-child(1){grid-column:1;grid-row:1}
+body.d-block .bento .card:nth-child(2){grid-column:2;grid-row:1}
+body.d-block .bento .card:nth-child(3){grid-column:1;grid-row:2}
+body.d-block .bento .card:nth-child(4){grid-column:2;grid-row:2}
+body.d-block .bento .card:nth-child(2) .label{font-size:15px;letter-spacing:.04em}
+body.d-block .time{font-size:84px}
+body.d-block .date{margin-top:10px;font-size:22px}
+body.d-block .wnow{margin-top:6px;gap:14px}body.d-block .wnow .wi{font-size:66px}body.d-block .wnow .t{font-size:76px}body.d-block .wnow .d{font-size:19px;line-height:1.35}body.d-block .wnow .d b{font-size:21px}
+body.d-block .fc{padding-top:8px;gap:8px}body.d-block .fc div{font-size:17px}body.d-block .fc svg{font-size:24px}
+body.d-block .hrs{margin-top:10px;gap:8px}body.d-block .hrs div{font-size:20px;padding-bottom:8px}
+body.d-block .qr{display:grid;grid-template-columns:1fr 150px;grid-template-rows:auto 1fr;align-items:start;text-align:left;column-gap:16px}
+body.d-block .qr .label{grid-column:1}body.d-block .qr>span{grid-column:1;font-size:20px;align-self:end}
+body.d-block .qr img{grid-column:2;grid-row:1/3;width:150px;height:150px;margin:0}
+/* menu: one wide row per meal, photo on the left */
+body.d-block .meals{grid-template-columns:1fr;grid-template-rows:repeat(3,minmax(0,1fr));gap:16px}
+body.d-block .meal{display:grid;grid-template-columns:300px minmax(0,1fr) auto;grid-template-rows:auto 1fr auto;column-gap:30px;row-gap:6px;padding:0 30px 0 0;align-items:center}
+body.d-block :is(.meal,.prog)::before{display:none}
+body.d-block .mslot{grid-column:1;grid-row:1/4;align-self:stretch;margin:0;border:0}
+body.d-block .meal .ptop{grid-column:2;grid-row:1;margin-top:18px}
+body.d-block .meal h3{grid-column:2;grid-row:2;font-size:40px;align-self:center}body.d-block .meal h3.m{font-size:34px}body.d-block .meal h3.l{font-size:29px}
+body.d-block .meal .side{grid-column:2;grid-row:3;margin:0 0 18px}
+body.d-block .meal .fg{grid-column:3;grid-row:1/4;flex-direction:column;align-items:flex-end}
+body.d-block .meal .alt{grid-column:2/4;grid-row:3;margin:0 0 14px;padding:10px 16px}
+body.d-block .meal .tagline{display:none}
+/* other slides: flat square cards, a colour bar on each programme, dates turned the other way round */
+body.d-block .prog{border-top:6px solid var(--ac)}
+body.d-block :is(.mt,.abr .photo,.scene){border-radius:10px;border:0;box-shadow:none}
+body.d-block .hero-edu{background:var(--card)!important;border:0!important}
+body.d-block :is(.dr,.tld,.tlc){border:0}
+body.d-block .s5{grid-template-columns:minmax(0,1fr) 1040px}
+body.d-block .up{order:-1}
+
+/* ===== Friday · Spotlight: bright blue, white cards, everything centred around one big photo ===== */
+body.d-spotlight{--ink:#FFFFFF;--mute:rgba(255,255,255,.84);--faint:rgba(255,255,255,.64);--gold:#FFD25A;--gold-s:rgba(255,210,90,.18);--berry-l:#FFB3CC;--berry-s:rgba(255,255,255,.16);--card:#FFFFFF;--line:rgba(255,255,255,.22);--r:26px;--base:#2347C0;font-family:"Outfit","Plus Jakarta Sans",sans-serif}
+/* inside the white cards the words are dark */
+body.d-spotlight :is(.card,.pill,.tld,.tlc,.lesson,.ctrls button){--ink:#1C2340;--mute:rgba(28,35,64,.66);--faint:rgba(28,35,64,.46);--line:rgba(28,35,64,.10);--gold:#C47508;--gold-s:rgba(196,117,8,.12);--berry:#C2185B;--berry-l:#C2185B;--berry-s:rgba(194,24,91,.09);color:var(--ink)}
+body.d-spotlight #stage{background:radial-gradient(1100px 620px at 18% -10%,rgba(255,255,255,.16),transparent 62%),linear-gradient(160deg,#3D72F2 0%,#2C58D8 55%,#2347C0 100%)}
+body.d-spotlight #sky{display:none}
+body.d-spotlight #stage::after{opacity:.04}
+body.d-spotlight .card:not(.scene){background:#fff}
+body.d-spotlight .card{border:0;box-shadow:0 18px 40px rgba(12,28,92,.22);-webkit-backdrop-filter:none;backdrop-filter:none}
+body.d-spotlight :is(h1,h2,.meal h3,.time,.wnow .t,.sttl,.theme h3,.he-name,.bdh,.stat b,.cdown b,.tld b,.kd b,.bdcard b){font-family:"Outfit",sans-serif;font-weight:600;letter-spacing:-.02em}
+body.d-spotlight h1{font-size:96px}
+body.d-spotlight .chip{background:rgba(255,255,255,.16);border:0;-webkit-backdrop-filter:none;backdrop-filter:none}
+body.d-spotlight .card .chip{background:rgba(28,35,64,.05)}
+body.d-spotlight .badge{box-shadow:0 12px 28px rgba(12,28,92,.22)}
+body.d-spotlight :is(.fg span,.age,.chips span,.mini,.dr){background:rgba(28,35,64,.05);border:0}
+body.d-spotlight .dr.today{box-shadow:0 8px 20px rgba(28,35,64,.10)}
+body.d-spotlight .tg{color:#fff}
+body.d-spotlight .alt{background:rgba(28,35,64,.04)}
+body.d-spotlight .alt svg{color:#2E8B57}
+body.d-spotlight .qr img{border:1px solid var(--line)}
+/* welcome: the greeting centred on top, the photo in the middle, the facts either side */
+body.d-spotlight .s1{height:100%;grid-template-columns:minmax(0,1fr) 820px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) minmax(0,1fr) auto;gap:22px 24px;grid-template-areas:"head head head" "time photo hours" "wx photo qr" "rem rem rem"}
+body.d-spotlight :is(.s1top,.hello,.bento){display:contents}
+body.d-spotlight .hello>div:first-child{grid-area:head;text-align:center}
+body.d-spotlight .hello .kick{justify-content:center}
+body.d-spotlight #wHead{margin-top:8px!important}
+body.d-spotlight .hello p{margin-top:10px;font-size:26px}
+body.d-spotlight .rem{grid-area:rem;display:flex;justify-content:center;gap:14px}
+body.d-spotlight .rem .card{border-radius:999px;padding:6px 22px 6px 6px;gap:12px}
+body.d-spotlight .rem span{display:none}
+body.d-spotlight .rem b{font-size:21px;font-weight:600}
+body.d-spotlight .rem .tile{width:44px;height:44px;border-radius:50%;font-size:22px}
+body.d-spotlight .s1top .photo{grid-area:photo;border:6px solid #fff;border-radius:30px;box-shadow:0 22px 50px rgba(12,28,92,.30)}
+body.d-spotlight .photo::after{background:linear-gradient(180deg,transparent 70%,rgba(0,0,0,.40))}
+body.d-spotlight .bento .card{padding:22px 26px}
+body.d-spotlight .bento .card:nth-child(1){grid-area:time}
+body.d-spotlight .bento .card:nth-child(2){grid-area:wx}
+body.d-spotlight .bento .card:nth-child(3){grid-area:hours}
+body.d-spotlight .bento .card:nth-child(4){grid-area:qr}
+body.d-spotlight .time{font-size:88px}
+body.d-spotlight .date{font-size:22px;margin-top:10px}
+body.d-spotlight .wnow{margin-top:4px;gap:14px}
+body.d-spotlight .wnow .wi{font-size:58px}
+body.d-spotlight .wnow .t{font-size:66px}
+body.d-spotlight .wnow .d{font-size:18px;line-height:1.35}
+body.d-spotlight .wnow .d b{font-size:20px}
+body.d-spotlight .fc{gap:6px;padding-top:10px}
+body.d-spotlight .fc div{font-size:16px;gap:6px}
+body.d-spotlight .fc svg{font-size:22px}
+body.d-spotlight .hrs{margin-top:12px;gap:10px}
+body.d-spotlight .hrs div{font-size:20px;padding-bottom:10px}
+body.d-spotlight .status{font-size:19px}
+body.d-spotlight .qr{display:grid;grid-template-columns:1fr 132px;grid-template-rows:auto 1fr;column-gap:14px;text-align:left;align-items:start}
+body.d-spotlight .qr .label{grid-column:1}
+body.d-spotlight .qr>span{grid-column:1;align-self:end;font-size:18px}
+body.d-spotlight .qr img{grid-column:2;grid-row:1/3;width:132px;height:132px;margin:0;align-self:center}
+/* menu: centred title, each meal centred under a round photo */
+body.d-spotlight .s2 .top{position:relative;justify-content:center;text-align:center}
+body.d-spotlight :is(.s2 .top,.s4 .top,.s8 .mtop) .kick{justify-content:center}
+body.d-spotlight .s2 .pills{position:absolute;right:0;bottom:4px}
+body.d-spotlight .pill{background:#fff;border:0;box-shadow:0 10px 24px rgba(12,28,92,.18)}
+body.d-spotlight .meal{padding:34px 30px 0;align-items:center;text-align:center;gap:14px;background:#fff!important;border:0!important}
+body.d-spotlight .meal.mb{--ac:#C47508;--acs:rgba(196,117,8,.12)}
+body.d-spotlight .meal.ml{--ac:#C2185B;--acs:rgba(194,24,91,.09)}
+body.d-spotlight .meal.ms{--ac:#5B47C7;--acs:rgba(91,71,199,.10)}
+body.d-spotlight :is(.meal,.prog)::before{display:none}
+body.d-spotlight .mslot{order:-1;flex:0 0 300px;width:300px;margin:0 0 22px;border:0;border-radius:50%}
+body.d-spotlight .mslot.has::before{display:none}
+body.d-spotlight .mslot .credit{right:auto;left:50%;bottom:-30px;transform:translateX(-50%);white-space:nowrap;background:none;color:var(--faint)}
+body.d-spotlight .meal .ptop{justify-content:center}
+body.d-spotlight .meal .tile{display:none}
+body.d-spotlight .meal .tagline{display:none}
+body.d-spotlight .meal h3{font-size:46px}body.d-spotlight .meal h3.m{font-size:40px}body.d-spotlight .meal h3.l{font-size:34px}
+body.d-spotlight :is(.side,.fg){justify-content:center}
+body.d-spotlight .meal .alt{margin:auto -30px 0;align-self:stretch;justify-content:center;border-top:0}
+/* other slides: white cards on the blue, centred titles */
+body.d-spotlight .prog.p0{--ac:#C47508;--acs:rgba(196,117,8,.12);--acb:rgba(196,117,8,.35)}
+body.d-spotlight .prog.p1{--ac:#C2185B;--acs:rgba(194,24,91,.09);--acb:rgba(194,24,91,.3)}
+body.d-spotlight .prog.p2{--ac:#5B47C7;--acs:rgba(91,71,199,.10);--acb:rgba(91,71,199,.3)}
+body.d-spotlight .prog{border-top:6px solid var(--ac)}
+body.d-spotlight :is(.s4 .top,.s8 .mtop){justify-content:center;text-align:center;position:relative}
+body.d-spotlight .s8 .mtop .chip{position:absolute;right:0;bottom:4px}
+body.d-spotlight :is(.mt,.abr .photo){border:6px solid #fff;box-shadow:0 18px 40px rgba(12,28,92,.22);border-radius:24px}
+body.d-spotlight .lesson{background:#fff;border:0}
+body.d-spotlight .hero-edu{background:#fff!important;border:0!important}
+body.d-spotlight .wmstar{color:rgba(196,117,8,.07)}
+body.d-spotlight .he-quote{color:var(--ink);border-left-color:var(--gold)}
+body.d-spotlight .kod{border-top-color:var(--line)}
+body.d-spotlight :is(.tld,.tlc){background:#fff;border:0;box-shadow:0 10px 24px rgba(12,28,92,.16)}
+body.d-spotlight .tli.hl .tld{background:#FFF0F5}
+body.d-spotlight .tli.hl .when{color:var(--berry)}
+body.d-spotlight .cdown{background:#FFF6DA!important;border:0!important}
+body.d-spotlight .bdh{background:linear-gradient(100deg,#FFFFFF 0%,#FFE08A 100%);-webkit-background-clip:text;background-clip:text}
+body.d-spotlight .bdcard{background:#fff!important;border:0!important}
+body.d-spotlight .bdkids.n1 p{color:var(--ink)}
+body.d-spotlight .bdday.later{color:var(--berry)}
+body.d-spotlight .ctrls button{background:#fff;border:0}
+body.d-spotlight .dots button{background:rgba(255,255,255,.35)}
+body.d-spotlight .dots button.on{background:rgba(255,255,255,.22)}
 </style>
 </head>
 <body>
@@ -1337,21 +1634,29 @@ function renderLearning(t, mon) {
 }
 
 /* ---------- daily content: menu, week, dates ---------- */
-/* ---------- daily look: the night sky's colour changes each day (CONFIG.theme) ---------- */
-/* theme-pick:start (tests/theme.test.js runs this part on its own) */
-// which look to show: ?theme=N if asked, otherwise the day's turn (each look in order, one per day)
-const themeIndex = (t, count, daily, asked) =>
-  asked >= 1 && asked <= count ? asked - 1 : daily && count ? Math.floor(Date.UTC(t.y, t.m - 1, t.d) / 86400000) % count : 0;
-/* theme-pick:end */
-function applyTheme(t) {
-  const th = C.theme || {}, list = th.list || [];
-  if (!list.length) return;
-  const v = list[themeIndex(t, list.length, !!th.daily, +new URLSearchParams(location.search).get("theme"))], root = document.documentElement;
-  ["bg0", "bg1", "bgm", "glow1", "glow2", "base"].forEach(k => { if (v[k]) root.style.setProperty("--" + k, v[k]); });
-  root.dataset.theme = v.name || "";
+/* ---------- design of the day: each weekday has its own look (CONFIG.design) ---------- */
+/* design-pick:start (tests/design.test.js runs this part on its own) */
+const DESIGNS = ["night", "paper", "playroom", "block", "spotlight"];
+const WEEKDAYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
+// which look to show: ?design=<look or weekday> if asked, otherwise the look set for today's weekday
+function designFor(t, cfg, asked) {
+  cfg = cfg || {};
+  const ok = n => (DESIGNS.includes(n) ? n : "night");
+  const forDay = wd => ok(cfg[WEEKDAYS[wd]] || (wd === 0 || wd === 6 ? cfg.weekend : ""));
+  asked = String(asked || "").trim().toLowerCase();
+  if (DESIGNS.includes(asked)) return asked;
+  if (WEEKDAYS.includes(asked)) return forDay(WEEKDAYS.indexOf(asked));
+  if (cfg.on === false) return "night";
+  return forDay(new Date(Date.UTC(t.y, t.m - 1, t.d)).getUTCDay());
+}
+/* design-pick:end */
+function applyDesign(t) {
+  const d = designFor(t, C.design, new URLSearchParams(location.search).get("design"));
+  DESIGNS.forEach(n => document.body.classList.toggle("d-" + n, n === d && n !== "night"));
+  document.body.dataset.design = d;
 }
 function renderDayContent(t) {
-  applyTheme(t);
+  applyDesign(t);
   // menu: today, or the next open day (weekends, after closing time, PD days). If the centre is
   // closed today or before that day, a small note says so. A long closure with no menu yet
   // (like the holidays) shows its own card instead.
