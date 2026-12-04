@@ -2133,7 +2133,8 @@ function renderXmasSlide(t) {
   // three photos on the string: today's photos of the children once there are enough, otherwise the centre's own
   const box = $("xmPics") && $("xmPics").querySelector(".xmpols"); if (!box) return;
   const day = `${MON[t.m - 1].slice(0, 3)} ${t.d}`;
-  const pics = moPhotos.length >= 3 ? moPhotos.map(u => [u, `Tiny Stars · ${day}`]) : XM_PHOTOS;
+  const notes = ["Merry & bright", `Tiny Stars · ${day}`, "Making memories"];
+  const pics = moPhotos.length >= 3 ? moPhotos.map((u, k) => [u, notes[k % 3]]) : XM_PHOTOS;
   const pick = [0, 1, 2].map(k => pics[(xmTurn * 3 + k) % pics.length]); xmTurn++;
   box.innerHTML = [[175, -5], [450, 2.5], [725, 6]].map(([cx, r], k) =>
     `<div class="pol" style="left:${cx - 175}px;top:${(xmWire(cx) + 14).toFixed(0)}px;--r:${r}deg;animation-delay:-${k * 2.1}s"><img src="${esc(pick[k][0])}" alt=""><span>${esc(pick[k][1])}</span></div>`).join("");
