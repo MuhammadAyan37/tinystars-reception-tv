@@ -26,13 +26,17 @@ const MAX_SOURCE_MB = 500;  // videos up to this size get TV-sized clips (about 
 const CHUNK_MB = 16;        // big videos are handed to the converter in pieces of this size
 const WHOLE_MB = 25;        // the old converter took a video in one piece; that only works up to this size
 const MAX_CLIPS = 3;        // a long video gives up to this many short clips,
-const MAX_STILLS = 2;       // and a new video up to this many still photos
+const MAX_STILLS = 2;       // and a new video up to this many still photos (when VIDEO_STILLS is on)
+// Still photos taken out of videos: off. Frames from videos are not composed like photos (backs of
+// heads, boots, people cut off), and on a day with many videos they pushed the real photos off the TV.
+// Set to true to bring them back; the stills already made stay in the clips folder either way.
+let VIDEO_STILLS = false;
 const STILLS_DAYS = 7;      // "new" for still photos: added to the folder in the last week
 const CLIPS_PER_DAY = 12;   // the TV plays these back to back as a montage (at least this many a day)
 const CLIPS_AT_ONCE = 30;   // with more new clips than this, they take turns through the day (see today_)
 const TZ = 'America/Regina';
 const MIN_CLIP_SECS = 1.5;  // shorter videos are not shown as clips (accidental taps)
-const MIN_STILL_SECS = 1;   // ...but a new one of at least this long still gives a still photo
+const MIN_STILL_SECS = 1;   // ...but a new one of at least this long still gives a still photo (if VIDEO_STILLS)
 const MAX_AGE_DAYS = 90;   // photos and clips taken longer ago than this are left out
 // Holiday photos and clips are shown until a few days after the holiday, then left out until next year.
 // Add a line to do the same for another event (dates are month-day; showUntil is when they drop off).
@@ -95,7 +99,7 @@ const tvOf_ = f => {
   return m ? { src: m[1], still: m[4] === 'jpg', n: +(m[3] || 1) } : null;
 };
 const tvName_ = (src, still, n) => 'tv_' + src + (still ? '~f' + n + '.jpg' : n > 1 ? '~' + n + '.mp4' : '.mp4');
-const LIB_KEY = 'lib10', WORK_KEY = 'work1';
+const LIB_KEY = 'lib11', WORK_KEY = 'work2';
 
 // Every file in the folder and its subfolders, with camera details. Files in the
 // TV clips folder are marked tvCopy.
@@ -194,7 +198,7 @@ function library_() {
     return picks;
   };
   // a still made from one of our own videos has no camera details, but it is a real moment
-  const stillOk = f => { const m = tvOf_(f); return !!(m && m.still); };
+  const stillOk = f => { const m = tvOf_(f); return !!(VIDEO_STILLS && m && m.still); };
   const photos = bestOf(all.filter(f => isPhoto_(f) && (f.tvCopy ? stillOk(f) : cameraShot_(f) && !(f.imageMediaMetadata && Math.max(f.imageMediaMetadata.width || 0, f.imageMediaMetadata.height || 0) < 1200))),
     f => (f.starred ? 1e12 : 0) + Number(f.size || 0)).map(f => [f.id, added(f)]);
   // videos: short clips the TV can play smoothly (1080p or smaller); starred ones come first
@@ -297,7 +301,7 @@ function work_(fresh) {
   // only videos the TV would show: taken in the last MAX_AGE_DAYS days, and not from a past holiday
   const list = files.filter(f => !f.tvCopy && isVideo_(f) && !screenRec_(f) && secs_(f) >= MIN_STILL_SECS && px_(f) > 0 && mb_(f) <= MAX_SOURCE_MB && current_(taken[f.id]))
     .map(f => ({ id: f.id, name: f.name, size: Number(f.size || 0), secs: Math.round(secs_(f) * 10) / 10, starred: f.starred ? 1 : 0, at: created_(f),
-      needsClip: secs_(f) >= MIN_CLIP_SECS && (px_(f) > MAX_VIDEO_PX || mb_(f) > SHORT_VIDEO_MB) ? 1 : 0, recent: created_(f) >= since ? 1 : 0 }))
+      needsClip: secs_(f) >= MIN_CLIP_SECS && (px_(f) > MAX_VIDEO_PX || mb_(f) > SHORT_VIDEO_MB) ? 1 : 0, recent: VIDEO_STILLS && created_(f) >= since ? 1 : 0 }))
     .filter(v => v.needsClip || v.recent)
     .sort((a, b) => b.at - a.at);                       // newest first
   const s = JSON.stringify(list);
@@ -324,7 +328,7 @@ function todo_(token) {
   checkToken_(token);
   CacheService.getScriptCache().remove(WORK_KEY);   // look at the folder again: videos may still be uploading
   const list = todoList_();
-  return { v: 2, chunk: CHUNK_MB * 1048576, maxClips: MAX_CLIPS, maxStills: MAX_STILLS, maxClipBytes: SHORT_VIDEO_MB * 1048576, todo: list.slice(0, 300), remaining: list.length };
+  return { v: 2, chunk: CHUNK_MB * 1048576, maxClips: MAX_CLIPS, maxStills: VIDEO_STILLS ? MAX_STILLS : 0, maxClipBytes: SHORT_VIDEO_MB * 1048576, todo: list.slice(0, 300), remaining: list.length };
 }
 
 // A video for the converter, as base64. With "from" (a byte position) it sends the next piece of
@@ -356,6 +360,7 @@ function saveClip_(body) {
   const src = String(body.src || ''), still = body.kind === 'still', n = Math.floor(Number(body.n || 1));
   const v = workItem_(src);
   if (!v) throw new Error('not a clip to convert');
+  if (still && !VIDEO_STILLS) throw new Error('still photos from videos are switched off');
   if (!(n >= 1 && n <= (still ? MAX_STILLS : MAX_CLIPS))) throw new Error('bad number');
   if (still ? !v.recent : !v.needsClip) throw new Error('not wanted for this video');
   const bytes = Utilities.base64Decode(String(body.data || ''));
@@ -546,7 +551,7 @@ function libraryReport() {
   const lately = Date.now() / 1000 - 2 * 86400;
   Logger.log('new videos left out: ' + JSON.stringify(all.filter(f => !f.tvCopy && isVideo_(f) && created_(f) >= lately).map(f =>
     screenRec_(f) ? f.name + ': screen recording' : !px_(f) ? f.name + ': Drive is still processing it' : secs_(f) < MIN_STILL_SECS ? f.name + ': too short (' + secs_(f).toFixed(1) + ' s)'
-      : mb_(f) > MAX_SOURCE_MB ? f.name + ': too big' : secs_(f) < MIN_CLIP_SECS ? f.name + ': still photo only (' + secs_(f).toFixed(1) + ' s)' : '').filter(String)));
+      : mb_(f) > MAX_SOURCE_MB ? f.name + ': too big' : secs_(f) < MIN_CLIP_SECS ? f.name + (VIDEO_STILLS ? ': still photo only (' : ': too short for a clip (') + secs_(f).toFixed(1) + ' s)' : '').filter(String)));
   CacheService.getScriptCache().removeAll([LIB_KEY, WORK_KEY]);
   const lib = library_();
   Logger.log('used now: ' + lib.photos.length + ' photos, ' + lib.videos.length + ' clips (last ' + MAX_AGE_DAYS + ' days, past holidays left out)');
