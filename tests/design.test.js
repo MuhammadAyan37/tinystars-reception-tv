@@ -52,5 +52,14 @@ for (const d of ['paper', 'playroom']) {
 }
 check('light looks fix the light-only text colours', ['he-quote', 'bdkids.n1 p', 'tli.hl .when', 'bdday.later', 'tg'].every(c => html.includes('body:is(.d-paper,.d-playroom) .' + c)));
 
+// the Merry Christmas slide: in the slide order, only in the Christmas season, styled in every look
+const slidesLine = html.match(/^\s*slides: (\[.*?\]),/m);
+const order = slidesLine ? vm.runInNewContext(slidesLine[1]) : [];
+check('the Christmas slide comes right after the welcome', order[0] === 'welcome' && order[1] === 'christmas', order.join(','));
+check('the Christmas slide has its place on the page', /<section class="slide" data-key="christmas">/.test(html));
+check('outside the Christmas season the slide is left out', html.includes('C.slides.filter(k => k !== "christmas" || XMAS)'));
+check('the Christmas slide is drawn on every visit', /if \(curKey === "christmas"\) \{ try \{ renderXmasSlide\(now\(\)\); \} catch/.test(html));
+check('each look has Christmas colours', ['paper', 'playroom', 'block', 'spotlight'].every(d => html.includes('body.xmas.d-' + d + '{')));
+
 console.log(fails ? '\n' + fails + ' failed' : '\nall passed');
 process.exitCode = fails ? 1 : 0;
