@@ -36,7 +36,7 @@ const CONFIG = {
 
   // Environment Canada city page "ab-31" is Grande Prairie (readings from Grande Prairie Airport). Latitude and
   // longitude are only used if Environment Canada can't be reached for 6 hours.
-  weather: { place: "Grande Prairie", ecccSite: "ab-31", latitude: 55.1707, longitude: -118.7947, refreshMinutes: 15 },
+  weather: { place: "Grande Prairie", ecccSite: "ab-31", latitude: 55.1707, longitude: -118.7947, refreshMinutes: 4 },
 
   review: { qr: "assets/review-qr.svg", title: "Loved your visit?", text: "Scan to leave us a Google review" },
 
@@ -1733,7 +1733,7 @@ function buildXmas() {
 if (XMAS) buildXmas();
 tick(); setInterval(tick, 1000);
 loadMoments();
-renderWeather(); loadWeather(); setInterval(loadWeather, Math.max(5, C.weather.refreshMinutes) * 60000);
+renderWeather(); loadWeather(); setInterval(loadWeather, Math.max(3, C.weather.refreshMinutes) * 60000);   // every 3 minutes at most
 show(Math.max(0, (+q.get("slide") || 1) - 1));
 if (q.get("pause") === "1") setPaused(true);
 requestAnimationFrame(frame);
