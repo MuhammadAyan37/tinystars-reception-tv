@@ -83,6 +83,7 @@ const ctx = {
 vm.createContext(ctx);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'feed', 'Code.gs'), 'utf8'), ctx);
 const run = code => vm.runInContext(code, ctx);
+run('VIDEO_STILLS = true');   // most checks cover still photos from videos; the switched-off default is checked at the end
 const get = params => { const o = run('doGet')({ parameter: params }); return o.text[0] === '{' ? JSON.parse(o.text) : o.text; };
 const post = body => JSON.parse(run('doPost')({ postData: { contents: JSON.stringify(body) } }).text);
 const clearCache = () => Object.keys(cacheStore).forEach(k => delete cacheStore[k]);
@@ -230,7 +231,7 @@ check('snow day: every new clip and still is on screen at some point during the 
 check('each hour half of the clips move on', overlap);
 
 // a stale saved list (from before an upload or an older script version) doesn't make a real video "unknown"
-cacheStore['work1'] = JSON.stringify([]);
+cacheStore[run('WORK_KEY')] = JSON.stringify([]);
 check('a video missing from a stale saved list can still be fetched and saved', typeof get({ src: 'shortSnow', token: T, from: '0' }) === 'string'
   && post({ token: T, src: 'shortSnow', kind: 'clip', n: 1, data: mp4(50000) }).ok === true);
 check('a video that really is not on the list is still refused', get({ src: 'camPhoto', token: T, from: '0' }).error === 'not a clip to convert');
@@ -239,6 +240,18 @@ run('libraryReport()');
 check('the library report says why new videos are left out', logs.some(l => /new videos left out: .*IMG_9770\.MOV: too short \(0\.8 s\).*IMG_9760\.MOV: Drive is still processing it|new videos left out: .*IMG_9760\.MOV: Drive is still processing it.*IMG_9770\.MOV: too short/.test(l)), logs.find(l => /new videos left out/.test(l)));
 run('setupConverter()');
 check('setup prints what is waiting', logs.some(l => /Videos waiting: \d+ for short clips, \d+ for still photos/.test(l)), logs[logs.length - 1]);
+
+/* ---------- still photos from videos switched off (the default) ---------- */
+run('VIDEO_STILLS = false');
+clearCache();
+check('the feed ships with still photos from videos switched off', /\nlet VIDEO_STILLS = false;/.test(fs.readFileSync(path.join(__dirname, '..', 'feed', 'Code.gs'), 'utf8')));
+todo = get({ todo: 1, token: T });
+check('stills off: the converter is asked for no still photos', todo.maxStills === 0 && todo.todo.length > 0 && todo.todo.every(v => v.stills === 0 && v.clips === 1));
+check('stills off: a still sent anyway is refused', post({ token: T, src: 'justUploaded', kind: 'still', n: 1, data: jpg(60000) }).error === 'still photos from videos are switched off');
+const nameOf = id => (drive.find(f => f.id === id) || {}).name || '';
+day = get({});
+check('stills off: the TV shows only real photos, none taken from videos', day.photos.length > 0 && day.photos.every(id => !/~f\d\.jpg$/.test(nameOf(id))), day.photos.map(nameOf).filter(n => /~f/.test(n)).join(', '));
+check('stills off: the new real photos still come first, and clips still play', day.photos.includes('camPhoto') && day.videos.length >= 12);
 
 console.log(fails ? '\n' + fails + ' failed' : '\nall passed');
 process.exitCode = fails ? 1 : 0;
