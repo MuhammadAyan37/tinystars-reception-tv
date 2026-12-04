@@ -43,7 +43,7 @@ const folderApi = id => ({
   }
 });
 
-let fakeHour = null;   // set to try a given hour of the day
+let fakeHour = null, fakeMinute = null;   // set to try a given time of day
 const cacheStore = {}, props = { CONVERTER_TOKEN: 'secret-token' }, logs = [];
 let driveCalls = 0;
 const ctx = {
@@ -62,6 +62,7 @@ const ctx = {
     formatDate: (d, tz, fmt) => {
       const p = {}; new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(d).forEach(x => { p[x.type] = x.value; });
       if (fmt === 'H') return String(fakeHour !== null ? fakeHour : Number(new Intl.DateTimeFormat('en-CA', { timeZone: tz, hour: 'numeric', hourCycle: 'h23' }).format(d)));
+      if (fmt === 'm') return String(fakeMinute !== null ? fakeMinute : Number(new Intl.DateTimeFormat('en-CA', { timeZone: tz, minute: 'numeric' }).format(d)));
       return fmt === 'MM-dd' ? p.month + '-' + p.day : fmt === 'yyyy' ? p.year : fmt === 'yyyy-MM-dd' ? p.year + '-' + p.month + '-' + p.day : d.toDateString().slice(4, 10);
     }
   },
@@ -108,7 +109,7 @@ video('oldFilm', 'IMG_5000.MOV', 60, 3840, 30, 2);                    // uploade
 photo('springPhoto', 'IMG_5001.HEIC', 200, true);                      // its neighbour shows when it was filmed
 video('weekOld', 'IMG_9600.MOV', 6, 1920, 5, 5);
 video('tap', 'IMG_9770.MOV', 9, 3840, 0.8, 0.3);                     // under a second: an accidental tap
-video('quickSnow', 'IMG_9771.MOV', 13, 3840, 1.2, 0.3);              // 1.2 s: a still photo, but too short for a clip
+video('quickSnow', 'IMG_9771.MOV', 13, 3840, 1.2, 0.3);              // 1.2 s: short, but a real moment: a clip and a still
 video('shortSnow', 'IMG_9772.MOV', 22, 3840, 2, 0.3);                // 2 s: a clip and a still                        // added 5 days ago: gets stills, but they aren't "new" today
 drive.push({ id: 'oldDoneCopy', name: 'tv_oldDone.mp4', mimeType: 'video/mp4', size: String(2 * MB), starred: false, createdTime: daysAgo(19), parent: TVF,
   videoMediaMetadata: { width: 1280, height: 720, durationMillis: '7000' } });
@@ -126,9 +127,9 @@ check('a video over 500 MB is still left out', !by('tooBig'));
 check('new 1080p clip that already plays: stills only', by('hdNew') && by('hdNew').clips === 0 && by('hdNew').stills === 1);
 check('long heavy 1080p video from last month: clip only', by('hdLongOld') && by('hdLongOld').clips === 1 && by('hdLongOld').stills === 0);
 check('finished old video, screen recording and unprocessed video are not listed', !by('oldDone') && !by('screenRec') && !by('notReady'));
-check('short videos: under 1 s nothing, 1-1.5 s a still only, 1.5 s and up a clip too', !by('tap') && by('quickSnow') && by('quickSnow').clips === 0 && by('quickSnow').stills === 1
+check('short videos: under 1 s nothing, 1 s and up a clip and a still', !by('tap') && by('quickSnow') && by('quickSnow').clips === 1 && by('quickSnow').stills === 1
   && by('shortSnow') && by('shortSnow').clips === 1 && by('shortSnow').stills === 1);
-check('a clip is refused for a video too short for one', post({ token: T, src: 'quickSnow', kind: 'clip', n: 1, data: mp4(50000) }).error === 'not wanted for this video');
+check('a clip is refused for a video too short for one', post({ token: T, src: 'tap', kind: 'clip', n: 1, data: mp4(50000) }).error === 'not a clip to convert');
 check('a video filmed too long ago for the TV gets nothing, even if uploaded this week', !by('oldFilm') && by('weekOld') && by('weekOld').stills === 1);
 check('newest first, and the list says how to fetch', todo.todo[0].id === 'snowHuge' || todo.todo[0].id === 'tooBig' || todo.v === 2 && todo.chunk === 16 * MB && todo.maxClips === 3 && todo.maxStills === 2, 'first: ' + todo.todo[0].id);
 
@@ -216,19 +217,24 @@ clearCache();
 const snowClips = Array.from({ length: 50 }, (_, i) => 'svc' + i), snowStills = drive.filter(f => /^svf/.test(f.id)).map(f => f.id);
 const seen = { v: new Set(), p: new Set() }, sizes = [];
 let onlyNew = true, overlap = true, prev = null;
-for (let h = 7; h <= 17; h++) {         // through the daycare day
-  fakeHour = h;
+for (let half = 14; half <= 35; half++) {   // through the daycare day, every half hour (7:00 to 17:30)
+  fakeHour = Math.floor(half / 2); fakeMinute = half % 2 ? 30 : 0;
   const d = get({});
   d.videos.forEach(id => seen.v.add(id)); d.photos.forEach(id => seen.p.add(id)); sizes.push(d.videos.length + '/' + d.photos.length);
   if (d.videos.includes('oldDoneCopy')) onlyNew = false;
   if (prev && d.videos.filter(id => prev.includes(id)).length !== 15) overlap = false;
   prev = d.videos;
 }
-fakeHour = null;
+fakeHour = null; fakeMinute = null;
 check('snow day: the TV holds 30 clips and 60 photos at a time', sizes.every(x => x === '30/60'), sizes.join(' '));
 check('snow day: only new clips are shown, no older ones', onlyNew && [...seen.v].every(id => !/^(oldDoneCopy|hdLongOld)$/.test(id)));
 check('snow day: every new clip and still is on screen at some point during the day', snowClips.every(id => seen.v.has(id)) && snowStills.every(id => seen.p.has(id)), seen.v.size + ' clips, ' + seen.p.size + ' photos seen');
-check('each hour half of the clips move on', overlap);
+check('every half hour half of the clips move on', overlap);
+// uploads at lunch: every new clip is still on screen before closing
+const late = new Set();
+for (let half = 27; half <= 35; half++) { fakeHour = Math.floor(half / 2); fakeMinute = half % 2 ? 30 : 0; get({}).videos.forEach(id => late.add(id)); }
+fakeHour = null; fakeMinute = null;
+check('new clips uploaded at lunch are all on screen before closing', snowClips.every(id => late.has(id)), late.size + ' clips seen 13:30-17:30');
 
 // a stale saved list (from before an upload or an older script version) doesn't make a real video "unknown"
 cacheStore[run('WORK_KEY')] = JSON.stringify([]);
