@@ -1,6 +1,6 @@
 name: Tests
 
-# Checks the TV page's weather, the feed's rules and the clip converter whenever they change.
+# Checks the TV page's weather and design of the day, the feed's rules and the clip converter whenever they change.
 on:
   push:
     paths: ["index.html", "feed/**", "tools/**", "tests/**", ".github/workflows/tests.yml"]
@@ -23,6 +23,8 @@ jobs:
         run: node tests/feed.test.js
       - name: TV weather (Environment Canada data)
         run: node tests/weather.test.js
+      - name: TV design of the day (one look per weekday)
+        run: node tests/design.test.js
       - name: Install ffmpeg
         run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
       - name: Converter, end to end with made-up videos
