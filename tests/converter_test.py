@@ -81,11 +81,18 @@ class Feed(http.server.BaseHTTPRequestHandler):
         self.answer(json.dumps({"ok": True, "id": name}))
 
 
-def run_converter(port, extra_env=None):
+def run_converter(port, extra_env=None, args=()):
     env = dict(os.environ, FEED_URL=f"http://127.0.0.1:{port}/exec", FEED_TOKEN=TOKEN, PYTHONUNBUFFERED="1")
     env.update(extra_env or {})
-    r = subprocess.run([sys.executable, str(ROOT / "tools" / "convert_clips.py")], env=env, capture_output=True, text=True)
+    r = subprocess.run([sys.executable, str(ROOT / "tools" / "convert_clips.py"), *args], env=env, capture_output=True, text=True)
     return r.returncode, r.stdout + r.stderr
+
+
+def quick_look(port, tmp, extra_env=None):
+    """The workflow's first step (--check): what it tells GitHub."""
+    out = tmp / "github_output"; out.write_text("")
+    code, log = run_converter(port, dict(extra_env or {}, GITHUB_OUTPUT=str(out)), ("--check",))
+    return code, out.read_text().strip(), log
 
 
 def main():
@@ -107,6 +114,17 @@ def main():
         srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Feed)
         port = srv.server_address[1]
         threading.Thread(target=srv.serve_forever, daemon=True).start()
+
+        # ---- the quick first look: run the workers only when something is waiting
+        code, said, log = quick_look(port, tmp)
+        check("quick look: videos waiting -> work=yes", code == 0 and said == "work=yes" and "5 video(s) waiting" in log, said)
+        keep_videos, Feed.videos = Feed.videos, {}
+        code, said, log = quick_look(port, tmp)
+        check("quick look: nothing waiting -> work=no, so the daytime checks cost almost nothing", code == 0 and said == "work=no", said)
+        Feed.videos = keep_videos
+        code, said, log = quick_look(port, tmp, {"FEED_TOKEN": "wrong"})
+        check("quick look: if the feed can't be asked, look properly to be safe", code == 0 and said == "work=yes", said)
+        Feed.requests.clear()
 
         # ---- the new feed
         code, log = run_converter(port)
