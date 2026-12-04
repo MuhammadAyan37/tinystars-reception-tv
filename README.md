@@ -3,6 +3,7 @@
 A full-screen 1920×1080 welcome display for the Tiny Stars Daycare & OSC reception TV. Seven slides rotate every 15 seconds, plus a birthday slide on days with a birthday. The story stays up for 30 seconds so children can finish reading, and the moments slide stays up for 36 seconds:
 
 1. **Welcome & live dashboard**: greeting, parent reminders (an upcoming closure is added automatically a week ahead), classroom photo, live clock, Grande Prairie weather, opening hours, Google review QR code
+   - **Merry Christmas!** (only in the Christmas season, right after the welcome): see Christmas look below
    - **Happy birthday!** (only on birthdays, right after the welcome): see Birthdays below
 2. **Today's menu**: today's meals, or tomorrow's (or the next open day's) after closing time, on weekends and on PD days, with a note when the centre is closed: breakfast, lunch and evening snack, each with food-group tags and a food photo picked automatically for that day's dish, plus a nut-free badge (November & December 2026 menus are already entered)
 3. **Story time**: a short children's story with an animal friend in a snowy night scene. There are 30 stories, and a new one comes up every 10 minutes (`storyMinutes` in CONFIG). It only changes while another slide is showing, never while children are reading.
@@ -56,9 +57,13 @@ Each weekday the whole TV changes its look: layout, letters, cards and colours. 
 
 Change which design goes with which day in `design` in CONFIG (`index.html`), or set `on: false` to keep Monday's look every day. To see a design on any day, add `?design=paper` (or a weekday, like `?design=friday`) to the address. The switch happens by itself at midnight.
 
-## Christmas look (built, switched off)
+## Christmas look (on from Dec 1 to Jan 3)
 
-From `christmas.from` to `christmas.to` in CONFIG (Dec 1 – Jan 3). It adds a pine garland with lights, snow, snow on the cards, trees, Santa's sleigh, a "sleeps until Christmas" countdown and the Christmas stories in `holidayStories`. Set `on: true` to switch it on. Add `?christmas=1` to the address to preview it on any day.
+From `christmas.from` to `christmas.to` in CONFIG (Dec 1 – Jan 3). It adds a pine garland with lights and hanging baubles, falling snow, snow on the cards, trees, Santa's sleigh, a "sleeps until Christmas" countdown and the Christmas stories in `holidayStories`. Each weekday design gets Christmas colours too: Tuesday becomes a red-and-green Christmas card, Wednesday turns to Christmas pastels, and Friday turns from blue to Christmas red.
+
+It also adds a **Merry Christmas** slide right after the welcome (20 seconds): the greeting in `christmas.message`, a bauble counting the sleeps until Christmas, the holiday dates from `dates`, and three of today's photos on a string of lights (the centre's own room photos until today's photos arrive).
+
+Set `on: false` to switch it all off. Add `?christmas=1` (or `?christmas=0`) to the address to see it with (or without) Christmas on any day.
 
 ## Editing (staff)
 

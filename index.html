@@ -24,8 +24,8 @@ const CONFIG = {
   // so "America/Regina" keeps the TV correct even on devices with older time-zone data.
   timeZone: "America/Regina",
   slideSeconds: 15,                // how long each slide stays up
-  slideSecondsFor: { story: 30, moments: 36 },  // slides that need longer (the story gets 30 seconds so kids can finish reading; moments plays 9 clips of 4 s)
-  slides: ["welcome", "birthday", "menu", "story", "about", "moments", "dates", "learning"], // order; remove one to hide it
+  slideSecondsFor: { story: 30, moments: 36, christmas: 20 },  // slides that need longer (the story gets 30 seconds so kids can finish reading; moments plays 9 clips of 4 s)
+  slides: ["welcome", "christmas", "birthday", "menu", "story", "about", "moments", "dates", "learning"], // order; remove one to hide it ("christmas" only shows in the Christmas season)
   showSampleNotes: true,           // small "sample content" line on sections marked sample: true
   autoReloadHour: 3,               // reloads once a day at 3 AM to pick up your edits (null = off)
 
@@ -227,7 +227,10 @@ const CONFIG = {
   // Between these dates the TV turns festive by itself: a pine garland with lights, falling snow,
   // snow on the cards, trees, Santa's sleigh, a "sleeps until Christmas" countdown and the
   // Christmas stories below. Delete this line to turn it off.
-  christmas: { from: "2026-12-01", to: "2027-01-03", on: false },   // on: true to switch it on
+  christmas: { from: "2026-12-01", to: "2027-01-03", on: true,   // on: false to switch it off
+    // the Merry Christmas slide: this message, the countdown, the holiday dates (from dates below) and
+    // three of today's photos on a string of lights (the centre's own photos until today's arrive)
+    message: "Wishing every Tiny Stars family a cozy, joyful holiday season. Thank you for being part of our family this year!" },
   holidayStories: [
     { animal: "penguin", hero: "Pip the Penguin", title: "Pip's Letter to Santa",
       text: "Pip sat down with his crayons to write to Santa. He thought about toys, then he thought about Tilly, whose mittens had a big hole. \"Dear Santa,\" he wrote, \"please bring Tilly cozy mittens.\" On Christmas morning, Tilly's paws were warm, and so was Pip's heart.",
@@ -365,7 +368,7 @@ const CONFIG = {
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Fredoka:wght@500;600&family=Fraunces:opsz,wght@9..144,600&family=Nunito:wght@500;600;700;800&family=Sora:wght@500;600;700&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Fredoka:wght@500;600&family=Fraunces:opsz,wght@9..144,600&family=Nunito:wght@500;600;700;800&family=Sora:wght@500;600;700&family=Outfit:wght@400;500;600;700&family=Caveat:wght@600&display=swap" rel="stylesheet">
 <style>
 /* VOICE: calm, warm boutique childcare — a hotel-lobby welcome, not a cartoon.
    IDEA: a quiet night sky over the reception desk; Tiny Stars' gold and berry shine only where it matters.
@@ -1023,6 +1026,80 @@ body:is(.d-paper,.d-playroom,.d-spotlight) .chip.xcount{background:linear-gradie
 /* Thursday: the photo starts at the very top, so the bauble hangs lower and the holly sits out */
 body.d-block #xorn{top:300px;right:46px}
 body.d-block #xholly{display:none}
+/* ---------- Merry Christmas slide (only in the Christmas season) ---------- */
+body{--xr:#FF6B6B}
+.sxm{position:relative;z-index:1;display:grid;grid-template-columns:minmax(0,1fr) 900px;gap:48px;height:100%}
+.xml{display:flex;flex-direction:column;gap:22px;min-width:0}
+.xml .kick{color:var(--xr)}
+.xmh{margin:12px 0 0;font-size:128px;line-height:.98;letter-spacing:-.035em}
+.xmh em{display:block;font-style:normal;color:var(--xr)}
+.xmp{margin:22px 0 0;font-size:29px;line-height:1.45;color:var(--mute);max-width:820px;text-wrap:pretty}
+.xmrow{margin-top:auto;display:grid;grid-template-columns:240px minmax(0,1fr);gap:26px;align-items:center}
+.xmrow .tl{gap:12px}
+.xmrow .tli{grid-template-columns:96px minmax(0,1fr)}
+.xmrow .tld b{font-size:40px}
+.xmrow .tlc{padding:14px 20px}
+.xmrow .tlc h4{font-size:24px}
+.xmrow .tlc p{font-size:18px}
+.xmb{display:flex;flex-direction:column;align-items:center;transform-origin:50% 0;animation:xsw 4.5s ease-in-out infinite}
+.xmb i{display:block;width:2px;height:24px;background:rgba(245,196,81,.85)}
+.xmb s{display:block;width:52px;height:22px;margin-top:-1px;border-radius:7px 7px 4px 4px;background:linear-gradient(180deg,#F7D27A,#C9962B)}
+.xmb div{width:232px;height:232px;margin-top:-4px;border-radius:50%;display:grid;place-content:center;text-align:center;color:#fff;background:radial-gradient(circle at 32% 28%,#FF8A80 0%,#E53935 30%,#9E1B1B 78%,#6B0F14 100%);box-shadow:0 26px 50px rgba(0,0,0,.4),inset 0 -12px 28px rgba(0,0,0,.25)}
+.xmb b{display:block;font-size:104px;font-weight:800;line-height:.9;letter-spacing:-.04em}
+.xmb span{display:block;margin-top:8px;font-size:21px;font-weight:700;line-height:1.2}
+.xmb span.big{margin:0;font-size:30px}
+.xmr{position:relative}
+.xmwire{position:absolute;left:0;top:0;width:900px;height:140px;overflow:visible}
+.xmwire .b{animation:xtw 2.6s ease-in-out infinite}
+.pol{position:absolute;width:350px;padding:16px 16px 66px;background:#FBFAF6;border-radius:4px;box-shadow:0 24px 46px rgba(0,0,0,.38);transform-origin:50% -10px;transform:rotate(var(--r));animation:xpol 6s ease-in-out infinite alternate}
+.pol img{display:block;width:100%;aspect-ratio:1;object-fit:cover;border-radius:2px;background:#E7E2DA}
+.pol span{position:absolute;left:12px;right:12px;bottom:14px;text-align:center;font-family:"Caveat",cursive;font-weight:600;font-size:34px;line-height:1;color:#3B3A44;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pol::before{content:"";position:absolute;left:50%;top:-24px;width:16px;height:42px;margin-left:-8px;border-radius:3px;background:linear-gradient(90deg,#A97D52,#D9B48A 50%,#A97D52);box-shadow:0 3px 6px rgba(0,0,0,.3);z-index:1}
+@keyframes xpol{from{transform:rotate(calc(var(--r) - 1.4deg))}to{transform:rotate(calc(var(--r) + 1.4deg))}}
+.xmgifts{position:absolute;right:0;bottom:0;width:560px;height:210px;filter:drop-shadow(0 16px 22px rgba(0,0,0,.3))}
+.xmpols{position:absolute;inset:0}
+/* baubles hanging from the garland */
+.xbb{position:absolute;z-index:3;display:flex;flex-direction:column;align-items:center;pointer-events:none;transform-origin:50% 0;animation:xsw 5s ease-in-out infinite}
+.xbb i{display:block;width:2px;background:rgba(245,196,81,.85)}
+.xbb s{display:block;width:14px;height:8px;margin-top:-1px;border-radius:3px 3px 2px 2px;background:linear-gradient(180deg,#F7D27A,#C9962B)}
+.xbb b{display:block;margin-top:-2px;border-radius:50%;box-shadow:0 10px 18px rgba(0,0,0,.3),inset 0 -5px 10px rgba(0,0,0,.22)}
+@media (prefers-reduced-motion:reduce){.xbb,.xmb,.pol{animation:none!important}}
+
+/* ===== Christmas colours for each design (body.xmas) ===== */
+/* Tuesday paper: a red-and-green Christmas card with a candy-cane rule */
+body.xmas.d-paper{--gold:#B3261E;--gold-s:rgba(179,38,30,.09);--berry:#1F6B45;--berry-l:#1F6B45;--berry-s:rgba(31,107,69,.09);--xr:#B3261E}
+body.xmas.d-paper header::after{height:6px;bottom:-20px;opacity:1;background:repeating-linear-gradient(-45deg,#B3261E 0 7px,#FBF7EF 7px 14px);border-radius:3px}
+body.xmas.d-paper :is(.meal.mb,.prog.p0){--ac:#B3261E;--acs:rgba(179,38,30,.09);--acb:rgba(179,38,30,.3)}
+body.xmas.d-paper :is(.meal.ml,.prog.p1){--ac:#1F6B45;--acs:rgba(31,107,69,.09);--acb:rgba(31,107,69,.3)}
+body.xmas.d-paper :is(.meal.ms,.prog.p2){--ac:#A8740F;--acs:rgba(168,116,15,.10);--acb:rgba(168,116,15,.3)}
+body.xmas.d-paper .pol{box-shadow:0 18px 36px rgba(70,48,12,.22)}
+/* Wednesday playroom: Christmas pastels (soft red, mint, butter) */
+body.xmas.d-playroom{--gold:#C62828;--gold-s:rgba(198,40,40,.11);--xr:#C62828}
+body.xmas.d-playroom #stage{background:radial-gradient(520px 520px at 4% 96%,rgba(255,150,150,.42),transparent 70%),radial-gradient(640px 560px at 98% 2%,rgba(140,215,170,.55),transparent 70%),radial-gradient(460px 420px at 64% 104%,rgba(255,214,102,.40),transparent 70%),linear-gradient(160deg,#F1FAF4 0%,#FFF8EC 55%,#FFF1F1 100%)}
+body.xmas.d-playroom :is(.bento .card:nth-child(1),.stats .card:nth-child(1),.fact){background:#FFE3E3}
+body.xmas.d-playroom :is(.bento .card:nth-child(2),.stats .card:nth-child(2)){background:#DDF3E4}
+body.xmas.d-playroom :is(.bento .card:nth-child(3),.stats .card:nth-child(3)){background:#FFF1C2}
+body.xmas.d-playroom .bento .card:nth-child(4){background:#E3F2E8}
+body.xmas.d-playroom .rem .card:nth-child(1) .tile{background:#FFD6D6;color:#C62828}
+body.xmas.d-playroom .rem .card:nth-child(2) .tile{background:#CDEED8;color:#1F7A4A}
+body.xmas.d-playroom .rem .card:nth-child(3) .tile{background:#FFE9A8;color:#A8640C}
+body.xmas.d-playroom :is(.meal.mb,.prog.p0){--ac:#C62828;--acs:rgba(198,40,40,.12);--acb:rgba(198,40,40,.3);background:#FFE3E3!important}
+body.xmas.d-playroom :is(.meal.ml,.prog.p1){--ac:#1F7A4A;--acs:rgba(31,122,74,.12);--acb:rgba(31,122,74,.3);background:#DDF3E4!important}
+body.xmas.d-playroom :is(.meal.ms,.prog.p2){--ac:#A8640C;--acs:rgba(168,100,12,.12);--acb:rgba(168,100,12,.3);background:#FFF1C2!important}
+body.xmas.d-playroom .pol{box-shadow:0 18px 36px rgba(34,48,74,.20)}
+/* Thursday colour block: already Christmas green; the bauble count in gold */
+body.xmas.d-block{--xr:#F5C451}
+/* Friday spotlight: Christmas red instead of blue, white cards, gold */
+body.xmas.d-spotlight{--base:#8E1515;--xr:#FFD25A}
+body.xmas.d-spotlight #stage{background:radial-gradient(1100px 620px at 18% -10%,rgba(255,255,255,.14),transparent 62%),linear-gradient(160deg,#D33A3A 0%,#B71C1C 55%,#8E1515 100%)}
+body.xmas.d-spotlight .card{box-shadow:0 18px 40px rgba(70,0,0,.28)}
+body.xmas.d-spotlight :is(.meal.mb,.prog.p0){--ac:#C62828;--acs:rgba(198,40,40,.10);--acb:rgba(198,40,40,.3)}
+body.xmas.d-spotlight :is(.meal.ml,.prog.p1){--ac:#1F7A4A;--acs:rgba(31,122,74,.10);--acb:rgba(31,122,74,.3)}
+body.xmas.d-spotlight :is(.meal.ms,.prog.p2){--ac:#A8640C;--acs:rgba(168,100,12,.10);--acb:rgba(168,100,12,.3)}
+body.xmas.d-spotlight .chip.xcount{background:#fff;color:#B71C1C}
+body.xmas.d-spotlight .chip.xcount :is(svg,b){color:#1F7A4A}
+body.xmas.d-spotlight .xmb div{background:radial-gradient(circle at 32% 28%,#FFF6D6 0%,#F5C451 32%,#C98E1C 78%,#8A5C0E 100%);color:#5A1A0A}
+body.xmas.d-spotlight :is(.s1top .photo,.mt,.abr .photo){box-shadow:0 22px 50px rgba(70,0,0,.30)}
 </style>
 </head>
 <body>
@@ -1072,6 +1149,24 @@ body.d-block #xholly{display:none}
             <span id="qrText"></span>
           </div>
         </div>
+      </div>
+    </section>
+
+    <!-- Merry Christmas (only in the Christmas season, CONFIG.christmas) -->
+    <section class="slide" data-key="christmas">
+      <div class="sxm">
+        <div class="xml">
+          <div class="rise">
+            <div class="kick"><svg class="i" data-i="gift"></svg>From all of us at Tiny Stars</div>
+            <h2 class="xmh" id="xmHead">Merry <em>Christmas!</em></h2>
+            <p class="xmp" id="xmText"></p>
+          </div>
+          <div class="xmrow rise">
+            <div class="xmb" id="xmCount"></div>
+            <div class="tl" id="xmDates"></div>
+          </div>
+        </div>
+        <div class="xmr" id="xmPics"></div>
       </div>
     </section>
 
@@ -1178,6 +1273,7 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt
 
 /* ---------- icons (24px line icons) ---------- */
 const I = {
+  gift:'<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M19 12v9H5v-9"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5C10 3 12 8 12 8s2-5 4.5-5a2.5 2.5 0 0 1 0 5"/>',
   cake:'<path d="M4 21h16M5 21v-7a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v7"/><path d="M5 16.5c1.2 1 2.3 1 3.5 0s2.3-1 3.5 0 2.3 1 3.5 0 2.3-1 3.5 0"/><path d="M12 12V8.5M12 5.5c-.9-.9-.9-2 0-3 .9 1 .9 2.1 0 3z"/>',
   tree:'<path d="M12 2.5l4.6 6.3h-2.7l4.6 6.4H5.5l4.6-6.4H7.4z"/><path d="M12 15.2v5"/>',
   star:'<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/>',
@@ -1743,7 +1839,7 @@ paintIcons(document);
 
 /* ---------- slideshow: crossfade, progress dots, pause / skip ---------- */
 const all = [...document.querySelectorAll(".slide")];
-const slides = C.slides.map(k => all.find(s => s.dataset.key === k)).filter(Boolean);
+const slides = C.slides.filter(k => k !== "christmas" || XMAS).map(k => all.find(s => s.dataset.key === k)).filter(Boolean);
 all.forEach(s => { if (!slides.includes(s)) s.remove(); });
 $("dots").innerHTML = slides.map((s, i) => `<button tabindex="-1" aria-label="Show slide ${i + 1}"><i></i></button>`).join("");
 const dots = [...$("dots").children];
@@ -1762,6 +1858,7 @@ function show(n, dir = 1) {
   if (curKey === "menu" || curKey === "dates" || curKey === "learning") renderDayContent(now());
   headerRight(now(), openStatus(now()));
   if (curKey === "story") renderStory(now(), true);   // a new story every 10 minutes
+  if (curKey === "christmas") { try { renderXmasSlide(now()); } catch (e) {} }   // new photos on every visit
   if (curKey === "moments" && moPhotos.length) renderMoments();   // new photos on every visit
   const mv = $("moVid");
   if (mv) { if (curKey === "moments") mv.play().catch(() => {}); else mv.pause(); }
@@ -2004,6 +2101,45 @@ document.addEventListener("visibilitychange", keepAwake); keepAwake();
 /* start: ?slide=3 opens a given slide, ?pause=1 starts paused (handy when editing) */
 const q = new URLSearchParams(location.search);
 
+/* ---------- Merry Christmas slide: greeting, countdown bauble, holiday dates, photos on a string of lights ---------- */
+const XM_PHOTOS = [["assets/photos/classroom.webp", "Our classroom"], ["assets/photos/playroom.webp", "The big play room"], ["assets/photos/outdoor.webp", "Our play yard"], ["assets/photos/infant-room.webp", "Cozy infant room"]];
+const xmWire = x => 24 + 84 * (1 - ((x - 450) / 450) ** 2);   // the string of lights across the photos
+let xmTurn = 0;
+function buildXmasSlide() {
+  const box = $("xmPics"); if (!box) return;
+  const cols = ["#FF5252", "#F5C451", "#34C26B", "#4FC3F7", "#F58BB0"];
+  let wire = "M-10 " + xmWire(-10).toFixed(1), bulbs = "";
+  for (let x = 0; x <= 910; x += 10) wire += ` L${x} ${xmWire(x).toFixed(1)}`;
+  for (let k = 0, x = 30; x < 900; x += 56, k++) {
+    const y = xmWire(x);
+    bulbs += `<g class="b" style="animation-delay:-${((k * .41) % 2.6).toFixed(2)}s"><circle cx="${x}" cy="${(y + 16).toFixed(1)}" r="11" fill="${cols[k % 5]}" opacity=".55" filter="url(#xmgl)"/><rect x="${x - 3.5}" y="${(y + 2).toFixed(1)}" width="7" height="7" rx="1.5" fill="#3B3B3B"/><ellipse cx="${x}" cy="${(y + 15).toFixed(1)}" rx="5.5" ry="8" fill="${cols[k % 5]}"/></g>`;
+  }
+  box.innerHTML = `<svg class="xmwire" viewBox="0 0 900 140"><defs><filter id="xmgl" x="-1" y="-1" width="3" height="3"><feGaussianBlur stdDeviation="4"/></filter></defs><path d="${wire}" fill="none" stroke="#2B3A2F" stroke-width="2.4"/>${bulbs}</svg>
+    <div class="xmpols"></div>
+    <svg class="xmgifts" viewBox="0 0 560 210">${gift(20, 112, 150, 98, "#C62828", "#F5C451") + gift(190, 62, 128, 148, "#1F7A4A", "#FFFDF9") + gift(338, 122, 112, 88, "#F5C451", "#C62828") + gift(468, 146, 78, 64, "#3F51B5", "#F5C451")}</svg>`;
+}
+function renderXmasSlide(t) {
+  const l = xmasLine(t), newYear = l.text === "Happy New Year!";
+  $("xmHead").innerHTML = newYear ? "Happy <em>New Year!</em>" : "Merry <em>Christmas!</em>";
+  $("xmText").textContent = (C.christmas && C.christmas.message) || "Wishing every Tiny Stars family a cozy, joyful holiday season.";
+  $("xmCount").innerHTML = `<i></i><s></s><div>${l.n ? `<b class="num">${l.n}</b><span>sleeps until<br>Christmas</span>` : `<span class="big">${esc(l.text).replace(" ", "<br>")}</span>`}</div>`;
+  // the holiday dates: the next three from CONFIG.dates up to January 10
+  const end = `${t.m === 12 ? t.y + 1 : t.y}-01-10`, today = dayNumber(t);
+  const items = ((C.dates && C.dates.items) || []).filter(e => e.date >= t.iso && e.date <= end).slice(0, 3);
+  $("xmDates").innerHTML = items.map(e => {
+    const x = fromIso(e.date), n = dayNumber(x) - today;
+    return `<div class="tli${e.highlight ? " hl" : ""}"><div class="tld"><span>${MON[x.m - 1].slice(0, 3)}</span><b class="num">${x.d}</b><em>${DAYNAME[x.wd].slice(0, 3)}</em></div><div class="tlc"><div class="tlh"><h4>${esc(e.title)}</h4><span class="when">${n === 0 ? "Today" : n === 1 ? "Tomorrow" : `In ${n} days`}</span></div><p>${esc(e.detail)}</p></div></div>`;
+  }).join("");
+  // three photos on the string: today's photos of the children once there are enough, otherwise the centre's own
+  const box = $("xmPics") && $("xmPics").querySelector(".xmpols"); if (!box) return;
+  const day = `${MON[t.m - 1].slice(0, 3)} ${t.d}`;
+  const notes = ["Merry & bright", `Tiny Stars · ${day}`, "Making memories"];
+  const pics = moPhotos.length >= 3 ? moPhotos.map((u, k) => [u, notes[k % 3]]) : XM_PHOTOS;
+  const pick = [0, 1, 2].map(k => pics[(xmTurn * 3 + k) % pics.length]); xmTurn++;
+  box.innerHTML = [[175, -5], [450, 2.5], [725, 6]].map(([cx, r], k) =>
+    `<div class="pol" style="left:${cx - 175}px;top:${(xmWire(cx) + 14).toFixed(0)}px;--r:${r}deg;animation-delay:-${k * 2.1}s"><img src="${esc(pick[k][0])}" alt=""><span>${esc(pick[k][1])}</span></div>`).join("");
+}
+
 /* ---------- Christmas look: garland with lights, snow, snowy ground with trees, Santa's sleigh ---------- */
 function buildXmas() {
   document.body.classList.add("xmas");
@@ -2012,8 +2148,8 @@ function buildXmas() {
   // soft glow and falling snow behind the slides
   const FLAKE = `<g stroke="#fff" stroke-width="1.7" stroke-linecap="round" fill="none">${[0, 60, 120, 180, 240, 300].map(a => `<path transform="rotate(${a})" d="M0 0V-10.5M0-6.5l-3-3M0-6.5l3-3"/>`).join("")}</g>`;
   let snow = "";
-  for (let i = 0; i < 44; i++) { const z = 3 + rnd() * 6, d = 10 + rnd() * 10; snow += `<i style="left:${(rnd() * 100).toFixed(1)}%;width:${z.toFixed(1)}px;height:${z.toFixed(1)}px;opacity:${(.3 + rnd() * .5).toFixed(2)};--dx:${Math.round(rnd() * 80 - 40)}px;animation-duration:${d.toFixed(1)}s;animation-delay:-${(rnd() * d).toFixed(1)}s"></i>`; }
-  for (let i = 0; i < 10; i++) { const z = 18 + rnd() * 16, d = 14 + rnd() * 10; snow += `<svg viewBox="-12 -12 24 24" style="left:${(3 + rnd() * 94).toFixed(1)}%;width:${z.toFixed(0)}px;height:${z.toFixed(0)}px;--dx:${Math.round(rnd() * 120 - 60)}px;animation-duration:${d.toFixed(1)}s;animation-delay:-${(rnd() * d).toFixed(1)}s">${FLAKE}</svg>`; }
+  for (let i = 0; i < 64; i++) { const z = 3 + rnd() * 6, d = 10 + rnd() * 10; snow += `<i style="left:${(rnd() * 100).toFixed(1)}%;width:${z.toFixed(1)}px;height:${z.toFixed(1)}px;opacity:${(.3 + rnd() * .5).toFixed(2)};--dx:${Math.round(rnd() * 80 - 40)}px;animation-duration:${d.toFixed(1)}s;animation-delay:-${(rnd() * d).toFixed(1)}s"></i>`; }
+  for (let i = 0; i < 14; i++) { const z = 18 + rnd() * 16, d = 14 + rnd() * 10; snow += `<svg viewBox="-12 -12 24 24" style="left:${(3 + rnd() * 94).toFixed(1)}%;width:${z.toFixed(0)}px;height:${z.toFixed(0)}px;--dx:${Math.round(rnd() * 120 - 60)}px;animation-duration:${d.toFixed(1)}s;animation-delay:-${(rnd() * d).toFixed(1)}s">${FLAKE}</svg>`; }
   stage.insertAdjacentHTML("afterbegin", `<div id="xglow"></div><div id="xsnow">${snow}</div>`);
   // pine garland across the top, with red bows and twinkling lights
   const span = 240, sag = 30, y0 = 6, at = (x0, t) => [x0 + span * t, y0 + 4 * sag * t * (1 - t)];
@@ -2040,6 +2176,11 @@ function buildXmas() {
     <g fill="none" stroke-width="3.2" stroke-linecap="round"><path d="${needles[0]}" stroke="#2F7A4C"/><path d="${needles[1]}" stroke="#3E9460"/><path d="${needles[2]}" stroke="#235E3C"/></g>
     ${bulbs}${bows}</svg>`;
   hdr.insertAdjacentHTML("beforebegin", garland);
+  // a few baubles hanging from the garland, in the gap between the name and the chips
+  const sagAt = x => { const t = (x % span) / span; return y0 + 4 * sag * t * (1 - t) + 6; };
+  const BALLS = { gold: ["#FFF3C4", "#F5C451", "#A8740F"], red: ["#FF8A80", "#E53935", "#8E1B1B"], green: ["#A5E8BD", "#2E9E5B", "#14532D"] };
+  stage.insertAdjacentHTML("beforeend", [[760, 34, 15, "gold"], [870, 64, 21, "red"], [990, 40, 17, "green"], [1110, 70, 19, "red"]].map(([x, len, r, c], i) =>
+    `<div class="xbb" style="left:${x - r}px;top:${sagAt(x).toFixed(0)}px;width:${2 * r}px;animation-delay:-${i * 1.3}s"><i style="height:${len}px"></i><s></s><b style="width:${2 * r}px;height:${2 * r}px;background:radial-gradient(circle at 32% 28%,${BALLS[c][0]} 0%,${BALLS[c][1]} 34%,${BALLS[c][2]} 86%)"></b></div>`).join(""));
   // snowy ground with a decorated tree in each corner (behind the footer)
   const xtree = (x, b, h) => {
     const w = h * .3, lay = [[0, .34], [.28, .62], [.52, 1]].map(([t0, t1], i) => `<path d="M${x} ${b - h + t0 * h * .9}L${x - w * t1} ${b - h * .12 - (2 - i) * h * .24 + h * .02}H${x + w * t1}z" fill="${["#2E7D4F", "#276B44", "#1F5A39"][i]}"/>`).join("");
@@ -2069,7 +2210,7 @@ function buildXmas() {
   const ball = () => { const l = xmasLine(now()); $("xorn").querySelector(".xball").innerHTML = l.n ? `<b>${l.n}</b><span>sleeps until<br>Christmas</span>` : `<span class="big">${l.text.replace(" ", "<br>")}</span>`; };
   ball(); setInterval(ball, 60000);
 }
-if (XMAS) buildXmas();
+if (XMAS) { buildXmas(); try { buildXmasSlide(); } catch (e) {} }
 tick(); setInterval(tick, 1000);
 loadMoments();
 renderWeather(); loadWeather(); setInterval(loadWeather, Math.max(3, C.weather.refreshMinutes) * 60000);   // every 3 minutes at most
