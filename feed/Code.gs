@@ -35,6 +35,7 @@ const STILLS_DAYS = 7;      // "new" for still photos: added to the folder in th
 const CLIPS_PER_DAY = 12;   // the TV plays these back to back as a montage (at least this many a day)
 const CLIPS_AT_ONCE = 30;   // with more new clips than this, they take turns through the day (see today_)
 const FEATURED_AT_ONCE = 30; // starred photos are always on the TV, every other photo (up to this many at a time)
+const FEATURED_CLIPS = 15;   // ...and starred clips, every other clip (up to this many at a time)
 const TZ = 'America/Regina';
 const MIN_CLIP_SECS = 1;    // shorter videos are not shown as clips (accidental taps)
 const MIN_STILL_SECS = 1;   // ...but a new one of at least this long still gives a still photo (if VIDEO_STILLS)
@@ -100,7 +101,7 @@ const tvOf_ = f => {
   return m ? { src: m[1], still: m[4] === 'jpg', n: +(m[3] || 1) } : null;
 };
 const tvName_ = (src, still, n) => 'tv_' + src + (still ? '~f' + n + '.jpg' : n > 1 ? '~' + n + '.mp4' : '.mp4');
-const LIB_KEY = 'lib12', WORK_KEY = 'work2';
+const LIB_KEY = 'lib13', WORK_KEY = 'work2';
 
 // Every file in the folder and its subfolders, with camera details. Files in the
 // TV clips folder are marked tvCopy.
@@ -163,7 +164,10 @@ function current_(t) {
 //  - 4K and long videos are never sent to the TV (too heavy for the Fire TV Stick); the short
 //    720p clips made from them (TV clips folder) are used instead, and the still photos made
 //    from videos are shown with the other photos. Delete a video and its clips and stills go too;
-//  - starred photos and videos are always included. Star a file in Drive to feature it;
+//  - starred photos and videos are always included. Star a file in Drive to feature it (see today_).
+//    A clip is featured when it is starred, when the video it was made from is starred, or when
+//    that video was shot in the middle of a starred set of photos (IMG_9836.MOV between the
+//    starred IMG_9835 and IMG_9837), so starring the photos of an activity brings its videos along;
 //  - anything taken more than MAX_AGE_DAYS ago is left out, and holiday photos (SEASONS, like
 //    Halloween) drop off a few days after the holiday.
 function library_() {
@@ -202,10 +206,15 @@ function library_() {
   const stillOk = f => { const m = tvOf_(f); return !!(VIDEO_STILLS && m && m.still); };
   const photos = bestOf(all.filter(f => isPhoto_(f) && (f.tvCopy ? stillOk(f) : cameraShot_(f) && !(f.imageMediaMetadata && Math.max(f.imageMediaMetadata.width || 0, f.imageMediaMetadata.height || 0) < 1200))),
     f => (f.starred ? 1e12 : 0) + Number(f.size || 0)).map(f => [f.id, added(f), f.starred ? 1 : 0]);
-  // videos: short clips the TV can play smoothly (1080p or smaller); starred ones come first
+  // featured clips (see above): starred, from a starred video, or shot between two starred photos
+  const imgNo = f => { const m = /IMG_(\d{3,})/i.exec(f.name || ''); return m ? +m[1] : null; };
+  const starSet = all.filter(f => isPhoto_(f) && !f.tvCopy && f.starred && imgNo(f) !== null && taken[f.id]).map(f => [imgNo(f), taken[f.id]]).sort((a, b) => a[0] - b[0]);
+  const inStarSet = n => n !== null && starSet.some((a, i) => { const b = starSet[i + 1]; return !!b && n > a[0] && n < b[0] && b[0] - a[0] <= 12 && Math.abs(b[1] - a[1]) <= 7200000; });
+  const featuredClip = f => { const m = tvOf_(f), src = m && here[m.src] ? here[m.src] : f; return !!(f.starred || src.starred || inStarSet(imgNo(src))); };
+  // videos: short clips the TV can play smoothly (1080p or smaller); featured ones come first
   const videos = all.filter(f => isVideo_(f) && !screenRec_(f) && Number(f.size || 0) <= SHORT_VIDEO_MB * 1048576
       && secs_(f) >= MIN_CLIP_SECS && px_(f) > 0 && px_(f) <= MAX_VIDEO_PX)
-    .map(f => [f.id, f.name, Number(f.size || 0), f.starred ? 1 : 0, added(f)]);
+    .map(f => [f.id, f.name, Number(f.size || 0), featuredClip(f) ? 1 : 0, added(f)]);
   const res = {};
   all.filter(isVideo_).forEach(f => { const k = px_(f) || 'unknown'; res[k] = (res[k] || 0) + 1; });
   // a fixed shuffle, so each day mixes moments from different days and events
@@ -235,6 +244,9 @@ function dayNo_(iso) {
 // Starred photos are featured: they are in the set every day and go every other photo, so they fill
 // about half of what's on screen (a painting day stays up front). The other photos, new ones first,
 // take turns beside them, as many at a time as there are starred ones (at least CLIPS_PER_DAY).
+// Featured clips work the same way (starred, or shot with the starred photos: see library_): they
+// are in the set every day, every other clip, up to FEATURED_CLIPS at a time, and the new uploads
+// take the other spots, so the TV plays the featured clips and the newest ones and little else.
 // Unstar them in Drive to go back to the usual mix.
 function today_(date) {
   const lib = library_(), n = dayNo_(date);
@@ -266,8 +278,14 @@ function today_(date) {
     for (let i = 0; i < Math.max(s.ids.length, o.ids.length); i++) { if (i < s.ids.length) ids.push(s.ids[i]); if (i < o.ids.length) ids.push(o.ids[i]); }
     p = { ids, fresh: s.fresh + o.fresh, featured: s.ids.length };
   } else p = pick(lib.photos, PHOTOS_PER_DAY, PHOTOS_PER_DAY, 1);
-  const v = pick(lib.videos, CLIPS_AT_ONCE, CLIPS_PER_DAY, 4);
-  return { day: n, photos: p.ids, videos: v.ids, counts: { files: lib.total, bestPhotos: lib.photos.length, bestVideos: lib.videos.length, newPhotos: p.fresh, newClips: v.fresh, featuredPhotos: p.featured || 0, videoSizes: lib.videoSizes } };
+  const vstar = lib.videos.filter(x => x[3]), vplain = lib.videos.filter(x => !x[3]);
+  let v;
+  if (vstar.length) {
+    const s = pick(vstar, FEATURED_CLIPS, FEATURED_CLIPS, 4), o = pick(vplain, CLIPS_AT_ONCE - s.ids.length, Math.max(s.ids.length, CLIPS_PER_DAY - s.ids.length), 4), ids = [];
+    for (let i = 0; i < Math.max(s.ids.length, o.ids.length); i++) { if (i < s.ids.length) ids.push(s.ids[i]); if (i < o.ids.length) ids.push(o.ids[i]); }
+    v = { ids, fresh: s.fresh + o.fresh, featured: s.ids.length };
+  } else v = pick(lib.videos, CLIPS_AT_ONCE, CLIPS_PER_DAY, 4);
+  return { day: n, photos: p.ids, videos: v.ids, counts: { files: lib.total, bestPhotos: lib.photos.length, bestVideos: lib.videos.length, newPhotos: p.fresh, newClips: v.fresh, featuredPhotos: p.featured || 0, featuredClips: v.featured || 0, videoSizes: lib.videoSizes } };
 }
 
 function inLibrary_(id, kind) { return library_()[kind].some(x => x[0] === id); }
