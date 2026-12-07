@@ -259,5 +259,31 @@ day = get({});
 check('stills off: the TV shows only real photos, none taken from videos', day.photos.length > 0 && day.photos.every(id => !/~f\d\.jpg$/.test(nameOf(id))), day.photos.map(nameOf).filter(n => /~f/.test(n)).join(', '));
 check('stills off: the new real photos still come first, and clips still play', day.photos.includes('camPhoto') && day.videos.length >= 12);
 
+/* ---------- starred photos are featured: in every day's set, every other photo ---------- */
+// a painting day from last week, starred, plus a big batch of new room photos uploaded this morning
+const painting = [], rooms = [];
+for (let i = 0; i < 14; i++) { const f = photo('paint' + i, 'IMG_98' + (20 + i) + '.HEIC', 3 + i * 0.01, true); f.starred = true; painting.push(f.id); }
+for (let i = 0; i < 33; i++) { const f = photo('room' + i, 'IMG_99' + (20 + i) + '.HEIC', 0.05 + i * 0.001, true); f.createdTime = new Date(NOW - 3600000).toISOString(); rooms.push(f.id); }
+// the same painting photo uploaded a second time today: shown once, not twice
+const again = photo('paintAgain', 'IMG_9820.HEIC', 3, true); again.createdTime = new Date(NOW - 3600000).toISOString();
+clearCache();
+day = get({});
+const odd = day.photos.filter((id, i) => i % 2 === 0), even = day.photos.filter((id, i) => i % 2 === 1);
+check('starred photos are all on the TV today', painting.every(id => day.photos.includes(id)), day.counts.featuredPhotos + ' featured');
+check('starred photos go every other photo, so they fill half the screen', odd.every(id => painting.includes(id)) && even.every(id => !painting.includes(id)) && even.length === painting.length, day.photos.length + ' photos');
+check('a starred photo uploaded twice is shown once', !day.photos.includes('paintAgain'));
+const seenRooms = new Set(), alwaysPaint = [];
+for (let half = 14; half <= 35; half++) {
+  fakeHour = Math.floor(half / 2); fakeMinute = half % 2 ? 30 : 0;
+  const d = get({}); d.photos.forEach(id => seenRooms.add(id)); alwaysPaint.push(painting.every(id => d.photos.includes(id)));
+}
+fakeHour = null; fakeMinute = null;
+check('featured: every new photo is still on screen during the day', rooms.every(id => seenRooms.has(id)), rooms.filter(id => seenRooms.has(id)).length + ' of ' + rooms.length + ' new photos seen 7:00-17:30');
+check('featured: the starred photos stay up all day', alwaysPaint.every(Boolean));
+drive.forEach(f => { f.starred = false; });
+clearCache();
+day = get({});
+check('with nothing starred the usual mix comes back', day.counts.featuredPhotos === 0 && day.photos.length === Math.min(60, day.counts.bestPhotos), day.photos.length + ' of ' + day.counts.bestPhotos);
+
 console.log(fails ? '\n' + fails + ' failed' : '\nall passed');
 process.exitCode = fails ? 1 : 0;
