@@ -280,10 +280,41 @@ for (let half = 14; half <= 35; half++) {
 fakeHour = null; fakeMinute = null;
 check('featured: every new photo is still on screen during the day', rooms.every(id => seenRooms.has(id)), rooms.filter(id => seenRooms.has(id)).length + ' of ' + rooms.length + ' new photos seen 7:00-17:30');
 check('featured: the starred photos stay up all day', alwaysPaint.every(Boolean));
+/* ---------- featured clips: starred, from a starred video, or shot with the starred photos ---------- */
+const clipOf = (src, ageDays, starred) => { const f = { id: 'clip_' + src, name: 'tv_' + src + '.mp4', mimeType: 'video/mp4', size: String(2 * MB), starred: !!starred, createdTime: daysAgo(ageDays), parent: TVF,
+  videoMediaMetadata: { width: 1280, height: 720, durationMillis: '8000' } }; drive.push(f); return f; };
+// two more starred painting photos with a video shot in between them, and one shot just after the set
+photo('paintA', 'IMG_9536.HEIC', 3, true).starred = true; photo('paintB', 'IMG_9538.HEIC', 3, true).starred = true;
+video('paintBetween', 'IMG_9537.MOV', 5, 1280, 9, 3);
+video('afterPaint', 'IMG_9539.MOV', 5, 1280, 9, 3);
+// a long 4K painting video starred by hand: its TV-sized clip is featured
+video('paintLong', 'IMG_9510.MOV', 80, 3840, 20, 3).starred = true; clipOf('paintLong', 3);
+// a clip that was starred itself
+video('oldFav', 'IMG_9110.MOV', 80, 3840, 20, 30); clipOf('oldFav', 30, true);
+// ten videos uploaded this morning, on top of the snow day's fifty
+const fresh = [];
+for (let i = 0; i < 10; i++) { const f = video('today' + i, 'IMG_99' + (60 + i) + '.MOV', 6, 1280, 9, 0); f.createdTime = new Date(NOW - 3600000).toISOString(); fresh.push(f.id); }
+clearCache();
+day = get({});
+const feat = ['paintBetween', 'clip_paintLong', 'clip_oldFav'];
+// new: the clip's video (or the clip itself) was added since the start of yesterday
+const isNew = id => { const f = drive.find(x => x.id === id), m = /^tv_(.+?)(~\d)?\.mp4$/.exec(f.name), src = m && drive.find(x => x.id === m[1]); return Date.parse((src || f).createdTime) >= NOW - 33 * 3600000; };
+check('featured clips: a video shot between starred photos, a starred video and a starred clip are all playing', feat.every(id => day.videos.includes(id)) && day.counts.featuredClips === 3, day.counts.featuredClips + ' featured');
+check('featured clips: a video shot after the starred photos is not featured', !day.videos.includes('afterPaint'));
+check('featured clips go every other clip, from the start', [0, 2, 4].every(i => feat.includes(day.videos[i])), day.videos.slice(0, 6).join(', '));
+check('featured clips: the TV plays the featured and the new clips and nothing else', day.videos.length === 30 && day.videos.every(id => feat.includes(id) || isNew(id)), day.videos.length + ' clips' + day.videos.filter(id => !feat.includes(id) && !isNew(id)).map(id => ', not expected: ' + id).join(''));
+const seenNew = new Set(), alwaysFeat = [];
+for (let half = 14; half <= 35; half++) {
+  fakeHour = Math.floor(half / 2); fakeMinute = half % 2 ? 30 : 0;
+  const d = get({}); d.videos.forEach(id => seenNew.add(id)); alwaysFeat.push(feat.every(id => d.videos.includes(id)));
+}
+fakeHour = null; fakeMinute = null;
+check('featured clips: every video uploaded today still plays during the day', fresh.every(id => seenNew.has(id)), fresh.filter(id => seenNew.has(id)).length + ' of ' + fresh.length + ' seen 7:00-17:30');
+check('featured clips stay on all day', alwaysFeat.every(Boolean));
 drive.forEach(f => { f.starred = false; });
 clearCache();
 day = get({});
-check('with nothing starred the usual mix comes back', day.counts.featuredPhotos === 0 && day.photos.length === Math.min(60, day.counts.bestPhotos), day.photos.length + ' of ' + day.counts.bestPhotos);
+check('with nothing starred the usual mix comes back', day.counts.featuredPhotos === 0 && day.counts.featuredClips === 0 && day.photos.length === Math.min(60, day.counts.bestPhotos), day.photos.length + ' of ' + day.counts.bestPhotos);
 
 console.log(fails ? '\n' + fails + ' failed' : '\nall passed');
 process.exitCode = fails ? 1 : 0;
