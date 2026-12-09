@@ -57,7 +57,22 @@ const slidesLine = html.match(/^\s*slides: (\[.*?\]),/m);
 const order = slidesLine ? vm.runInNewContext(slidesLine[1]) : [];
 check('the Christmas slide comes right after the welcome', order[0] === 'welcome' && order[1] === 'christmas', order.join(','));
 check('the Christmas slide has its place on the page', /<section class="slide" data-key="christmas">/.test(html));
-check('outside the Christmas season the slide is left out', html.includes('C.slides.filter(k => k !== "christmas" || XMAS)'));
+check('outside the Christmas season the slide is left out', html.includes('(k !== "christmas" || XMAS)'));
+
+// Holidays at Tiny Stars: the December activities, in place of weekly learning in the Christmas season
+check('the holidays slide sits just before weekly learning', order.indexOf('holidays') === order.indexOf('learning') - 1, order.join(','));
+check('the holidays slide has its place on the page', /<section class="slide" data-key="holidays">/.test(html));
+check('holidays only show in the Christmas season and then replace weekly learning',
+  html.includes('const HOLS = XMAS &&') && html.includes('(k !== "holidays" || HOLS)') && html.includes('(k !== "learning" || !HOLS'));
+const hb = html.slice(html.indexOf('  holidays: {'), html.indexOf('\n  },', html.indexOf('  holidays: {')) + 4);
+const hol = vm.runInNewContext('({' + hb.trim().replace(/,$/, '') + '})').holidays;
+const wd = iso => new Date(iso + 'T12:00:00Z').getUTCDay();
+check('every holiday activity is on a weekday', hol.days.every(x => wd(x.date) >= 1 && wd(x.date) <= 5), hol.days.map(x => x.date).join(','));
+check('the activities run Dec 14 to Dec 24', hol.days[0].date === '2026-12-14' && hol.days[hol.days.length - 1].date === '2026-12-24' && hol.days.length === 9);
+check('families are invited on Dec 18 and Dec 22', hol.days.filter(x => x.join).map(x => x.date).join(',') === '2026-12-18,2026-12-22');
+check('every activity has a title and a known icon', hol.days.every(x => x.title && new RegExp('\\n  ' + x.icon + ":'").test(html)));
+check('the holidays page always shows in the green look', hol.design === 'block' && html.includes('curKey === "holidays" && C.holidays && DESIGNS.includes(C.holidays.design)') && html.includes('applyDesign(now());   // the holidays page'));
+check('closed Dec 25 to Jan 1, back Jan 4', hol.closed.from === '2026-12-25' && hol.closed.to === '2027-01-01' && hol.closed.back === '2027-01-04');
 check('the Christmas slide is drawn on every visit', /if \(curKey === "christmas"\) \{ try \{ renderXmasSlide\(now\(\)\); \} catch/.test(html));
 check('each look has Christmas colours', ['paper', 'playroom', 'block', 'spotlight'].every(d => html.includes('body.xmas.d-' + d + '{')));
 
