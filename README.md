@@ -10,7 +10,7 @@ A full-screen 1920×1080 welcome display for the Tiny Stars Daycare & OSC recept
 4. **About Tiny Stars**: who we are, our rooms, classroom photos and a daily "Did you know?" fact
 5. **Moments at Tiny Stars**: photos and a montage of short video clips from the Google Drive folder "All tinystars". Every time the slide comes round it shows different photos, and the set changes every day.
 6. **Educator of the day, children of the day & dates to remember**: a different educator every day from the Lillio staff list, with a thank-you note; three children of the day with their Lillio profile photo (see below); the next three dates with a countdown, and days until winter break
-7. **Weekly learning & themes**: Infant & Toddler, Preschool & Pre-K and OSC, with each day's activity and today highlighted
+7. **Weekly learning & themes**: Infant & Toddler, Preschool & Pre-K and OSC, with each day's activity and today highlighted (in the Christmas season, the Holidays at Tiny Stars calendar instead)
 
 The display handles weekends, the time after closing, PD days and holiday closures by itself. Weather comes from Environment Canada, the same numbers as weather.gc.ca: the temperature and wind chill measured at Grande Prairie Airport and Environment Canada's forecast for Grande Prairie (city page `ab-31`, through their open data service api.weather.gc.ca; no account or key needed). The TV checks for a new reading every 4 minutes (`refreshMinutes` in `index.html`; Environment Canada itself posts a new airport reading about once an hour). If Environment Canada can't be reached, the last reading stays up for 6 hours, and only then does Open-Meteo fill in.
 
@@ -62,6 +62,8 @@ Change which design goes with which day in `design` in CONFIG (`index.html`), or
 From `christmas.from` to `christmas.to` in CONFIG (Dec 1 – Jan 3). It adds a pine garland with lights and hanging baubles, falling snow, snow on the cards, trees, Santa's sleigh, a "sleeps until Christmas" countdown and the Christmas stories in `holidayStories`. Each weekday design gets Christmas colours too: Tuesday becomes a red-and-green Christmas card, Thursday turns to Christmas pastels, and Friday turns from blue to Christmas red.
 
 It also adds a **Merry Christmas** slide right after the welcome (20 seconds): the greeting in `christmas.message`, a bauble counting the sleeps until Christmas, the holiday dates from `dates`, and three of today's photos on a string of lights (the centre's own room photos until today's photos arrive).
+
+In the Christmas season the **Holidays at Tiny Stars** page (25 seconds) takes the place of Weekly learning & themes: the December activities from the centre's festivities calendar as a two-week calendar (Dec 14 – 24), with the family "join us" days in gold, today outlined, finished days ticked off, the Dec 25 closure in red, and the Christmas Eve half day and holiday letters along the bottom. The chip at the top shows when it starts, then the next day families are invited. It always shows in the deep green look (`holidays.design`). Edit the days in `holidays` in CONFIG; Weekly learning comes back by itself after the season.
 
 Set `on: false` to switch it all off. Add `?christmas=1` (or `?christmas=0`) to the address to see it with (or without) Christmas on any day.
 

@@ -24,8 +24,8 @@ const CONFIG = {
   // so "America/Regina" keeps the TV correct even on devices with older time-zone data.
   timeZone: "America/Regina",
   slideSeconds: 15,                // how long each slide stays up
-  slideSecondsFor: { story: 30, moments: 36, christmas: 20 },  // slides that need longer (the story gets 30 seconds so kids can finish reading; moments plays 9 clips of 4 s)
-  slides: ["welcome", "christmas", "birthday", "menu", "story", "about", "moments", "dates", "learning"], // order; remove one to hide it ("christmas" only shows in the Christmas season)
+  slideSecondsFor: { story: 30, moments: 36, christmas: 20, holidays: 25 },  // slides that need longer (the story gets 30 seconds so kids can finish reading; moments plays 9 clips of 4 s)
+  slides: ["welcome", "christmas", "birthday", "menu", "story", "about", "moments", "dates", "holidays", "learning"], // order; remove one to hide it ("christmas" and "holidays" only show in the Christmas season, and "holidays" takes the place of "learning" then)
   showSampleNotes: true,           // small "sample content" line on sections marked sample: true
   autoReloadHour: 3,               // reloads once a day at 3 AM to pick up your edits (null = off)
 
@@ -287,6 +287,31 @@ const CONFIG = {
         about: "Making handmade cards and gifts to share with families and our community.",
         week: { mon: "Plan our gift list", tue: "Paint holiday cards", wed: "Make salt-dough ornaments", thu: "Wrap gifts & write tags", fri: "Share our handmade gifts" },
         focus: ["Art & design", "Teamwork", "Writing"] }
+    ]
+  },
+
+  // ---------- Holidays at Tiny Stars (Christmas season) ----------
+  // From the December 2026 festivities calendar. In the Christmas season (christmas above) this slide
+  // takes the place of "Weekly learning & themes". join: true marks the days families are invited.
+  // icon: globe, star, curtain, moon, sweater, house, cookie, movie, music, tree, gift, heart.
+  holidays: {
+    title: "Holidays at Tiny Stars",
+    design: "block",   // this page always shows in this look (block = deep green); "" to follow the day's look
+    days: [
+      { date: "2026-12-14", icon: "globe",   title: "Holidays Around the World Kickoff", text: "Swedish Lucia parade (Dec 13). Count lights in a menorah photo for Hanukkah (Dec 4–12)." },
+      { date: "2026-12-15", icon: "star",    title: "Filipino Parol Stars",      text: "Make paper stars inspired by Filipino Christmas lanterns." },
+      { date: "2026-12-16", icon: "curtain", title: "Las Posadas Puppet Show",   text: "Act out welcoming guests. Mexico’s Las Posadas runs Dec 16–24." },
+      { date: "2026-12-17", icon: "moon",    title: "Solstice Stories & Art",    text: "Make paper art for Dongzhi (China) and Yaldā/Chella (Iran and Afghanistan)." },
+      { date: "2026-12-18", icon: "sweater", title: "Ugly Sweater Day",          text: "Wear your silliest sweater!", join: true },
+      { date: "2026-12-21", icon: "house",   title: "Gingerbread House Day",     text: "We’ll build and decorate little gingerbread houses together." },
+      { date: "2026-12-22", icon: "cookie",  title: "Holiday Cookie Decorating", text: "", join: true },
+      { date: "2026-12-23", icon: "movie",   title: "Pajama Movie Day",          text: "Come in your PJs! A short movie for preschoolers and cozy stories for younger rooms." },
+      { date: "2026-12-24", icon: "music",   title: "Holiday Party Day",         text: "Wear a Christmas hat and come ready to dance!" }
+    ],
+    closed: { from: "2026-12-25", to: "2027-01-01", back: "2027-01-04" },
+    notes: [
+      { icon: "clock", title: "Christmas Eve is a half day", text: "Please pick up by 12:30 p.m. on Dec 24." },
+      { icon: "mail",  title: "Holiday letters from home",   text: "Write a little holiday note for your child and give it to their educator. Share a favourite memory or something that makes you proud. We’ll read your letter to your child at daycare." }
     ]
   },
 
@@ -577,6 +602,47 @@ h1 em{font-style:normal;color:var(--gold)}
 .prog .chips{margin-top:auto;position:relative}
 .prog .chips span{font-size:17px;padding:7px 13px}
 .chips{display:flex;flex-wrap:wrap;gap:10px}
+/* holidays at Tiny Stars: a two-week calendar of the December activities */
+.shol{display:grid;grid-template-rows:auto auto 1fr auto;gap:14px;height:100%}
+.htop{display:flex;align-items:flex-end;justify-content:space-between;gap:24px}
+.htop h2{margin-top:8px;font-size:54px}
+.hsub{margin:6px 0 0;font-size:22px;color:var(--mute)}
+.hnow{flex:none;margin-bottom:6px}
+.hnow svg{color:var(--berry-l)}
+.hwk{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:18px;padding:4px 4px 0}
+.hwk span{font-size:16px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--faint);padding-left:22px}
+.hcal{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:18px;min-height:0}
+.hd{position:relative;display:flex;flex-direction:column;gap:6px;padding:18px 22px 18px;border-radius:22px;overflow:hidden}
+.hdh{display:flex;align-items:center;gap:10px;margin-bottom:2px}
+.hdd{display:flex;align-items:baseline;gap:8px;line-height:1}
+.hdd b{font-size:38px;font-weight:800;letter-spacing:-.03em}
+.hdd span{font-size:15px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--gold)}
+.hd .tile{margin-left:auto;width:46px;height:46px;border-radius:14px;font-size:24px}
+.hd h4{margin:0;font-size:25px;font-weight:700;line-height:1.14;letter-spacing:-.01em;text-wrap:balance}
+.hd p{margin:0;font-size:18px;line-height:1.36;color:var(--mute)}
+.hd .hn{font-weight:700;color:var(--ink)}
+.hjoin{margin-top:auto;align-self:flex-start;display:inline-flex;align-items:center;gap:8px;font-size:16px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;padding:7px 13px 7px 11px;border-radius:999px;background:var(--berry);color:#fff}
+.hjoin svg{font-size:18px}
+.hd.join{background-image:linear-gradient(160deg,var(--gold-s),transparent 70%);border-color:var(--gold)}
+.hd.join .tile{background:var(--gold);color:#2A1A05}
+.hd.today{outline:4px solid var(--gold);outline-offset:-2px}
+.hd .tg{position:absolute;top:16px;right:76px;background:var(--gold)}
+.hd.past{opacity:.42}
+.hd.past .tile{background:none}
+.hd.closed{background:linear-gradient(150deg,#C62828,#8C1C1C)!important;border-color:transparent!important;color:#fff}
+.hd.closed :is(.hdd span,p,.hdd b,h4){color:#fff}
+.hd.closed p{color:rgba(255,255,255,.86)}
+.hd.closed .tile{background:rgba(255,255,255,.16);color:#FFE08A}
+.hd.empty{visibility:hidden}
+.hnotes{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,2fr);gap:0;padding:0;border-radius:22px}
+.hnote{display:flex;align-items:center;gap:18px;padding:18px 26px}
+.hnote+.hnote{border-left:1px solid var(--line)}
+.hnote .tile{width:52px;height:52px;font-size:26px}
+.hnote b{display:block;font-size:21px;font-weight:700}
+.hnote span{display:block;margin-top:3px;font-size:18px;line-height:1.35;color:var(--mute)}
+body.d-spotlight .hd.closed{background:linear-gradient(150deg,#1F7A4A,#145233)!important}
+body.d-block .hd.closed{background:linear-gradient(150deg,#C62828,#8C1C1C)!important}
+body.d-spotlight :is(.htop){text-align:left}
 .chips span{font-size:18px;font-weight:600;padding:8px 14px;border-radius:999px;background:rgba(255,255,255,.07);border:1px solid var(--line)}
 /* slide 5 */
 .s5{display:grid;grid-template-columns:1040px minmax(0,1fr);gap:28px;height:100%}
@@ -1228,6 +1294,19 @@ body.xmas.d-spotlight :is(.s1top .photo,.mt,.abr .photo){box-shadow:0 22px 50px 
       </div>
     </section>
 
+    <!-- Holidays at Tiny Stars: the December activities (Christmas season, in place of weekly learning) -->
+    <section class="slide" data-key="holidays">
+      <div class="shol">
+        <div class="htop rise">
+          <div><div class="kick"><svg class="i" data-i="tree"></svg>Christmas at Tiny Stars</div><h2 id="hoHead"></h2><p class="hsub" id="hoSub"></p></div>
+          <div class="chip hnow" id="hoNow"></div>
+        </div>
+        <div class="hwk rise"><span>Monday</span><span>Tuesday</span><span>Wednesday</span><span>Thursday</span><span>Friday</span></div>
+        <div class="hcal" id="hoCal"></div>
+        <div class="card hnotes rise" id="hoNotes"></div>
+      </div>
+    </section>
+
     <!-- 5 · Upcoming dates & educator spotlight -->
     <!-- Moments: today's photos & a short video from Google Drive -->
     <section class="slide" data-key="moments">
@@ -1273,6 +1352,14 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt
 
 /* ---------- icons (24px line icons) ---------- */
 const I = {
+  globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.7 3.9 5.7 3.9 9s-1.3 6.3-3.9 9c-2.6-2.7-3.9-5.7-3.9-9S9.4 5.7 12 3z"/>',
+  curtain:'<path d="M3 4h18M3 20h18M5 4v16M19 4v16"/><path d="M5 4c.4 4.6 2.6 7.6 6.2 8.6M19 4c-.4 4.6-2.6 7.6-6.2 8.6"/>',
+  sweater:'<path d="M9 3.5h6l4.5 2.5 2 7.5-3 1V20.5h-13V14.5l-3-1 2-7.5z"/><path d="M9 3.5c.6 1.7 1.6 2.5 3 2.5s2.4-.8 3-2.5M8 12.5h8M8 16h8"/>',
+  house:'<path d="M3.5 11.5L12 4l8.5 7.5"/><path d="M5.5 10v10.5h13V10"/><path d="M10 20.5v-5h4v5M5.5 13.5l2-1.5 2 1.5 2.5-1.5 2.5 1.5 2-1.5 2 1.5"/>',
+  cookie:'<path d="M12 3a9 9 0 1 0 9 9 3.6 3.6 0 0 1-4.4-4.4A3.6 3.6 0 0 1 12 3z"/><path d="M8.5 9.5h.01M15.5 15.5h.01M11.5 13h.01M10 17h.01M7 13.5h.01"/>',
+  movie:'<rect x="2.5" y="5" width="19" height="13" rx="2"/><path d="M10 8.8l5 2.7-5 2.7zM8 21h8"/>',
+  music:'<path d="M9 18V5.5l11-2.5v12.5"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="15.5" r="2.5"/>',
+  mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 7l8.5 6 8.5-6"/>',
   gift:'<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M19 12v9H5v-9"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5C10 3 12 8 12 8s2-5 4.5-5a2.5 2.5 0 0 1 0 5"/>',
   cake:'<path d="M4 21h16M5 21v-7a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v7"/><path d="M5 16.5c1.2 1 2.3 1 3.5 0s2.3-1 3.5 0 2.3 1 3.5 0 2.3-1 3.5 0"/><path d="M12 12V8.5M12 5.5c-.9-.9-.9-2 0-3 .9 1 .9 2.1 0 3z"/>',
   tree:'<path d="M12 2.5l4.6 6.3h-2.7l4.6 6.4H5.5l4.6-6.4H7.4z"/><path d="M12 15.2v5"/>',
@@ -1737,6 +1824,51 @@ function renderLearning(t, mon) {
   paintIcons($("progs"));
 }
 
+/* ---------- holidays at Tiny Stars: the December activities as a two-week calendar ---------- */
+function renderHolidays(t) {
+  const H = C.holidays;
+  if (!H || !H.days || !H.days.length || !$("hoCal")) return;
+  const days = H.days.slice().sort((a, b) => a.date < b.date ? -1 : 1);
+  const first = fromIso(days[0].date), last = fromIso(days[days.length - 1].date);
+  const cl = H.closed || null;
+  const short = d => `${MON[d.m - 1].slice(0, 3)} ${d.d}`;
+  const full = d => `${MON[d.m - 1]} ${d.d}`;
+  const mon = addDays(first, first.wd === 0 ? 1 : 1 - first.wd);
+  let end = last;
+  if (cl && cl.from > end.iso) end = fromIso(cl.from);
+  const fri = addDays(end, 5 - end.wd);
+  $("hoHead").textContent = H.title || "Holidays at Tiny Stars";
+  $("hoSub").textContent = `${full(first)} – ${first.m === last.m ? last.d : full(last)}, ${last.y}`;
+  // the chip: when it starts, the next day families are invited, or a Christmas wish
+  const nextJoin = days.find(x => x.join && x.date >= t.iso);
+  const dn = x => Math.round((Date.UTC(x.y, x.m - 1, x.d) - Date.UTC(t.y, t.m - 1, t.d)) / 864e5);
+  const fd = fromIso(days[0].date), n = dn(fd);
+  let chip;
+  if (t.iso < days[0].date) chip = ico("calendar") + (n === 1 ? "Starts tomorrow" : n <= 6 ? `Starts ${DAYNAME[fd.wd]}, ${short(fd)}` : `Starts ${full(fd)}`);
+  else if (nextJoin) { const j = fromIso(nextJoin.date); chip = ico("heart") + (nextJoin.date === t.iso ? `Families, join us today · ${esc(nextJoin.title)}` : `Families, join us ${DAYNAME[j.wd].slice(0, 3)}, ${short(j)} · ${esc(nextJoin.title)}`); }
+  else chip = ico("gift") + "Merry Christmas from Tiny Stars!";
+  $("hoNow").innerHTML = chip;
+  const cells = [];
+  for (let d = mon; d.iso <= fri.iso; d = addDays(d, 1)) {
+    if (d.wd === 0 || d.wd === 6) continue;
+    const a = days.find(x => x.date === d.iso);
+    const today = d.iso === t.iso, past = d.iso < t.iso;
+    const head = (icon, b) => `<div class="hdh"><div class="hdd"><b>${d.d}</b><span>${MON[d.m - 1].slice(0, 3)}</span></div>${today ? `<span class="tg">Today</span>` : ""}<div class="tile">${ico(past && !b ? "check" : icon)}</div></div>`;
+    if (a) {
+      cells.push(`<div class="card hd${a.join ? " join" : ""}${today ? " today" : ""}${past ? " past" : ""}">${head(a.icon || "star")}
+        <h4>${esc(a.title)}</h4>${a.text ? `<p>${esc(a.text)}</p>` : ""}${a.note ? `<p class="hn">${esc(a.note)}</p>` : ""}
+        ${a.join ? `<span class="hjoin">${ico("heart")}Families, join us!</span>` : ""}</div>`);
+    } else if (cl && d.iso >= cl.from && d.iso <= cl.to) {
+      const to = fromIso(cl.to), back = cl.back ? fromIso(cl.back) : null;
+      cells.push(`<div class="card hd closed">${head("tree", true)}<h4>Merry Christmas!</h4>
+        <p>Centre closed ${short(d)} – ${short(to)}.${back ? ` See you ${DAYNAME[back.wd]}, ${full(back)}!` : ""}</p></div>`);
+    } else cells.push(`<div class="hd empty"></div>`);
+  }
+  $("hoCal").innerHTML = cells.join("");
+  $("hoNotes").innerHTML = (H.notes || []).map(x => `<div class="hnote"><div class="tile">${ico(x.icon || "info")}</div><div><b>${esc(x.title)}</b><span>${esc(x.text)}</span></div></div>`).join("");
+  $("hoNotes").style.display = (H.notes || []).length ? "" : "none";
+}
+
 /* ---------- daily content: menu, week, dates ---------- */
 /* ---------- design of the day: each weekday has its own look (CONFIG.design) ---------- */
 /* design-pick:start (tests/design.test.js runs this part on its own) */
@@ -1755,7 +1887,10 @@ function designFor(t, cfg, asked) {
 }
 /* design-pick:end */
 function applyDesign(t) {
-  const d = designFor(t, C.design, new URLSearchParams(location.search).get("design"));
+  const asked = new URLSearchParams(location.search).get("design");
+  let d = designFor(t, C.design, asked);
+  // the holidays page keeps its own look (CONFIG.holidays.design), unless ?design= asks for another
+  if (!asked && curKey === "holidays" && C.holidays && DESIGNS.includes(C.holidays.design)) d = C.holidays.design;
   DESIGNS.forEach(n => document.body.classList.toggle("d-" + n, n === d && n !== "night"));
   document.body.dataset.design = d;
 }
@@ -1805,8 +1940,11 @@ function renderDayContent(t) {
   renderFact(t);
   // learning week (Mon–Fri; on weekends show the coming week)
   const mon = addDays(t, t.wd === 0 ? 1 : t.wd === 6 ? 2 : 1 - t.wd), fri = addDays(mon, 4);
-  $("lWeek").textContent = `Week of ${MON[mon.m - 1]} ${mon.d} – ${mon.m === fri.m ? "" : MON[fri.m - 1] + " "}${fri.d}`;
-  renderLearning(t, mon);
+  if ($("lWeek")) {   // not on the page while the holidays slide takes its place
+    $("lWeek").textContent = `Week of ${MON[mon.m - 1]} ${mon.d} – ${mon.m === fri.m ? "" : MON[fri.m - 1] + " "}${fri.d}`;
+    renderLearning(t, mon);
+  }
+  try { renderHolidays(t); } catch (e) {}
   renderReminders(t);
   renderSpotlight(t);
   loadBirthdays(t);
@@ -1839,7 +1977,8 @@ paintIcons(document);
 
 /* ---------- slideshow: crossfade, progress dots, pause / skip ---------- */
 const all = [...document.querySelectorAll(".slide")];
-const slides = C.slides.filter(k => k !== "christmas" || XMAS).map(k => all.find(s => s.dataset.key === k)).filter(Boolean);
+const HOLS = XMAS && !!(C.holidays && C.holidays.days && C.holidays.days.length);
+const slides = C.slides.filter(k => (k !== "christmas" || XMAS) && (k !== "holidays" || HOLS) && (k !== "learning" || !HOLS || !C.slides.includes("holidays"))).map(k => all.find(s => s.dataset.key === k)).filter(Boolean);
 all.forEach(s => { if (!slides.includes(s)) s.remove(); });
 $("dots").innerHTML = slides.map((s, i) => `<button tabindex="-1" aria-label="Show slide ${i + 1}"><i></i></button>`).join("");
 const dots = [...$("dots").children];
@@ -1855,7 +1994,8 @@ function show(n, dir = 1) {
   slides.forEach((s, i) => s.classList.toggle("on", i === idx));
   dots.forEach((d, i) => { d.classList.toggle("on", i === idx); d.firstChild.style.transform = "scaleX(0)"; });
   curKey = slides[idx].dataset.key;
-  if (curKey === "menu" || curKey === "dates" || curKey === "learning") renderDayContent(now());
+  applyDesign(now());   // the holidays page has its own look, so every slide change checks it
+  if (curKey === "menu" || curKey === "dates" || curKey === "learning" || curKey === "holidays") renderDayContent(now());
   headerRight(now(), openStatus(now()));
   if (curKey === "story") renderStory(now(), true);   // a new story every 10 minutes
   if (curKey === "christmas") { try { renderXmasSlide(now()); } catch (e) {} }   // new photos on every visit
