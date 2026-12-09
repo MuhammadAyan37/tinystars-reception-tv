@@ -42,7 +42,7 @@ const CONFIG = {
   //   block = deep green with the photo down the side · spotlight = bright blue with white cards
   // Saturday and Sunday use the weekend one. on: false keeps Monday's look every day.
   // Add ?design=paper (or ?design=friday) to the address to see a look on any day.
-  design: { on: true, monday: "night", tuesday: "paper", wednesday: "playroom", thursday: "block", friday: "spotlight", weekend: "night" },
+  design: { on: true, monday: "night", tuesday: "paper", wednesday: "block", thursday: "playroom", friday: "spotlight", weekend: "night" },
 
   review: { qr: "assets/review-qr.svg", title: "Loved your visit?", text: "Scan to leave us a Google review" },
 
@@ -716,8 +716,8 @@ body.xmas :is(.bento .card,.hero-edu,.sttext,.tlc,.cdown,.meal,.prog,.lesson)::a
 .slide:not(.on) .bdfx *,.slide:not(.on) .bdcake .fl{animation-play-state:paused}
 @media (prefers-reduced-motion:reduce){.bdfx{display:none}#xsnow,#xsleigh{display:none}#xgarland .b,#xorn{animation:none!important}.slide .rise,.photo img{transition:none!important;transform:none!important}.tw,.bob,.flake,.mt img{animation:none!important}}
 /* ---------- design of the day (CONFIG.design): each weekday has its own layout, letters, cards and colours ----------
-   Monday "night" is the look above. The others change it with a class on <body>: d-paper (Tuesday), d-playroom
-   (Wednesday), d-block (Thursday) and d-spotlight (Friday). Saturday and Sunday use Monday's. */
+   Monday "night" is the look above. The others change it with a class on <body>: d-paper (Tuesday), d-block
+   (Wednesday), d-playroom (Thursday) and d-spotlight (Friday). Saturday and Sunday use Monday's. */
 
 /* ===== light designs (paper, playroom): dark text on a light page, so the few fixed light colours above change too ===== */
 body:is(.d-paper,.d-playroom) #sky{display:none}
@@ -803,7 +803,7 @@ body.d-paper .mgrid{grid-template-columns:1fr 1fr 1.9fr}
 body.d-paper .mt{border-radius:6px}
 body.d-paper .mt.big{grid-column:3}
 
-/* ===== Wednesday · Playroom: soft pastels, round shapes, Fredoka; the facts on top, photo and words below ===== */
+/* ===== Thursday · Playroom: soft pastels, round shapes, Fredoka; the facts on top, photo and words below ===== */
 body.d-playroom{--ink:#22304A;--mute:rgba(34,48,74,.68);--faint:rgba(34,48,74,.48);--gold:#D9771F;--gold-s:rgba(217,119,31,.13);--berry:#D93D75;--berry-l:#D93D75;--berry-s:rgba(217,61,117,.11);--card:#FFFFFF;--line:rgba(34,48,74,.09);--r:36px;--base:#EAF3FB;font-family:"Nunito","Plus Jakarta Sans",sans-serif}
 body.d-playroom #stage{background:radial-gradient(520px 520px at 4% 96%,rgba(255,214,102,.50),transparent 70%),radial-gradient(640px 560px at 98% 2%,rgba(150,210,255,.60),transparent 70%),radial-gradient(460px 420px at 64% 104%,rgba(255,176,210,.45),transparent 70%),linear-gradient(160deg,#EEF7FF 0%,#FFF6EA 55%,#FFF0F6 100%)}
 body.d-playroom #stage::after{opacity:0}
@@ -860,7 +860,7 @@ body.d-playroom .scene{border-radius:40px}
 body.d-playroom :is(.tld,.tlc){border:0}
 body.d-playroom .cdown{background:#FFF1C2!important}
 
-/* ===== Thursday · Colour block: deep green, big Sora type, the photo full height down the right side ===== */
+/* ===== Wednesday · Colour block: deep green, big Sora type, the photo full height down the right side ===== */
 body.d-block{--ink:#FFF8EC;--mute:rgba(255,248,236,.72);--faint:rgba(255,248,236,.5);--gold:#F5C451;--gold-s:rgba(245,196,81,.16);--card:rgba(255,255,255,.075);--line:rgba(255,248,236,.14);--r:10px;--base:#0B2F2B;font-family:"Sora","Plus Jakarta Sans",sans-serif}
 body.d-block #stage{background:linear-gradient(160deg,#124640 0%,#0D3833 55%,#0A2C28 100%)}
 body.d-block #sky{opacity:.35}
@@ -1023,7 +1023,7 @@ body.d-spotlight .dots button.on{background:rgba(255,255,255,.22)}
 body.xmas:is(.d-paper,.d-playroom,.d-spotlight) :is(.bento .card,.hero-edu,.sttext,.tlc,.cdown,.meal,.prog,.lesson)::after{filter:drop-shadow(0 3px 3px rgba(40,70,130,.28))}
 /* the "sleeps until Christmas" chip in solid red and green on the light and blue designs */
 body:is(.d-paper,.d-playroom,.d-spotlight) .chip.xcount{background:linear-gradient(135deg,#C62828,#2E7D4F);border:0;color:#fff}
-/* Thursday: the photo starts at the very top, so the bauble hangs lower and the holly sits out */
+/* Wednesday (colour block): the photo starts at the very top, so the bauble hangs lower and the holly sits out */
 body.d-block #xorn{top:300px;right:46px}
 body.d-block #xholly{display:none}
 /* ---------- Merry Christmas slide (only in the Christmas season) ---------- */
@@ -1073,7 +1073,7 @@ body.xmas.d-paper :is(.meal.mb,.prog.p0){--ac:#B3261E;--acs:rgba(179,38,30,.09);
 body.xmas.d-paper :is(.meal.ml,.prog.p1){--ac:#1F6B45;--acs:rgba(31,107,69,.09);--acb:rgba(31,107,69,.3)}
 body.xmas.d-paper :is(.meal.ms,.prog.p2){--ac:#A8740F;--acs:rgba(168,116,15,.10);--acb:rgba(168,116,15,.3)}
 body.xmas.d-paper .pol{box-shadow:0 18px 36px rgba(70,48,12,.22)}
-/* Wednesday playroom: Christmas pastels (soft red, mint, butter) */
+/* Thursday playroom: Christmas pastels (soft red, mint, butter) */
 body.xmas.d-playroom{--gold:#C62828;--gold-s:rgba(198,40,40,.11);--xr:#C62828}
 body.xmas.d-playroom #stage{background:radial-gradient(520px 520px at 4% 96%,rgba(255,150,150,.42),transparent 70%),radial-gradient(640px 560px at 98% 2%,rgba(140,215,170,.55),transparent 70%),radial-gradient(460px 420px at 64% 104%,rgba(255,214,102,.40),transparent 70%),linear-gradient(160deg,#F1FAF4 0%,#FFF8EC 55%,#FFF1F1 100%)}
 body.xmas.d-playroom :is(.bento .card:nth-child(1),.stats .card:nth-child(1),.fact){background:#FFE3E3}
@@ -1087,7 +1087,7 @@ body.xmas.d-playroom :is(.meal.mb,.prog.p0){--ac:#C62828;--acs:rgba(198,40,40,.1
 body.xmas.d-playroom :is(.meal.ml,.prog.p1){--ac:#1F7A4A;--acs:rgba(31,122,74,.12);--acb:rgba(31,122,74,.3);background:#DDF3E4!important}
 body.xmas.d-playroom :is(.meal.ms,.prog.p2){--ac:#A8640C;--acs:rgba(168,100,12,.12);--acb:rgba(168,100,12,.3);background:#FFF1C2!important}
 body.xmas.d-playroom .pol{box-shadow:0 18px 36px rgba(34,48,74,.20)}
-/* Thursday colour block: already Christmas green; the bauble count in gold */
+/* Wednesday colour block: already Christmas green; the bauble count in gold */
 body.xmas.d-block{--xr:#F5C451}
 /* Friday spotlight: Christmas red instead of blue, white cards, gold */
 body.xmas.d-spotlight{--base:#8E1515;--xr:#FFD25A}

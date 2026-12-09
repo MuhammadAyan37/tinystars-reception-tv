@@ -50,8 +50,8 @@ Each weekday the whole TV changes its look: layout, letters, cards and colours. 
 | --- | --- | --- |
 | Monday | `night` | Dark night sky with stars, photo on the right, four cards along the bottom |
 | Tuesday | `paper` | Light cream paper, serif headlines, photo on the left, one white strip of facts |
-| Wednesday | `playroom` | Light pastels and round shapes, facts on top, photo in a white frame below |
-| Thursday | `block` | Deep green, big type, the photo from top to bottom down the right side |
+| Wednesday | `block` | Deep green, big type, the photo from top to bottom down the right side |
+| Thursday | `playroom` | Light pastels and round shapes, facts on top, photo in a white frame below |
 | Friday | `spotlight` | Bright blue with white cards, greeting centred, one big photo in the middle |
 | Saturday & Sunday | `night` | Same as Monday |
 
@@ -59,7 +59,7 @@ Change which design goes with which day in `design` in CONFIG (`index.html`), or
 
 ## Christmas look (on from Dec 1 to Jan 3)
 
-From `christmas.from` to `christmas.to` in CONFIG (Dec 1 – Jan 3). It adds a pine garland with lights and hanging baubles, falling snow, snow on the cards, trees, Santa's sleigh, a "sleeps until Christmas" countdown and the Christmas stories in `holidayStories`. Each weekday design gets Christmas colours too: Tuesday becomes a red-and-green Christmas card, Wednesday turns to Christmas pastels, and Friday turns from blue to Christmas red.
+From `christmas.from` to `christmas.to` in CONFIG (Dec 1 – Jan 3). It adds a pine garland with lights and hanging baubles, falling snow, snow on the cards, trees, Santa's sleigh, a "sleeps until Christmas" countdown and the Christmas stories in `holidayStories`. Each weekday design gets Christmas colours too: Tuesday becomes a red-and-green Christmas card, Thursday turns to Christmas pastels, and Friday turns from blue to Christmas red.
 
 It also adds a **Merry Christmas** slide right after the welcome (20 seconds): the greeting in `christmas.message`, a bauble counting the sleeps until Christmas, the holiday dates from `dates`, and three of today's photos on a string of lights (the centre's own room photos until today's photos arrive).
 
