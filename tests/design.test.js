@@ -23,13 +23,13 @@ const day = (y, m, d) => ({ y, m, d });   // 2026-12-07 is a Monday
 check('five looks', DESIGNS.length === 5, DESIGNS.join(','));
 const week = [7, 8, 9, 10, 11].map(d => designFor(day(2026, 12, d), cfg, ''));
 check('Monday to Friday each have their own look', new Set(week).size === 5, week.join(','));
-check('the week runs night, paper, playroom, block, spotlight', week.join(',') === 'night,paper,playroom,block,spotlight');
+check('the week runs night, paper, block, playroom, spotlight', week.join(',') === 'night,paper,block,playroom,spotlight');
 check('today (Friday 4 December 2026) is spotlight', designFor(day(2026, 12, 4), cfg, '') === 'spotlight');
 check('Saturday and Sunday use the weekend look', designFor(day(2026, 12, 5), cfg, '') === cfg.weekend && designFor(day(2026, 12, 6), cfg, '') === cfg.weekend);
 check('the turn carries over months and years', designFor(day(2027, 1, 1), cfg, '') === 'spotlight' && designFor(day(2027, 1, 4), cfg, '') === 'night');
 check('on: false keeps the night look every day', [7, 8, 9, 10, 11].every(d => designFor(day(2026, 12, d), { ...cfg, on: false }, '') === 'night'));
 check('?design=paper shows paper on any day', designFor(day(2026, 12, 4), cfg, 'paper') === 'paper' && designFor(day(2026, 12, 4), { ...cfg, on: false }, 'Paper') === 'paper');
-check('?design=wednesday shows Wednesday\'s look', designFor(day(2026, 12, 4), cfg, 'wednesday') === 'playroom');
+check('?design=wednesday shows Wednesday\'s look', designFor(day(2026, 12, 4), cfg, 'wednesday') === 'block');
 check('an unknown ?design is ignored', designFor(day(2026, 12, 8), cfg, 'rainbow') === 'paper');
 check('an unknown look in CONFIG falls back to night', designFor(day(2026, 12, 8), { tuesday: 'nope' }, '') === 'night');
 check('missing CONFIG falls back to night', designFor(day(2026, 12, 8), undefined, '') === 'night');
