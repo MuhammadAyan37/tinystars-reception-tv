@@ -17,7 +17,7 @@ check('the collage code is marked in index.html', a > 0 && b > a);
 function tv(groups, perKid, shuffle) {
   const ctx = { Map, Set, String, Math, Object, Array, console };
   vm.createContext(ctx);
-  vm.runInContext(code + '\nthis.api = { collagePicks, swapPick, noteGroups, setGroup, get photos() { return moPhotos; } };', ctx);
+  vm.runInContext(code + '\nthis.api = { collagePicks, swapPick, bigSwap, noteGroups, setGroup, get photos() { return moPhotos; } };', ctx);
   const ids = [], gs = [];
   for (let k = 0; k < groups; k++) for (let i = 0; i < perKid(k); i++) { ids.push('k' + k + '_' + i); gs.push('c' + k); }
   if (shuffle) for (let i = ids.length - 1; i > 0; i--) { const j = (i * 7919) % (i + 1); [ids[i], ids[j]] = [ids[j], ids[i]]; [gs[i], gs[j]] = [gs[j], gs[i]]; }
@@ -53,6 +53,27 @@ const kid = u => u.replace(/^blob:/, '').split('_')[0];
   check('while the small photos change, still no child twice on screen', swapsOk);
   check('a changing spot always shows a different child', changesKid);
   check('every photo is on screen during the day', allShown.size === t.photos.length, allShown.size + ' of ' + t.photos.length);
+}
+{
+  // paused on the slide: the big photo changes every 10 seconds (and small ones in between), for a long time
+  const t = tv(19, k => 1 + (k * 3) % 5, true), screen = t.collagePicks(4, true), bigs = [kid(screen[0])];
+  let distinct = true, moved = true;
+  for (let n = 0; n < 76; n++) {
+    const r = t.bigSwap(screen.slice(1));
+    if (!r || kid(r.big) === kid(screen[0])) moved = false;
+    screen[0] = r.big; Object.entries(r.swaps).forEach(([i, u]) => { screen[1 + +i] = u; });
+    bigs.push(kid(r.big));
+    if (new Set(screen.map(kid)).size !== 5) distinct = false;
+    // two small photos change before the next big one
+    for (let s = 0; s < 2; s++) {
+      const slot = 1 + ((n * 2 + s) % 4), leaving = screen[slot];
+      screen[slot] = t.swapPick(screen.filter((u, i) => i !== slot), leaving);
+      if (new Set(screen.map(kid)).size !== 5) distinct = false;
+    }
+  }
+  check('paused on the slide: the big photo goes to another child every time it changes', moved);
+  check('...every child has a turn before anyone has a second', new Set(bigs.slice(0, 19)).size === 19 && [...new Set(bigs)].every(k => bigs.filter(x => x === k).length >= 4), new Set(bigs.slice(0, 19)).size + ' of 19');
+  check('...and the same child is never on screen twice, also when the big child was in a small spot', distinct);
 }
 {
   // a child with several photos gets a different one each time they are on the big photo
