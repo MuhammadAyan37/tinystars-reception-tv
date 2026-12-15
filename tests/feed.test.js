@@ -336,6 +336,33 @@ check("only today's uploads: with more than 30 new clips they take turns, and ea
 check("only today's uploads: the starred photo from yesterday is left out", !day.photos.includes('camPhoto') && day.counts.featuredPhotos === 0);
 const createdAt = id => Date.parse(drive.find(x => x.id === id).createdTime);
 check("only today's uploads: newest first", day.photos.every((id, i) => i === 0 || createdAt(day.photos[i - 1]) >= createdAt(id)));
+// photos of one child: taken seconds apart share a group; another child a minute and a half later gets their own
+photo('kidA1', 'IMG_9910.HEIC', 0.0437, true); photo('kidA2', 'IMG_9911.HEIC', 0.0437 - 12 / 86400, true); photo('kidB1', 'IMG_9912.HEIC', 0.0437 - 100 / 86400, true);
+clearCache();
+day = get({ date: '2026-12-03' });
+const grp = id => day.groups[day.photos.indexOf(id)];
+check('each photo comes with its group (one per child)', Array.isArray(day.groups) && day.groups.length === day.photos.length);
+check('photos taken seconds apart are one child, a minute and a half later is another', grp('kidA1') && grp('kidA1') === grp('kidA2') && grp('kidB1') !== grp('kidA1'), [grp('kidA1'), grp('kidA2'), grp('kidB1')].join(' '));
+props.PHOTO_GROUPS = JSON.stringify({ kidA2: 7, kidB1: 7 });
+day = get({ date: '2026-12-03' });
+check('PHOTO_GROUPS (sorted by hand) wins over the times', grp('kidA2') === 'c7' && grp('kidB1') === 'c7');
+props.PHOTO_GROUPS = JSON.stringify({ kidA1: 3 });
+photo('kidA1other', 'IMG_4590.HEIC', 0.0437 - 5 / 86400, true);   // the same child from a second phone, 5 s later
+clearCache();
+day = get({ date: '2026-12-03' });
+check('a photo from a second phone at the same moment goes with the hand-sorted child', grp('kidA1other') === grp('kidA1') && grp('kidA1') === 'c3' && grp('kidB1') !== 'c3', [grp('kidA1'), grp('kidA1other'), grp('kidB1')].join(' '));
+photo('kidA1next', 'IMG_4591.HEIC', 0.0437 - 25 / 86400, true);   // 25 s later: near the second-phone photo, not the sorted one
+photo('kidA1last', 'IMG_4592.HEIC', 0.0437 - 50 / 86400, true);   // 50 s after the sorted one, 25 s after the one before
+clearCache();
+day = get({ date: '2026-12-03' });
+check('unsorted photos taken seconds after each other stay with the same child', grp('kidA1next') === 'c3' && grp('kidA1last') === 'c3', [grp('kidA1next'), grp('kidA1last')].join(' '));
+drive.find(f => f.id === 'kidA1').size = String(2 * MB);
+photo('kidA1copy', 'IMG_9910.HEIC', 0.0437, true);   // the sorted photo uploaded again; the new copy is the one kept
+clearCache();
+day = get({ date: '2026-12-03' });
+check('the same photo uploaded again keeps the child it was sorted to', !day.photos.includes('kidA1') && grp('kidA1copy') === 'c3', grp('kidA1copy') + ' ' + day.photos.includes('kidA1'));
+delete props.PHOTO_GROUPS;
+check('on a usual day each photo is its own group', (() => { const d = get({ date: '2026-12-04' }); return d.groups.length === d.photos.length && new Set(d.groups).size === d.photos.length; })());
 check('the next day the usual mix is back by itself', !get({ date: '2026-12-04' }).onlyNew);
 const hide = drive.filter(f => !f.trashed && /^image\//.test(f.mimeType || '') && f.id !== 'todayA' && addedToday(f.id));
 hide.forEach(f => { f.trashed = true; });
