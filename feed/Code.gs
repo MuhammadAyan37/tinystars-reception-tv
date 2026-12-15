@@ -39,6 +39,7 @@ const FEATURED_CLIPS = 15;   // ...and starred clips, every other clip (up to th
 const TZ = 'America/Regina';
 const MIN_CLIP_SECS = 1;    // shorter videos are not shown as clips (accidental taps)
 const MIN_STILL_SECS = 1;   // ...but a new one of at least this long still gives a still photo (if VIDEO_STILLS)
+const GROUP_GAP_SECS = 30; // on a day of only that day's uploads, photos taken less than this far apart count as one child (see groups_)
 const MAX_AGE_DAYS = 90;   // photos and clips taken longer ago than this are left out
 // Holiday photos and clips are shown until a few days after the holiday, then left out until next year.
 // Add a line to do the same for another event (dates are month-day; showUntil is when they drop off).
@@ -101,7 +102,7 @@ const tvOf_ = f => {
   return m ? { src: m[1], still: m[4] === 'jpg', n: +(m[3] || 1) } : null;
 };
 const tvName_ = (src, still, n) => 'tv_' + src + (still ? '~f' + n + '.jpg' : n > 1 ? '~' + n + '.mp4' : '.mp4');
-const LIB_KEY = 'lib13', WORK_KEY = 'work2';
+const LIB_KEY = 'lib15', WORK_KEY = 'work2';
 
 // Every file in the folder and its subfolders, with camera details. Files in the
 // TV clips folder are marked tvCopy.
@@ -190,7 +191,7 @@ function library_() {
     list.sort((a, b) => (when(a) || 0) - (when(b) || 0));
     const picks = [];
     let group = [];
-    const flush = () => { if (group.length) picks.push(group.sort((a, b) => score(b) - score(a))[0]); group = []; };
+    const flush = () => { if (group.length) { const best = group.sort((a, b) => score(b) - score(a))[0]; best.burst = group; picks.push(best); } group = []; };
     list.forEach(f => {
       // the same shot: a burst or retake, a few seconds after the last one and within 10 seconds of the first
       const prev = group[group.length - 1], first = group[0];
@@ -204,8 +205,13 @@ function library_() {
   };
   // a still made from one of our own videos has no camera details, but it is a real moment
   const stillOk = f => { const m = tvOf_(f); return !!(VIDEO_STILLS && m && m.still); };
+  // the child a photo was sorted to by hand (PHOTO_GROUPS, see groups_), also when the one kept is
+  // another copy of the same shot (the same photo uploaded again)
+  let hand = {};
+  try { hand = JSON.parse(PropertiesService.getScriptProperties().getProperty('PHOTO_GROUPS') || '{}') || {}; } catch (e) { hand = {}; }
+  const handOf = f => { const m = (f.burst || [f]).find(x => hand[x.id] !== undefined); return m ? hand[m.id] : null; };
   const photos = bestOf(all.filter(f => isPhoto_(f) && (f.tvCopy ? stillOk(f) : cameraShot_(f) && !(f.imageMediaMetadata && Math.max(f.imageMediaMetadata.width || 0, f.imageMediaMetadata.height || 0) < 1200))),
-    f => (f.starred ? 1e12 : 0) + Number(f.size || 0)).map(f => [f.id, added(f), f.starred ? 1 : 0]);
+    f => (f.starred ? 1e12 : 0) + Number(f.size || 0)).map(f => [f.id, added(f), f.starred ? 1 : 0, taken[f.id] || 0, handOf(f)]);
   // featured clips (see above): starred, from a starred video, or shot between two starred photos
   const imgNo = f => { const m = /IMG_(\d{3,})/i.exec(f.name || ''); return m ? +m[1] : null; };
   const starSet = all.filter(f => isPhoto_(f) && !f.tvCopy && f.starred && imgNo(f) !== null && taken[f.id]).map(f => [imgNo(f), taken[f.id]]).sort((a, b) => a[0] - b[0]);
@@ -262,7 +268,8 @@ function today_(date) {
     const turns = (ids, most) => { if (ids.length <= most) return ids; const s = (turn * Math.max(1, Math.floor(most / 2))) % ids.length; return ids.concat(ids).slice(s, s + most); };
     const ph = lib.photos.filter(x => (x[1] || 0) >= start).sort((a, b) => b[1] - a[1]).map(x => x[0]);
     const vi = lib.videos.filter(x => (x[4] || 0) >= start).sort((a, b) => (extra(a) - extra(b)) || (b[4] - a[4])).map(x => x[0]);
-    if (ph.length >= 2) return { day: n, onlyNew: true, photos: turns(ph, PHOTOS_PER_DAY), videos: turns(vi, CLIPS_AT_ONCE),
+    const photos = turns(ph, PHOTOS_PER_DAY);
+    if (ph.length >= 2) return { day: n, onlyNew: true, photos, groups: groups_(photos, lib, true), videos: turns(vi, CLIPS_AT_ONCE),
       counts: { files: lib.total, bestPhotos: lib.photos.length, bestVideos: lib.videos.length, newPhotos: ph.length, newClips: vi.length, featuredPhotos: 0, featuredClips: 0, videoSizes: lib.videoSizes } };
   }
   const pick = (list, most, least, at) => {
@@ -295,7 +302,39 @@ function today_(date) {
     for (let i = 0; i < Math.max(s.ids.length, o.ids.length); i++) { if (i < s.ids.length) ids.push(s.ids[i]); if (i < o.ids.length) ids.push(o.ids[i]); }
     v = { ids, fresh: s.fresh + o.fresh, featured: s.ids.length };
   } else v = pick(lib.videos, CLIPS_AT_ONCE, CLIPS_PER_DAY, 4);
-  return { day: n, photos: p.ids, videos: v.ids, counts: { files: lib.total, bestPhotos: lib.photos.length, bestVideos: lib.videos.length, newPhotos: p.fresh, newClips: v.fresh, featuredPhotos: p.featured || 0, featuredClips: v.featured || 0, videoSizes: lib.videoSizes } };
+  return { day: n, photos: p.ids, groups: groups_(p.ids, lib, false), videos: v.ids, counts: { files: lib.total, bestPhotos: lib.photos.length, bestVideos: lib.videos.length, newPhotos: p.fresh, newClips: v.fresh, featuredPhotos: p.featured || 0, featuredClips: v.featured || 0, videoSizes: lib.videoSizes } };
+}
+
+// Which photos show the same child, so the TV gives each child a turn on the big photo and never
+// puts the same child in two spots of the collage at once. Returns one group name per photo.
+// The script property PHOTO_GROUPS ({"fileId": "child", ...}) says it for certain photos (a picture
+// day sorted by hand; run libraryReport after changing it); a photo not in it that was taken within GROUP_GAP_SECS of a sorted one (the
+// same photo uploaded again, or a second phone) goes with the nearest of those. Otherwise, on a day of only that
+// day's uploads (byTime), photos taken less than GROUP_GAP_SECS apart count as one child, and on
+// other days each photo is its own group.
+function groups_(ids, lib, byTime) {
+  let set = {};
+  try { set = JSON.parse(PropertiesService.getScriptProperties().getProperty('PHOTO_GROUPS') || '{}') || {}; } catch (e) { set = {}; }
+  const t = {}; lib.photos.forEach(x => { t[x[0]] = x[3] || 0; if (x[4] !== undefined && x[4] !== null && set[x[0]] === undefined) set[x[0]] = x[4]; });
+  const sorted = lib.photos.filter(x => set[x[0]] !== undefined && x[3]).map(x => [x[3], set[x[0]]]);
+  const near = ms => {
+    let best = null, d = GROUP_GAP_SECS * 1000;
+    if (ms) sorted.forEach(([at, c]) => { if (Math.abs(at - ms) <= d) { d = Math.abs(at - ms); best = c; } });
+    return best;
+  };
+  const child = id => set[id] !== undefined ? set[id] : near(t[id]);
+  if (!byTime) return ids.map(id => { const c = child(id); return c !== null ? 'c' + c : id; });
+  // In the order they were taken: a photo that is not sorted (and not near a sorted one) stays with
+  // the photo before it when taken less than GROUP_GAP_SECS later, so one child is never split.
+  const g = {};
+  let k = 0, prev = 0, cur = null;
+  ids.slice().sort((a, b) => (t[a] || 0) - (t[b] || 0)).forEach(id => {
+    const c = child(id);
+    if (c !== null) cur = 'c' + c;
+    else if (!t[id] || !prev || t[id] - prev >= GROUP_GAP_SECS * 1000) cur = 't' + (++k);
+    g[id] = cur; prev = t[id] || 0;
+  });
+  return ids.map(id => g[id]);
 }
 
 // "Only today's uploads": run this from the editor (or set the script property ONLY_NEW_DAY to a
