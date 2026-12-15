@@ -2154,6 +2154,16 @@ function swapPick(onScreen, leaving) {
   const on = new Set(onScreen.map(groupOf));
   return smallPick(new Set([...on, groupOf(leaving)]), true) || smallPick(on, false);
 }
+// while the slide stays up (also when paused), the big photo moves on to the next child in turn; a
+// small spot showing that child gets someone else, so no child is ever on screen twice.
+// Returns the new big photo and the small spots to change ({index: photo}).
+function bigSwap(small) {
+  const big = bigPick();
+  if (!big) return null;
+  const g = groupOf(big), swaps = {}, on = [big, ...small.filter(u => groupOf(u) !== g)];
+  small.forEach((u, i) => { if (groupOf(u) === g) { const n = swapPick(on, u); if (n) { swaps[i] = n; on.push(n); } } });
+  return { big, swaps };
+}
 /* moments-picks:end */
 function renderMoments() {
   const g = $("moGrid"); clearInterval(moTimer);
@@ -2186,18 +2196,25 @@ function renderMoments() {
     }, 2000);
     next();
   }
-  // while the slide is up, one small tile at a time changes to the next photo
-  if (moPhotos.length > shown.length * 2) {
-    const imgs = [...g.querySelectorAll(".mt:not(.big) img")];
-    let slot = 0;
-    moTimer = setInterval(() => {
-      if (curKey !== "moments" || !imgs.length) return;
+  // while the slide is up, also when paused on it: every 10 seconds the big photo goes to the next
+  // child, and in between one small tile at a time changes to the next photo (never at the same moment)
+  const imgs = [...g.querySelectorAll(".mt:not(.big) img")], bigImg = g.querySelector(".mt.big img");
+  const fade = (img, u) => { img.style.opacity = 0; setTimeout(() => { img.src = u; img.style.opacity = 1; }, 600); };
+  let tick = 0, slot = 0;
+  moTimer = setInterval(() => {
+    if (curKey !== "moments") return;
+    tick++;
+    if (bigImg && tick % 10 === 0) {
+      const r = bigSwap(imgs.map(x => x.getAttribute("src")));
+      if (!r || r.big === bigImg.getAttribute("src")) return;
+      fade(bigImg, r.big);
+      Object.entries(r.swaps).forEach(([i, u]) => fade(imgs[i], u));
+    } else if (imgs.length && moPhotos.length > shown.length * 2 && tick % 6 === 3) {
       const img = imgs[slot++ % imgs.length], leaving = img.getAttribute("src");
       const next = swapPick([...g.querySelectorAll(".mt img")].filter(x => x !== img).map(x => x.getAttribute("src")), leaving);
-      if (!next) return;
-      img.style.opacity = 0; setTimeout(() => { img.src = next; img.style.opacity = 1; }, 600);
-    }, 6000);
-  }
+      if (next) fade(img, next);
+    }
+  }, 1000);
 }
 function dropVideos() {
   moVideosOff = true;
@@ -2290,6 +2307,7 @@ setInterval(async () => {
     const latest = await fetchText(location.pathname + "?check=" + Date.now());
     if (!latest || onScreen === null || latest === onScreen) return;
     const p = new URLSearchParams(location.search); p.set("v", Date.now());
+    if (paused) { p.set("pause", "1"); p.set("slide", idx + 1); } else p.delete("pause");   // a TV paused on a slide stays on it
     location.replace(location.pathname + "?" + p.toString());   // fresh address so no old copy is reused
   }, 10 * 60000);
 }
