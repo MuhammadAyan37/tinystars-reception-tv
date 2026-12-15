@@ -39,7 +39,8 @@ const FEATURED_CLIPS = 15;   // ...and starred clips, every other clip (up to th
 const TZ = 'America/Regina';
 const MIN_CLIP_SECS = 1;    // shorter videos are not shown as clips (accidental taps)
 const MIN_STILL_SECS = 1;   // ...but a new one of at least this long still gives a still photo (if VIDEO_STILLS)
-const GROUP_GAP_SECS = 30; // on a day of only that day's uploads, photos taken less than this far apart count as one child (see groups_)
+const GROUP_GAP_SECS = 30;   // on a day of only that day's uploads, photos taken less than this far apart count as one child (see groups_)
+const ONLY_TODAY_PHOTOS = 150;   // on a day of only that day's uploads, the TV gets all of them (up to this many)
 const MAX_AGE_DAYS = 90;   // photos and clips taken longer ago than this are left out
 // Holiday photos and clips are shown until a few days after the holiday, then left out until next year.
 // Add a line to do the same for another event (dates are month-day; showUntil is when they drop off).
@@ -157,7 +158,8 @@ function current_(t) {
 
 // The best photos and videos in the folder (and its subfolders), cached for 20 minutes.
 // New uploads are picked up automatically, and shown first the next day (see today_). "Best" means:
-//  - photos taken a few seconds apart count as one shot (bursts, retakes; at most 10 seconds),
+//  - photos taken a few seconds apart with the same camera count as one shot (bursts, retakes, the
+//    same photo uploaded twice; at most 10 seconds), but two phones at the same moment are two shots,
 //    and only the best of each is used: a starred photo first, otherwise the
 //    sharpest-looking one (largest file, since blurry photos compress smaller);
 //  - only real camera photos: screenshots, saved graphics and downloaded pictures (no camera
@@ -187,15 +189,17 @@ function library_() {
     const d = t ? new Date(t.replace(/^(\d{4}):(\d{2}):(\d{2})/, '$1-$2-$3').replace(' ', 'T')) : null;
     return d && !isNaN(d) ? d.getTime() : null;
   };
+  // which camera took it: two phones taking pictures at the same moment are two shots, not a burst
+  const cam = f => { const m = f.imageMediaMetadata || {}; return (m.cameraMake || '') + ' ' + (m.cameraModel || ''); };
   const bestOf = (list, score) => {
-    list.sort((a, b) => (when(a) || 0) - (when(b) || 0));
+    list.sort((a, b) => cam(a).localeCompare(cam(b)) || (when(a) || 0) - (when(b) || 0));
     const picks = [];
     let group = [];
     const flush = () => { if (group.length) { const best = group.sort((a, b) => score(b) - score(a))[0]; best.burst = group; picks.push(best); } group = []; };
     list.forEach(f => {
       // the same shot: a burst or retake, a few seconds after the last one and within 10 seconds of the first
       const prev = group[group.length - 1], first = group[0];
-      const same = prev && when(f) !== null && when(prev) !== null && when(f) - when(prev) <= 3000 && when(f) - when(first) <= 10000;
+      const same = prev && cam(f) === cam(prev) && when(f) !== null && when(prev) !== null && when(f) - when(prev) <= 3000 && when(f) - when(first) <= 10000;
       if (prev && !same) flush();
       group.push(f);
     });
@@ -268,7 +272,7 @@ function today_(date) {
     const turns = (ids, most) => { if (ids.length <= most) return ids; const s = (turn * Math.max(1, Math.floor(most / 2))) % ids.length; return ids.concat(ids).slice(s, s + most); };
     const ph = lib.photos.filter(x => (x[1] || 0) >= start).sort((a, b) => b[1] - a[1]).map(x => x[0]);
     const vi = lib.videos.filter(x => (x[4] || 0) >= start).sort((a, b) => (extra(a) - extra(b)) || (b[4] - a[4])).map(x => x[0]);
-    const photos = turns(ph, PHOTOS_PER_DAY);
+    const photos = turns(ph, ONLY_TODAY_PHOTOS);
     if (ph.length >= 2) return { day: n, onlyNew: true, photos, groups: groups_(photos, lib, true), videos: turns(vi, CLIPS_AT_ONCE),
       counts: { files: lib.total, bestPhotos: lib.photos.length, bestVideos: lib.videos.length, newPhotos: ph.length, newClips: vi.length, featuredPhotos: 0, featuredClips: 0, videoSizes: lib.videoSizes } };
   }
