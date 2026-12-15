@@ -105,5 +105,30 @@ const kid = u => u.replace(/^blob:/, '').split('_')[0];
   check('without groups the photos simply take turns', one.length === 5 && two.length === 5 && one.every(u => !two.includes(u)));
 }
 
+{
+  // cropping a photo around its faces (cropPos): every face stays in the part that shows
+  const ctx = { Map, Set, String, Math, Object, Array };
+  vm.createContext(ctx);
+  vm.runInContext(code + '\nthis.cropPos = cropPos;', ctx);
+  const shows = (focus, iw, ih, w, h) => {   // [top, bottom, left, right] of the part that shows, as shares of the photo
+    const [px, py] = ctx.cropPos(focus, iw, ih, w, h), s = Math.max(w / iw, h / ih), v = h / (ih * s), u = w / (iw * s);
+    return [py / 100 * (1 - v), py / 100 * (1 - v) + v, px / 100 * (1 - u), px / 100 * (1 - u) + u];
+  };
+  const inside = (f, iw, ih, w, h) => { const [t, b, l, r] = shows(f, iw, ih, w, h); return f[0] / 1000 >= t - 1e-9 && f[1] / 1000 <= b + 1e-9 && f[2] / 1000 >= l - 1e-9 && f[3] / 1000 <= r + 1e-9; };
+  const tall = [3024, 4032], wide = [4032, 3024], big = [860, 700], small = [440, 340];
+  const cases = [
+    ['a teacher\'s face near the top of a tall photo', [60, 160, 400, 560], tall, big],
+    ['a child low in a tall photo', [560, 640, 420, 560], tall, small],
+    ['a child right at the bottom', [880, 960, 300, 420], tall, small],
+    ['an adult and a child, one above the other', [90, 170, 380, 540], tall, small],
+    ['faces near both sides of a wide photo', [400, 480, 50, 955], wide, big],
+    ['a face at the very left of a wide photo', [300, 400, 0, 90], wide, small],
+  ];
+  cases.forEach(([name, f, [iw, ih], [w, h]]) => check('crop keeps the face in: ' + name, inside(f, iw, ih, w, h), JSON.stringify(ctx.cropPos(f, iw, ih, w, h))));
+  check('crop with no faces known: the upper part of the photo', JSON.stringify(ctx.cropPos(null, 3024, 4032, 860, 700)) === '[50,25]');
+  // faces spread wider than the part that shows: the top ones are kept
+  const spread = [50, 950, 400, 600], [t] = shows(spread, 3024, 4032, 440, 340);
+  check('faces spread over the whole height: the top ones stay in', t <= 0.05 + 1e-9, t.toFixed(3));
+}
 console.log(fails ? '\n' + fails + ' failed' : '\nall passed');
 process.exitCode = fails ? 1 : 0;

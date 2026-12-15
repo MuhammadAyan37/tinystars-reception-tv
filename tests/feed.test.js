@@ -50,7 +50,8 @@ const ctx = {
   console, Date: FixedDate, JSON, Math, Number, String, Object, Array, isNaN,
   ScriptApp: { getOAuthToken: () => 'oauth' },
   CacheService: { getScriptCache: () => ({ get: k => cacheStore[k] || null, put: (k, v) => { cacheStore[k] = v; }, remove: k => { delete cacheStore[k]; }, removeAll: ks => ks.forEach(k => delete cacheStore[k]) }) },
-  PropertiesService: { getScriptProperties: () => ({ getProperty: k => props[k] || null, setProperty: (k, v) => { props[k] = v; }, deleteProperty: k => { delete props[k]; } }) },
+  PropertiesService: { getScriptProperties: () => ({ getProperty: k => props[k] || null, setProperty: (k, v) => { props[k] = v; }, deleteProperty: k => { delete props[k]; },
+    getProperties: () => Object.assign({}, props), setProperties: (o, wipe) => { if (wipe) Object.keys(props).forEach(k => delete props[k]); Object.assign(props, o); } }) },
   Logger: { log: s => logs.push(String(s)) },
   ContentService: { MimeType: { JSON: 'json' }, createTextOutput: t => ({ text: t, setMimeType() { return this; } }) },
   DriveApp: { getFolderById: folderApi, getFileById: id => { const f = drive.find(x => x.id === id); if (!f) throw new Error('no such file'); return fileApi(f); } },
@@ -369,6 +370,19 @@ for (let i = 0; i < 90; i++) photo('busy' + i, 'IMG_' + (7000 + i) + '.HEIC', 0.
 clearCache();
 day = get({ date: '2026-12-03' });
 check("only today's uploads: all of the day's photos go to the TV, not just 60", day.photos.length === day.counts.newPhotos && day.photos.length > 90 && ['busy0', 'busy89'].every(id => day.photos.includes(id)), day.photos.length + ' of ' + day.counts.newPhotos);
+// where the faces are (from the face finder): sent with each photo so the TV crops around them
+{
+  const d0 = get({ date: '2026-12-03' }), [p1, p2, p3] = d0.photos;
+  check('each photo comes with where its faces are (null: not looked at yet)', Array.isArray(d0.focus) && d0.focus.length === d0.photos.length && d0.focus.every(f => f === null));
+  check('the face finder needs the converter password', !!post({ action: 'faces', token: 'wrong', faces: { [p1]: [100, 300, 400, 600] } }).error && !props['FACE_' + p1]);
+  const r = post({ action: 'faces', token: 'secret-token', faces: { [p1]: [100.4, 300, 400, 600], [p2]: [], notOurs: [1, 2, 3, 4] } });
+  const d1 = get({ date: '2026-12-03' }), f = id => d1.focus[d1.photos.indexOf(id)];
+  check('faces found are sent with the photo; none found is [] (not looked at again)', r.ok && r.saved === 2 && JSON.stringify(f(p1)) === '[100,300,400,600]' && JSON.stringify(f(p2)) === '[]' && f(p3) === null, JSON.stringify([f(p1), f(p2), f(p3)]));
+  check('faces are only kept for photos the TV uses', !props.FACE_notOurs);
+  props.FACE_goneLongAgo = '1,2,3,4';
+  post({ action: 'faces', token: 'secret-token', faces: {} });
+  check('a photo no longer used drops its faces', !props.FACE_goneLongAgo && !!props['FACE_' + p1]);
+}
 delete props.PHOTO_GROUPS;
 check('on a usual day each photo is its own group', (() => { const d = get({ date: '2026-12-04' }); return d.groups.length === d.photos.length && new Set(d.groups).size === d.photos.length; })());
 check('the next day the usual mix is back by itself', !get({ date: '2026-12-04' }).onlyNew);
