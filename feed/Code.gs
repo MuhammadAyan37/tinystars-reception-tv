@@ -67,10 +67,11 @@ function doGet(e) {
   }
 }
 
-// The converter sends each finished TV-sized clip here.
+// The converter sends each finished TV-sized clip here, and the face finder where the faces are.
 function doPost(e) {
   try {
-    return out_(saveClip_(JSON.parse(e.postData.contents)));
+    const body = JSON.parse(e.postData.contents);
+    return out_(body.action === 'faces' ? saveFaces_(body) : saveClip_(body));
   } catch (err) {
     return out_({ error: String((err && err.message) || err) });
   }
@@ -273,7 +274,7 @@ function today_(date) {
     const ph = lib.photos.filter(x => (x[1] || 0) >= start).sort((a, b) => b[1] - a[1]).map(x => x[0]);
     const vi = lib.videos.filter(x => (x[4] || 0) >= start).sort((a, b) => (extra(a) - extra(b)) || (b[4] - a[4])).map(x => x[0]);
     const photos = turns(ph, ONLY_TODAY_PHOTOS);
-    if (ph.length >= 2) return { day: n, onlyNew: true, photos, groups: groups_(photos, lib, true), videos: turns(vi, CLIPS_AT_ONCE),
+    if (ph.length >= 2) return { day: n, onlyNew: true, photos, groups: groups_(photos, lib, true), focus: focus_(photos), videos: turns(vi, CLIPS_AT_ONCE),
       counts: { files: lib.total, bestPhotos: lib.photos.length, bestVideos: lib.videos.length, newPhotos: ph.length, newClips: vi.length, featuredPhotos: 0, featuredClips: 0, videoSizes: lib.videoSizes } };
   }
   const pick = (list, most, least, at) => {
@@ -306,7 +307,7 @@ function today_(date) {
     for (let i = 0; i < Math.max(s.ids.length, o.ids.length); i++) { if (i < s.ids.length) ids.push(s.ids[i]); if (i < o.ids.length) ids.push(o.ids[i]); }
     v = { ids, fresh: s.fresh + o.fresh, featured: s.ids.length };
   } else v = pick(lib.videos, CLIPS_AT_ONCE, CLIPS_PER_DAY, 4);
-  return { day: n, photos: p.ids, groups: groups_(p.ids, lib, false), videos: v.ids, counts: { files: lib.total, bestPhotos: lib.photos.length, bestVideos: lib.videos.length, newPhotos: p.fresh, newClips: v.fresh, featuredPhotos: p.featured || 0, featuredClips: v.featured || 0, videoSizes: lib.videoSizes } };
+  return { day: n, photos: p.ids, groups: groups_(p.ids, lib, false), focus: focus_(p.ids), videos: v.ids, counts: { files: lib.total, bestPhotos: lib.photos.length, bestVideos: lib.videos.length, newPhotos: p.fresh, newClips: v.fresh, featuredPhotos: p.featured || 0, featuredClips: v.featured || 0, videoSizes: lib.videoSizes } };
 }
 
 // Which photos show the same child, so the TV gives each child a turn on the big photo and never
@@ -339,6 +340,30 @@ function groups_(ids, lib, byTime) {
     g[id] = cur; prev = t[id] || 0;
   });
   return ids.map(id => g[id]);
+}
+
+// Where the faces are in each photo, so the TV can crop it around them (no face cut off). The face
+// finder (tools/find_faces.py, run by .github/workflows/tv-faces.yml) looks at each new photo and sends
+// it here; it is kept as the script property FACE_<fileId>: "top,bottom,left,right" of all the faces,
+// in thousandths of the photo, or "-" when it found none. Photos no longer used drop off by themselves.
+// focus_ gives, for each photo: [top, bottom, left, right], [] (no faces), or null (not looked at yet).
+function focus_(ids) {
+  const all = PropertiesService.getScriptProperties().getProperties();
+  return ids.map(id => { const v = all['FACE_' + id]; return !v ? null : v === '-' ? [] : v.split(',').map(Number); });
+}
+function saveFaces_(body) {
+  checkToken_(body.token);
+  const props = PropertiesService.getScriptProperties(), used = {};
+  library_().photos.forEach(x => { used[x[0]] = 1; });
+  const set = {};
+  Object.keys(body.faces || {}).forEach(id => {
+    if (!used[id]) return;
+    const v = body.faces[id];
+    set['FACE_' + id] = Array.isArray(v) && v.length === 4 && v.every(n => isFinite(n)) ? v.map(n => Math.max(0, Math.min(1000, Math.round(n)))).join(',') : '-';
+  });
+  if (Object.keys(set).length) props.setProperties(set, false);
+  Object.keys(props.getProperties()).forEach(k => { if (k.indexOf('FACE_') === 0 && !used[k.slice(5)]) props.deleteProperty(k); });
+  return { ok: true, saved: Object.keys(set).length };
 }
 
 // "Only today's uploads": run this from the editor (or set the script property ONLY_NEW_DAY to a
