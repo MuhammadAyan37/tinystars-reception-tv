@@ -519,9 +519,12 @@ h1 em{font-style:normal;color:var(--gold)}
 .mgrid{display:grid;grid-template-columns:1.9fr 1fr 1fr;grid-template-rows:1fr 1fr;gap:20px;min-height:0}
 .mt{position:relative;border-radius:26px;overflow:hidden;background:#1C1838;border:1px solid var(--line);box-shadow:0 24px 48px rgba(6,4,20,.35)}
 .mt.big{grid-row:1/3}
-.mt img,.mt video{width:100%;height:100%;object-fit:cover;display:block;transition:opacity .6s}
-.mt img{animation:kb 16s ease-in-out infinite alternate}
-.mgrid.vid .mt img{animation:none}  /* keep the TV's graphics chip free for the video */
+.mt img,.mt video{position:relative;width:100%;height:100%;object-fit:contain;display:block;transition:opacity .6s}
+/* the whole photo is always shown (no face cut off); the space around it is a soft, blurred copy of the same photo */
+.mt .mbg{position:absolute;left:-28px;top:-28px;width:calc(100% + 56px);height:calc(100% + 56px);display:block;background:center/cover no-repeat;filter:blur(22px) saturate(1.08) brightness(.9);transition:opacity .6s}
+.mt i.mbg{animation:kb 16s ease-in-out infinite alternate}
+.mt canvas.mbg{filter:brightness(.9)}  /* a clip's backdrop is blurred as it is drawn */
+.mgrid.vid .mt .mbg{animation:none}  /* keep the TV's graphics chip free for the video */
 @keyframes kb{from{transform:scale(1)}to{transform:scale(1.08)}}
 .mlive{position:absolute;left:20px;bottom:20px;display:inline-flex;align-items:center;gap:10px;height:48px;padding:0 18px;border-radius:999px;font-size:20px;font-weight:600;background:rgba(20,18,38,.78);border:1px solid rgba(255,255,255,.18)}
 .mlive svg{color:var(--gold)}
@@ -780,7 +783,7 @@ body.xmas :is(.bento .card,.hero-edu,.sttext,.tlc,.cdown,.meal,.prog,.lesson)::a
 .bdfx svg{position:absolute;bottom:-260px;width:96px;animation:bdup linear infinite}
 @keyframes bdup{from{transform:translate3d(0,0,0)}50%{transform:translate3d(var(--dx),-700px,0)}to{transform:translate3d(0,-1500px,0)}}
 .slide:not(.on) .bdfx *,.slide:not(.on) .bdcake .fl{animation-play-state:paused}
-@media (prefers-reduced-motion:reduce){.bdfx{display:none}#xsnow,#xsleigh{display:none}#xgarland .b,#xorn{animation:none!important}.slide .rise,.photo img{transition:none!important;transform:none!important}.tw,.bob,.flake,.mt img{animation:none!important}}
+@media (prefers-reduced-motion:reduce){.bdfx{display:none}#xsnow,#xsleigh{display:none}#xgarland .b,#xorn{animation:none!important}.slide .rise,.photo img{transition:none!important;transform:none!important}.tw,.bob,.flake,.mt .mbg{animation:none!important}}
 /* ---------- design of the day (CONFIG.design): each weekday has its own layout, letters, cards and colours ----------
    Monday "night" is the look above. The others change it with a class on <body>: d-paper (Tuesday), d-block
    (Wednesday), d-playroom (Thursday) and d-spotlight (Friday). Saturday and Sunday use Monday's. */
@@ -2177,10 +2180,19 @@ function renderMoments() {
   const g = $("moGrid"); clearInterval(moTimer);
   const hasV = moClips.length > 0, shown = collagePicks(4, !hasV);
   g.classList.toggle("vid", hasV);
-  g.innerHTML = (hasV ? `<div class="mt big"><video id="moVid" muted playsinline preload="auto"></video><span class="mlive">${ico("camera")}Today's moments</span></div>` : "")
-    + shown.map((u, i) => `<div class="mt${!hasV && i === 0 ? " big" : ""}"><img src="${u}" alt=""></div>`).join("");
+  g.innerHTML = (hasV ? `<div class="mt big"><canvas class="mbg" width="64" height="48"></canvas><video id="moVid" muted playsinline preload="auto"></video><span class="mlive">${ico("camera")}Today's moments</span></div>` : "")
+    + shown.map((u, i) => `<div class="mt${!hasV && i === 0 ? " big" : ""}"><i class="mbg" style="background-image:url('${u}')"></i><img src="${u}" alt=""></div>`).join("");
   const v = $("moVid");
   if (v) {
+    // the clip's backdrop: a small, blurred copy of the playing frame, a few times a second (cheap for the TV)
+    const cv = g.querySelector("canvas.mbg"), cx = cv.getContext("2d"), box = cv.parentNode.getBoundingClientRect();
+    cv.height = Math.max(8, Math.round(64 * (box.height + 56) / Math.max(1, box.width + 56)));
+    const paint = setInterval(() => {
+      if (!document.body.contains(v)) { clearInterval(paint); return; }
+      if (curKey !== "moments" || v.readyState < 2 || !v.videoWidth) return;
+      const r = Math.max(cv.width / v.videoWidth, cv.height / v.videoHeight), w = cv.width / r, h = cv.height / r;
+      try { cx.filter = "blur(2px)"; cx.drawImage(v, (v.videoWidth - w) / 2, (v.videoHeight - h) / 2, w, h, 0, 0, cv.width, cv.height); } catch (e) {}
+    }, 400);
     // a montage: today's clips one after another (up to 4 s each), carrying on where the last visit stopped
     let switching = false;
     const next = () => {
@@ -2207,7 +2219,11 @@ function renderMoments() {
   // while the slide is up, also when paused on it: every 10 seconds the big photo goes to the next
   // child, and in between one small tile at a time changes to the next photo (never at the same moment)
   const imgs = [...g.querySelectorAll(".mt:not(.big) img")], bigImg = g.querySelector(".mt.big img");
-  const fade = (img, u) => { img.style.opacity = 0; setTimeout(() => { img.src = u; img.style.opacity = 1; }, 600); };
+  const fade = (img, u) => {
+    const bg = img.previousElementSibling;
+    img.style.opacity = 0; if (bg) bg.style.opacity = 0;
+    setTimeout(() => { img.src = u; img.style.opacity = 1; if (bg) { bg.style.backgroundImage = `url('${u}')`; bg.style.opacity = 1; } }, 600);
+  };
   let tick = 0, slot = 0;
   moTimer = setInterval(() => {
     if (curKey !== "moments") return;
@@ -2244,10 +2260,11 @@ async function loadMoments() {
     const asked = slides[(+new URLSearchParams(location.search).get("slide") || 0) - 1];
     if (asked === moSlide && curKey !== "moments") show(slides.indexOf(moSlide));   // ?slide= pointed here
     loadClips(day.videos || (day.video ? [day.video] : []));   // clips and photos load side by side
-    // the rest of today's photos, two at a time and never while the slide is playing
+    // the rest of today's photos, two at a time, also while the slide is up (a TV paused on it gets
+    // every photo too), but never while a clip is playing there (so it never stutters)
     const pause = ms => new Promise(r => setTimeout(r, ms)), rest = ids.slice(6);
     for (let i = 0; i < rest.length; i += 2) {
-      while (curKey === "moments") await pause(2000);
+      while (clipOnScreen()) await pause(2000);
       await Promise.all(rest.slice(i, i + 2).map(addPhoto));
       await pause(1000);
     }
@@ -2255,6 +2272,7 @@ async function loadMoments() {
 }
 // photos and clips already on the TV today (so new uploads can be spotted during the day)
 const moPhotoIds = new Map(), moClipIds = new Map();   // file id -> picture/clip on the TV
+function clipOnScreen() { return curKey === "moments" && moClips.length > 0 && !moVideosOff; }
 async function addMoPhoto(id, next) {
   if (moPhotoIds.has(id)) return; moPhotoIds.set(id, "");
   try {
@@ -2282,9 +2300,10 @@ async function loadClips(ids, next) {
   }
 }
 // new uploads during the day: every 20 minutes, ask for today's set again and bring in any
-// photos and clips that weren't there before (they go next in line); never while the slide is on
+// photos and clips that weren't there before (they go next in line); also while the slide is up
+// (a TV paused on it), but never while a clip is playing there
 setInterval(async () => {
-  if (!FEED || !moSlide || curKey === "moments") return;
+  if (!FEED || !moSlide || clipOnScreen()) return;
   const day = await feedGet("date=" + now().iso).catch(() => null); if (!day) return;
   noteGroups(day);
   for (const [id, url] of moPhotoIds) if (url) setGroup(id, url);   // a picture day sorted later
@@ -2299,8 +2318,8 @@ setInterval(async () => {
     const i = url ? moClips.indexOf(url) : -1; if (i >= 0) { moClips.splice(i, 1); setTimeout(() => URL.revokeObjectURL(url), 30000); }
   }
   if (moPhotos.length < 2 && !moSlide.dataset.skip) { moSlide.dataset.skip = "1"; syncDots(); }
-  const newPhotos = (day.photos || []).filter(id => !moPhotoIds.has(id)).slice(0, 24);
-  for (let k = 0; k < newPhotos.length; k++) { while (curKey === "moments") await new Promise(r => setTimeout(r, 2000)); await addMoPhoto(newPhotos[k], k + 1); }
+  const newPhotos = (day.photos || []).filter(id => !moPhotoIds.has(id));
+  for (let k = 0; k < newPhotos.length; k++) { while (clipOnScreen()) await new Promise(r => setTimeout(r, 2000)); await addMoPhoto(newPhotos[k], k + 1); }
   if (moPhotos.length >= 2 && moSlide.dataset.skip) { delete moSlide.dataset.skip; syncDots(); }
   const newClips = (day.videos || []).filter(id => !moClipIds.has(id));
   if (newClips.length && !moVideosOff && moPhotos.length) loadClips(newClips, true);
