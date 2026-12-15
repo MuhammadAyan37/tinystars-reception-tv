@@ -519,12 +519,9 @@ h1 em{font-style:normal;color:var(--gold)}
 .mgrid{display:grid;grid-template-columns:1.9fr 1fr 1fr;grid-template-rows:1fr 1fr;gap:20px;min-height:0}
 .mt{position:relative;border-radius:26px;overflow:hidden;background:#1C1838;border:1px solid var(--line);box-shadow:0 24px 48px rgba(6,4,20,.35)}
 .mt.big{grid-row:1/3}
-.mt img,.mt video{position:relative;width:100%;height:100%;object-fit:contain;display:block;transition:opacity .6s}
-/* the whole photo is always shown (no face cut off); the space around it is a soft, blurred copy of the same photo */
-.mt .mbg{position:absolute;left:-28px;top:-28px;width:calc(100% + 56px);height:calc(100% + 56px);display:block;background:center/cover no-repeat;filter:blur(22px) saturate(1.08) brightness(.9);transition:opacity .6s}
-.mt i.mbg{animation:kb 16s ease-in-out infinite alternate}
-.mt canvas.mbg{filter:brightness(.9)}  /* a clip's backdrop is blurred as it is drawn */
-.mgrid.vid .mt .mbg{animation:none}  /* keep the TV's graphics chip free for the video */
+.mt img,.mt video{width:100%;height:100%;object-fit:cover;display:block;transition:opacity .6s}
+/* photos fill their tile, cropped around the faces in them (see cropPos), so no face is cut off */
+.mt img{object-position:50% 25%}
 @keyframes kb{from{transform:scale(1)}to{transform:scale(1.08)}}
 .mlive{position:absolute;left:20px;bottom:20px;display:inline-flex;align-items:center;gap:10px;height:48px;padding:0 18px;border-radius:999px;font-size:20px;font-weight:600;background:rgba(20,18,38,.78);border:1px solid rgba(255,255,255,.18)}
 .mlive svg{color:var(--gold)}
@@ -783,7 +780,7 @@ body.xmas :is(.bento .card,.hero-edu,.sttext,.tlc,.cdown,.meal,.prog,.lesson)::a
 .bdfx svg{position:absolute;bottom:-260px;width:96px;animation:bdup linear infinite}
 @keyframes bdup{from{transform:translate3d(0,0,0)}50%{transform:translate3d(var(--dx),-700px,0)}to{transform:translate3d(0,-1500px,0)}}
 .slide:not(.on) .bdfx *,.slide:not(.on) .bdcake .fl{animation-play-state:paused}
-@media (prefers-reduced-motion:reduce){.bdfx{display:none}#xsnow,#xsleigh{display:none}#xgarland .b,#xorn{animation:none!important}.slide .rise,.photo img{transition:none!important;transform:none!important}.tw,.bob,.flake,.mt .mbg{animation:none!important}}
+@media (prefers-reduced-motion:reduce){.bdfx{display:none}#xsnow,#xsleigh{display:none}#xgarland .b,#xorn{animation:none!important}.slide .rise,.photo img{transition:none!important;transform:none!important}.tw,.bob,.flake{animation:none!important}}
 /* ---------- design of the day (CONFIG.design): each weekday has its own layout, letters, cards and colours ----------
    Monday "night" is the look above. The others change it with a class on <body>: d-paper (Tuesday), d-block
    (Wednesday), d-playroom (Thursday) and d-spotlight (Friday). Saturday and Sunday use Monday's. */
@@ -2108,12 +2105,15 @@ let moClips = [], moClipIdx = 0, moTimer = 0, moVideosOff = false;
 // two spots at once, and the big photo goes to each child in turn, a different photo of them each time.
 let moPhotos = [], moShown = 0, moBig = 0;
 const moGroupOf = new Map(), moGroups = new Map(), moGroupOrder = [], moTurn = {};
+const moFocusOf = new Map(), moFocus = new Map();   // where the faces are: by file id, and by picture
 const groupOf = u => moGroups.get(u) ?? u;
 const nextPhotos = n => { const out = []; for (let i = 0; i < n && moPhotos.length; i++) out.push(moPhotos[moShown++ % moPhotos.length]); return out; };
 function noteGroups(day) {
   (day.photos || []).forEach((id, i) => moGroupOf.set(id, day.groups && day.groups[i] != null ? String(day.groups[i]) : id));
+  (day.photos || []).forEach((id, i) => { if (day.focus && day.focus[i]) moFocusOf.set(id, day.focus[i]); });
 }
 function setGroup(id, url) {
+  if (moFocusOf.has(id)) moFocus.set(url, moFocusOf.get(id));
   const g = moGroupOf.get(id) ?? id;
   moGroups.set(url, g);
   if (!moGroupOrder.includes(g)) moGroupOrder.push(g);
@@ -2175,24 +2175,36 @@ function bigSwap(small) {
   small.forEach((u, i) => { if (groupOf(u) === g) { const n = swapPick(on, u); if (n) { swaps[i] = n; on.push(n); } } });
   return { big, swaps };
 }
+// Where to crop a photo so its faces stay in: focus is [top, bottom, left, right] of the faces in
+// it (thousandths of the photo, from the feed), iw x ih the photo, w x h its tile. Returns the CSS
+// object-position (percent across, percent down) that keeps every face in, centred where possible;
+// with no faces known, the upper part (where faces usually are).
+function cropPos(focus, iw, ih, w, h) {
+  if (!(iw > 0 && ih > 0 && w > 0 && h > 0)) return [50, 25];
+  const s = Math.max(w / iw, h / ih), v = h / (ih * s), u = w / (iw * s);   // share of the photo that shows
+  if (!focus || focus.length < 4) return [50, 25];
+  const pad = (a, b) => [Math.max(0, a - (b - a) * 0.45), Math.min(1, b + (b - a) * 0.12)];   // hair above, chin below
+  const [t, b] = pad(focus[0] / 1000, focus[1] / 1000), l = focus[2] / 1000, r = focus[3] / 1000;
+  const along = (lo, hi, seen) => {   // the start of the part that shows, as a percent for object-position
+    if (seen >= 0.999) return 50;
+    let st = (lo + hi) / 2 - seen / 2;
+    st = Math.min(st, lo); st = Math.max(st, hi - seen);   // every face in (the top ones first if they can't all fit)
+    if (hi - lo > seen) st = lo;
+    st = Math.min(Math.max(st, 0), 1 - seen);
+    return Math.round(st / (1 - seen) * 1000) / 10;
+  };
+  return [along(l, r, u), along(t, b, v)];
+}
 /* moments-picks:end */
 function renderMoments() {
   const g = $("moGrid"); clearInterval(moTimer);
   const hasV = moClips.length > 0, shown = collagePicks(4, !hasV);
   g.classList.toggle("vid", hasV);
-  g.innerHTML = (hasV ? `<div class="mt big"><canvas class="mbg" width="64" height="48"></canvas><video id="moVid" muted playsinline preload="auto"></video><span class="mlive">${ico("camera")}Today's moments</span></div>` : "")
-    + shown.map((u, i) => `<div class="mt${!hasV && i === 0 ? " big" : ""}"><i class="mbg" style="background-image:url('${u}')"></i><img src="${u}" alt=""></div>`).join("");
+  g.innerHTML = (hasV ? `<div class="mt big"><video id="moVid" muted playsinline preload="auto"></video><span class="mlive">${ico("camera")}Today's moments</span></div>` : "")
+    + shown.map((u, i) => `<div class="mt${!hasV && i === 0 ? " big" : ""}"><img src="${u}" alt=""></div>`).join("");
+  g.querySelectorAll(".mt img").forEach(img => { img.onload = () => placePhoto(img); if (img.complete) placePhoto(img); });
   const v = $("moVid");
   if (v) {
-    // the clip's backdrop: a small, blurred copy of the playing frame, a few times a second (cheap for the TV)
-    const cv = g.querySelector("canvas.mbg"), cx = cv.getContext("2d"), box = cv.parentNode.getBoundingClientRect();
-    cv.height = Math.max(8, Math.round(64 * (box.height + 56) / Math.max(1, box.width + 56)));
-    const paint = setInterval(() => {
-      if (!document.body.contains(v)) { clearInterval(paint); return; }
-      if (curKey !== "moments" || v.readyState < 2 || !v.videoWidth) return;
-      const r = Math.max(cv.width / v.videoWidth, cv.height / v.videoHeight), w = cv.width / r, h = cv.height / r;
-      try { cx.filter = "blur(2px)"; cx.drawImage(v, (v.videoWidth - w) / 2, (v.videoHeight - h) / 2, w, h, 0, 0, cv.width, cv.height); } catch (e) {}
-    }, 400);
     // a montage: today's clips one after another (up to 4 s each), carrying on where the last visit stopped
     let switching = false;
     const next = () => {
@@ -2219,11 +2231,7 @@ function renderMoments() {
   // while the slide is up, also when paused on it: every 10 seconds the big photo goes to the next
   // child, and in between one small tile at a time changes to the next photo (never at the same moment)
   const imgs = [...g.querySelectorAll(".mt:not(.big) img")], bigImg = g.querySelector(".mt.big img");
-  const fade = (img, u) => {
-    const bg = img.previousElementSibling;
-    img.style.opacity = 0; if (bg) bg.style.opacity = 0;
-    setTimeout(() => { img.src = u; img.style.opacity = 1; if (bg) { bg.style.backgroundImage = `url('${u}')`; bg.style.opacity = 1; } }, 600);
-  };
+  const fade = (img, u) => { img.style.opacity = 0; setTimeout(() => { img.src = u; img.style.opacity = 1; }, 600); };
   let tick = 0, slot = 0;
   moTimer = setInterval(() => {
     if (curKey !== "moments") return;
@@ -2239,6 +2247,11 @@ function renderMoments() {
       if (next) fade(img, next);
     }
   }, 1000);
+}
+// crop a photo in its tile around the faces in it (see cropPos)
+function placePhoto(img) {
+  const p = cropPos(moFocus.get(img.getAttribute("src")), img.naturalWidth, img.naturalHeight, img.clientWidth, img.clientHeight);
+  img.style.objectPosition = p[0] + "% " + p[1] + "%";
 }
 function dropVideos() {
   moVideosOff = true;
