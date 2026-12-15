@@ -361,6 +361,14 @@ photo('kidA1copy', 'IMG_9910.HEIC', 0.0437, true);   // the sorted photo uploade
 clearCache();
 day = get({ date: '2026-12-03' });
 check('the same photo uploaded again keeps the child it was sorted to', !day.photos.includes('kidA1') && grp('kidA1copy') === 'c3', grp('kidA1copy') + ' ' + day.photos.includes('kidA1'));
+photo('kidA1phoneB', 'IMG_0301.HEIC', 0.0437, true).imageMediaMetadata.cameraModel = 'iPhone 17 Pro';   // a second phone, the very same moment
+clearCache();
+day = get({ date: '2026-12-03' });
+check('two phones taking the same moment are two shots (both on the TV), and the same child', day.photos.includes('kidA1phoneB') && day.photos.includes('kidA1copy') && grp('kidA1phoneB') === 'c3', grp('kidA1phoneB'));
+for (let i = 0; i < 90; i++) photo('busy' + i, 'IMG_' + (7000 + i) + '.HEIC', 0.05 + i * 20 / 86400, true).imageMediaMetadata.cameraModel = 'Pixel 9';   // a busy picture day: 90 more shots
+clearCache();
+day = get({ date: '2026-12-03' });
+check("only today's uploads: all of the day's photos go to the TV, not just 60", day.photos.length === day.counts.newPhotos && day.photos.length > 90 && ['busy0', 'busy89'].every(id => day.photos.includes(id)), day.photos.length + ' of ' + day.counts.newPhotos);
 delete props.PHOTO_GROUPS;
 check('on a usual day each photo is its own group', (() => { const d = get({ date: '2026-12-04' }); return d.groups.length === d.photos.length && new Set(d.groups).size === d.photos.length; })());
 check('the next day the usual mix is back by itself', !get({ date: '2026-12-04' }).onlyNew);
