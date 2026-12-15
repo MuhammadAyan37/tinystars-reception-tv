@@ -316,5 +316,34 @@ clearCache();
 day = get({});
 check('with nothing starred the usual mix comes back', day.counts.featuredPhotos === 0 && day.counts.featuredClips === 0 && day.photos.length === Math.min(60, day.counts.bestPhotos), day.photos.length + ' of ' + day.counts.bestPhotos);
 
+/* ---------- a day of only that day's uploads ---------- */
+photo('todayA', 'IMG_9901.HEIC', 0.1, true); photo('todayB', 'IMG_9902.HEIC', 0.15, true); photo('todayC', 'IMG_9903.HEIC', 0.2, true);
+video('todayClip', 'IMG_9904.MOV', 6, 1920, 4, 0.1);
+drive.find(x => x.id === 'camPhoto').starred = true;   // a starred photo from yesterday evening
+const addedToday = id => { const f = drive.find(x => x.id === id), m = /^tv_(.+?)(~\d)?\.mp4$/.exec(f.name), src = m && drive.find(x => x.id === m[1]); return Date.parse((src || f).createdTime) >= Date.parse('2026-12-03T06:00:00Z'); };
+clearCache();
+check('before the switch, older and starred photos are on the TV', !get({ date: '2026-12-03' }).photos.every(addedToday));
+run('showOnlyTodaysUploads')();
+check('the switch is set for today, in Grande Prairie', props.ONLY_NEW_DAY === '2026-12-03');
+day = get({ date: '2026-12-03' });
+const seenToday = new Set();
+for (let half = 14; half <= 35; half++) { fakeHour = Math.floor(half / 2); fakeMinute = half % 2 ? 30 : 0; get({ date: '2026-12-03' }).videos.forEach(id => seenToday.add(id)); }
+fakeHour = null; fakeMinute = null;
+check("only today's uploads: today's photos and clips, nothing else", day.onlyNew === true && day.photos.every(addedToday) && day.videos.every(addedToday)
+  && ['todayA', 'todayB', 'todayC'].every(id => day.photos.includes(id)) && day.videos.length === Math.min(30, day.counts.newClips),
+  day.photos.filter(id => !addedToday(id)).concat(day.videos.filter(id => !addedToday(id))).map(id => 'not today: ' + id).join(', '));
+check("only today's uploads: with more than 30 new clips they take turns, and each one plays during the day", seenToday.has('todayClip') && seenToday.size === day.counts.newClips, seenToday.size + ' of ' + day.counts.newClips + ' seen');
+check("only today's uploads: the starred photo from yesterday is left out", !day.photos.includes('camPhoto') && day.counts.featuredPhotos === 0);
+const createdAt = id => Date.parse(drive.find(x => x.id === id).createdTime);
+check("only today's uploads: newest first", day.photos.every((id, i) => i === 0 || createdAt(day.photos[i - 1]) >= createdAt(id)));
+check('the next day the usual mix is back by itself', !get({ date: '2026-12-04' }).onlyNew);
+const hide = drive.filter(f => !f.trashed && /^image\//.test(f.mimeType || '') && f.id !== 'todayA' && addedToday(f.id));
+hide.forEach(f => { f.trashed = true; });
+clearCache();
+check("with fewer than 2 of today's photos in, the usual mix stays on (the slide is never empty)", !get({ date: '2026-12-03' }).onlyNew);
+hide.forEach(f => { delete f.trashed; });
+run('showUsualMix')();
+check('showUsualMix switches it off', !props.ONLY_NEW_DAY);
+
 console.log(fails ? '\n' + fails + ' failed' : '\nall passed');
 process.exitCode = fails ? 1 : 0;
