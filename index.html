@@ -2098,12 +2098,66 @@ async function loadBirthdays(t) {
 /* ---------- moments: today's photos & short clips from Google Drive ---------- */
 const moSlide = slides.find(x => x.dataset.key === "moments");
 const syncDots = () => dots.forEach((d, i) => { d.hidden = !!slides[i].dataset.skip; });
-let moPhotos = [], moShown = 0, moClips = [], moClipIdx = 0, moTimer = 0, moVideosOff = false;
-// photos are used in turn, so every visit to the slide shows ones that weren't just on screen
+let moClips = [], moClipIdx = 0, moTimer = 0, moVideosOff = false;
+/* moments-picks:start (tests/moments.test.js runs this part on its own) */
+// Photos are used in turn, so every visit to the slide shows ones that weren't just on screen.
+// The feed says which photos show the same child (groups): the collage never has the same child in
+// two spots at once, and the big photo goes to each child in turn, a different photo of them each time.
+let moPhotos = [], moShown = 0, moBig = 0;
+const moGroupOf = new Map(), moGroups = new Map(), moGroupOrder = [], moTurn = {};
+const groupOf = u => moGroups.get(u) ?? u;
 const nextPhotos = n => { const out = []; for (let i = 0; i < n && moPhotos.length; i++) out.push(moPhotos[moShown++ % moPhotos.length]); return out; };
+function noteGroups(day) {
+  (day.photos || []).forEach((id, i) => moGroupOf.set(id, day.groups && day.groups[i] != null ? String(day.groups[i]) : id));
+}
+function setGroup(id, url) {
+  const g = moGroupOf.get(id) ?? id;
+  moGroups.set(url, g);
+  if (!moGroupOrder.includes(g)) moGroupOrder.push(g);
+}
+// the big photo: the next child in turn (in the order their photos came in)
+function bigPick() {
+  const have = new Set(moPhotos.map(groupOf)), order = moGroupOrder.filter(g => have.has(g));
+  if (!order.length || have.size === moPhotos.length) return smallPick(new Set(), false);   // no groups: simply in turn
+  const g = order[moBig++ % order.length], mine = moPhotos.filter(u => groupOf(u) === g);
+  moTurn[g] = (moTurn[g] || 0) + 1;
+  return mine[(moTurn[g] - 1) % mine.length];
+}
+// a small photo: the next one in line whose child isn't on screen (it moves up the line, so the ones
+// skipped over stay next). With fewer children than spots: null if strict, else simply the next one.
+function smallPick(on, strict) {
+  const n = moPhotos.length;
+  if (!n) return null;
+  const at = moShown % n;
+  for (let i = 0; i < n; i++) {
+    const j = (at + i) % n, u = moPhotos[j];
+    if (on.has(groupOf(u))) continue;
+    if (j >= at) { if (j > at) { moPhotos.splice(j, 1); moPhotos.splice(at, 0, u); } moShown++; }
+    return u;
+  }
+  return strict ? null : moPhotos[moShown++ % n];
+}
+// the photos for one visit: the big one (unless a clip takes the big spot) and the small ones
+function collagePicks(small, withBig) {
+  const shown = [], on = new Set();
+  if (withBig) { const b = bigPick(); if (b) { shown.push(b); on.add(groupOf(b)); } }
+  for (let k = 0; k < small + 5 && shown.length < small + (withBig ? 1 : 0); k++) {
+    const u = smallPick(on, false);
+    if (!u) break;
+    if (shown.includes(u)) continue;
+    shown.push(u); on.add(groupOf(u));
+  }
+  return shown;
+}
+// the photo that takes a small spot's place: a child not on screen, and not the one leaving if possible
+function swapPick(onScreen, leaving) {
+  const on = new Set(onScreen.map(groupOf));
+  return smallPick(new Set([...on, groupOf(leaving)]), true) || smallPick(on, false);
+}
+/* moments-picks:end */
 function renderMoments() {
   const g = $("moGrid"); clearInterval(moTimer);
-  const hasV = moClips.length > 0, small = hasV ? 4 : 5, shown = nextPhotos(small);
+  const hasV = moClips.length > 0, shown = collagePicks(4, !hasV);
   g.classList.toggle("vid", hasV);
   g.innerHTML = (hasV ? `<div class="mt big"><video id="moVid" muted playsinline preload="auto"></video><span class="mlive">${ico("camera")}Today's moments</span></div>` : "")
     + shown.map((u, i) => `<div class="mt${!hasV && i === 0 ? " big" : ""}"><img src="${u}" alt=""></div>`).join("");
@@ -2138,7 +2192,9 @@ function renderMoments() {
     let slot = 0;
     moTimer = setInterval(() => {
       if (curKey !== "moments" || !imgs.length) return;
-      const img = imgs[slot++ % imgs.length], next = nextPhotos(1)[0];
+      const img = imgs[slot++ % imgs.length], leaving = img.getAttribute("src");
+      const next = swapPick([...g.querySelectorAll(".mt img")].filter(x => x !== img).map(x => x.getAttribute("src")), leaving);
+      if (!next) return;
       img.style.opacity = 0; setTimeout(() => { img.src = next; img.style.opacity = 1; }, 600);
     }, 6000);
   }
@@ -2154,6 +2210,7 @@ async function loadMoments() {
   if (!FEED) return;
   try {
     const day = await feedGet("date=" + now().iso), ids = day.photos || [];
+    noteGroups(day);
     const addPhoto = id => addMoPhoto(id);
     for (const id of ids.slice(0, 6)) await addPhoto(id);
     if (moPhotos.length < 2) return;
@@ -2180,6 +2237,7 @@ async function addMoPhoto(id, next) {
     const url = await b64Blob(p.data, p.type || "image/jpeg");
     if (!moPhotoIds.has(id)) { URL.revokeObjectURL(url); return; }   // taken off while it was loading
     moPhotoIds.set(id, url);
+    setGroup(id, url);
     // a new upload goes next in line, so it's on screen the next time the slide comes round
     if (next && moPhotos.length) moPhotos.splice(moShown % moPhotos.length + next - 1, 0, url); else moPhotos.push(url);
   } catch (e) {}
@@ -2203,6 +2261,8 @@ async function loadClips(ids, next) {
 setInterval(async () => {
   if (!FEED || !moSlide || curKey === "moments") return;
   const day = await feedGet("date=" + now().iso).catch(() => null); if (!day) return;
+  noteGroups(day);
+  for (const [id, url] of moPhotoIds) if (url) setGroup(id, url);   // a picture day sorted later
   // take off anything that's no longer in today's set (deleted from Drive, or no longer wanted)
   const wantP = new Set(day.photos || []), wantC = new Set(day.videos || []);
   if (wantP.size) for (const [id, url] of [...moPhotoIds]) if (!wantP.has(id)) {
