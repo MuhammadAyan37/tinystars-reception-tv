@@ -255,6 +255,16 @@ function today_(date) {
   const turn = hour * 2 + (min >= 30 ? 1 : 0);         // a new turn every half hour
   // among new clips, every video's first clip comes before the extra clips of long videos
   const extra = x => /~\d\.mp4$/.test(String(x[1] || '')) ? 1 : 0;
+  // a day of only that day's uploads (see showOnlyTodaysUploads): nothing else, no stars, no daily mix
+  const only = PropertiesService.getScriptProperties().getProperty('ONLY_NEW_DAY');
+  if (only && /^\d{4}-\d{2}-\d{2}$/.test(only) && dayNo_(only) === n) {
+    const start = n * 86400 + 6 * 3600;               // midnight in Grande Prairie
+    const turns = (ids, most) => { if (ids.length <= most) return ids; const s = (turn * Math.max(1, Math.floor(most / 2))) % ids.length; return ids.concat(ids).slice(s, s + most); };
+    const ph = lib.photos.filter(x => (x[1] || 0) >= start).sort((a, b) => b[1] - a[1]).map(x => x[0]);
+    const vi = lib.videos.filter(x => (x[4] || 0) >= start).sort((a, b) => (extra(a) - extra(b)) || (b[4] - a[4])).map(x => x[0]);
+    if (ph.length >= 2) return { day: n, onlyNew: true, photos: turns(ph, PHOTOS_PER_DAY), videos: turns(vi, CLIPS_AT_ONCE),
+      counts: { files: lib.total, bestPhotos: lib.photos.length, bestVideos: lib.videos.length, newPhotos: ph.length, newClips: vi.length, featuredPhotos: 0, featuredClips: 0, videoSizes: lib.videoSizes } };
+  }
   const pick = (list, most, least, at) => {
     const fresh = list.filter(x => (x[at] || 0) >= since).sort((a, b) => (extra(a) - extra(b)) || (b[at] - a[at]));
     let out = fresh.map(x => x[0]);
@@ -286,6 +296,18 @@ function today_(date) {
     v = { ids, fresh: s.fresh + o.fresh, featured: s.ids.length };
   } else v = pick(lib.videos, CLIPS_AT_ONCE, CLIPS_PER_DAY, 4);
   return { day: n, photos: p.ids, videos: v.ids, counts: { files: lib.total, bestPhotos: lib.photos.length, bestVideos: lib.videos.length, newPhotos: p.fresh, newClips: v.fresh, featuredPhotos: p.featured || 0, featuredClips: v.featured || 0, videoSizes: lib.videoSizes } };
+}
+
+// "Only today's uploads": run this from the editor (or set the script property ONLY_NEW_DAY to a
+// date, yyyy-MM-dd) and for the rest of that day the TV shows only the photos and clips added to the
+// folder that day, and nothing else: no starred ones, no older ones. The next day it goes back to
+// the usual mix by itself. Until at least 2 of that day's photos are in, the usual mix stays on, so
+// the slide is never empty. Running TVs switch within 20 minutes; showUsualMix() undoes it early.
+function showOnlyTodaysUploads() {
+  PropertiesService.getScriptProperties().setProperty('ONLY_NEW_DAY', Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd'));
+}
+function showUsualMix() {
+  PropertiesService.getScriptProperties().deleteProperty('ONLY_NEW_DAY');
 }
 
 function inLibrary_(id, kind) { return library_()[kind].some(x => x[0] === id); }
