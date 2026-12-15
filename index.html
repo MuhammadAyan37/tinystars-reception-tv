@@ -2137,22 +2137,30 @@ function smallPick(on, strict) {
   }
   return strict ? null : moPhotos[moShown++ % n];
 }
+// the child whose turn on the big photo comes next (null without groups); the small spots leave them
+// free when they can, so the big photo never has to take a child off a small spot
+function nextBigGroup() {
+  const have = new Set(moPhotos.map(groupOf)), order = moGroupOrder.filter(g => have.has(g));
+  return order.length && have.size < moPhotos.length ? order[moBig % order.length] : null;
+}
 // the photos for one visit: the big one (unless a clip takes the big spot) and the small ones
 function collagePicks(small, withBig) {
   const shown = [], on = new Set();
   if (withBig) { const b = bigPick(); if (b) { shown.push(b); on.add(groupOf(b)); } }
+  const soon = withBig ? nextBigGroup() : null;
   for (let k = 0; k < small + 5 && shown.length < small + (withBig ? 1 : 0); k++) {
-    const u = smallPick(on, false);
+    const u = (soon != null && smallPick(new Set([...on, soon]), true)) || smallPick(on, false);
     if (!u) break;
     if (shown.includes(u)) continue;
     shown.push(u); on.add(groupOf(u));
   }
   return shown;
 }
-// the photo that takes a small spot's place: a child not on screen, and not the one leaving if possible
-function swapPick(onScreen, leaving) {
-  const on = new Set(onScreen.map(groupOf));
-  return smallPick(new Set([...on, groupOf(leaving)]), true) || smallPick(on, false);
+// the photo that takes a small spot's place: a child not on screen, and not the one leaving (nor the
+// next one for the big photo, avoid) if possible
+function swapPick(onScreen, leaving, avoid) {
+  const on = new Set(onScreen.map(groupOf)), out = new Set([...on, groupOf(leaving)]);
+  return (avoid != null && smallPick(new Set([...out, avoid]), true)) || smallPick(out, true) || smallPick(on, false);
 }
 // while the slide stays up (also when paused), the big photo moves on to the next child in turn; a
 // small spot showing that child gets someone else, so no child is ever on screen twice.
@@ -2211,7 +2219,7 @@ function renderMoments() {
       Object.entries(r.swaps).forEach(([i, u]) => fade(imgs[i], u));
     } else if (imgs.length && moPhotos.length > shown.length * 2 && tick % 6 === 3) {
       const img = imgs[slot++ % imgs.length], leaving = img.getAttribute("src");
-      const next = swapPick([...g.querySelectorAll(".mt img")].filter(x => x !== img).map(x => x.getAttribute("src")), leaving);
+      const next = swapPick([...g.querySelectorAll(".mt img")].filter(x => x !== img).map(x => x.getAttribute("src")), leaving, bigImg ? nextBigGroup() : null);
       if (next) fade(img, next);
     }
   }, 1000);
