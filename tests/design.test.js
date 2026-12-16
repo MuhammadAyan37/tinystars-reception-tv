@@ -59,6 +59,10 @@ check('the Christmas slide comes right after the welcome', order[0] === 'welcome
 check('the Christmas slide has its place on the page', /<section class="slide" data-key="christmas">/.test(html));
 check('outside the Christmas season the slide is left out', html.includes('(k !== "christmas" || XMAS)'));
 
+// Story time is switched off: it is out of the slide order, and the page still runs without it
+check('Story time is not in the slide order', !order.includes('story'), order.join(','));
+check('the story code does nothing when its page is not there', /function renderStory\(t, comingUp\) \{\s*if \(!\$\("stTitle"\)\) return;/.test(html));
+
 // Holidays at Tiny Stars: the December activities, in place of weekly learning in the Christmas season
 check('the holidays slide sits just before weekly learning', order.indexOf('holidays') === order.indexOf('learning') - 1, order.join(','));
 check('the holidays slide has its place on the page', /<section class="slide" data-key="holidays">/.test(html));
