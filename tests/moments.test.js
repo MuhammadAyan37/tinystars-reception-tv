@@ -130,5 +130,18 @@ const kid = u => u.replace(/^blob:/, '').split('_')[0];
   const spread = [50, 950, 400, 600], [t] = shows(spread, 3024, 4032, 440, 340);
   check('faces spread over the whole height: the top ones stay in', t <= 0.05 + 1e-9, t.toFixed(3));
 }
+{
+  // Christmas photo cards: three cards in a row that always fit the slide, the middle one big
+  const ctx = { Map, Set, String, Math, Object, Array, console }; vm.createContext(ctx);
+  vm.runInContext(code + '\nthis.cardSizes = cardSizes;', ctx);
+  const P = 1740 / 2436, L = 2244 / 1932, row = (l, W, H) => ctx.cardSizes(l, W, H, 56);
+  const fits = (s, W, H) => s.reduce((t, x) => t + x[0], 0) + 56 * (s.length - 1) <= W + 2 && s.every(x => x[1] <= H);
+  const a = row([[P, 0.84], [P, 1], [P, 0.84]], 1752, 800);
+  check('three tall cards: the middle one fills the height and the row fits', a[1][1] === 800 && a[0][1] === 672 && fits(a, 1752, 800), JSON.stringify(a));
+  const b = row([[L, 0.84], [L, 1], [P, 0.84]], 1752, 800);
+  check('wide group cards make the row smaller so it still fits', fits(b, 1752, 800) && b[1][1] < 800, JSON.stringify(b));
+  check('every card keeps its shape (nothing stretched or cut)', [...a, ...b].every(([w, h], i) => { const asp = [P, P, P, L, L, P][i]; return Math.abs(w / h - asp) < 0.01; }));
+}
+
 console.log(fails ? '\n' + fails + ' failed' : '\nall passed');
 process.exitCode = fails ? 1 : 0;

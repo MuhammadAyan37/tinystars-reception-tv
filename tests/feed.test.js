@@ -394,5 +394,14 @@ hide.forEach(f => { delete f.trashed; });
 run('showUsualMix')();
 check('showUsualMix switches it off', !props.ONLY_NEW_DAY);
 
+// the Christmas photo cards (no camera details, but made for the TV): shown; other pictures without camera details are not
+{
+  const card = run('tvCard_'), at = '2026-12-16T15:00:00Z', before = '2026-12-10T15:00:00Z';
+  const f = (name, w, h, created) => ({ name, mimeType: 'image/jpeg', createdTime: created || at, imageMediaMetadata: { width: w, height: h } });
+  check('a photo card (1740 x 2436, or a 2244 x 1932 group card) is shown', card(f('IMG_0677.JPG', 1740, 2436)) && card(f('Tiny Stars Christmas group photo 4.jpg', 2244, 1932)));
+  check('...but not a screenshot, a photo without camera details, another size or a card-sized picture from before',
+    !card(f('IMG_0678.PNG', 1740, 2436)) && !card(f('IMG_0679.JPG', 1512, 2016)) && !card(f('IMG_0680.JPG', 1179, 2556)) && !card(f('IMG_0232.JPG', 1740, 2436, before)));
+}
+
 console.log(fails ? '\n' + fails + ' failed' : '\nall passed');
 process.exitCode = fails ? 1 : 0;
