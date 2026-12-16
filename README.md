@@ -1,16 +1,17 @@
 # Tiny Stars Reception TV
 
-A full-screen 1920×1080 welcome display for the Tiny Stars Daycare & OSC reception TV. Seven slides rotate every 15 seconds, plus a birthday slide on days with a birthday. The story stays up for 30 seconds so children can finish reading, and the moments slide stays up for 36 seconds:
+A full-screen 1920×1080 welcome display for the Tiny Stars Daycare & OSC reception TV. Six slides rotate every 15 seconds, plus a birthday slide on days with a birthday. The moments slide stays up for 36 seconds:
 
 1. **Welcome & live dashboard**: greeting, parent reminders (an upcoming closure is added automatically a week ahead), classroom photo, live clock, Grande Prairie weather, opening hours, Google review QR code
    - **Merry Christmas!** (only in the Christmas season, right after the welcome): see Christmas look below
    - **Happy birthday!** (only on birthdays, right after the welcome): see Birthdays below
 2. **Today's menu**: today's meals, or tomorrow's (or the next open day's) after closing time, on weekends and on PD days, with a note when the centre is closed: breakfast, lunch and evening snack, each with food-group tags and a food photo picked automatically for that day's dish, plus a nut-free badge (November & December 2026 menus are already entered)
-3. **Story time**: a short children's story with an animal friend in a snowy night scene. There are 30 stories, and a new one comes up every 10 minutes (`storyMinutes` in CONFIG). It only changes while another slide is showing, never while children are reading.
-4. **About Tiny Stars**: who we are, our rooms, classroom photos and a daily "Did you know?" fact
-5. **Moments at Tiny Stars**: photos and a montage of short video clips from the Google Drive folder "All tinystars". Every time the slide comes round it shows different photos, and the set changes every day.
-6. **Educator of the day, children of the day & dates to remember**: a different educator every day from the Lillio staff list, with a thank-you note; three children of the day with their Lillio profile photo (see below); the next three dates with a countdown, and days until winter break
-7. **Weekly learning & themes**: Infant & Toddler, Preschool & Pre-K and OSC, with each day's activity and today highlighted (in the Christmas season, the Holidays at Tiny Stars calendar instead)
+3. **About Tiny Stars**: who we are, our rooms, classroom photos and a daily "Did you know?" fact
+4. **Moments at Tiny Stars**: photos and a montage of short video clips from the Google Drive folder "All tinystars". Every time the slide comes round it shows different photos, and the set changes every day.
+5. **Educator of the day, children of the day & dates to remember**: a different educator every day from the Lillio staff list, with a thank-you note; three children of the day with their Lillio profile photo (see below); the next three dates with a countdown, and days until winter break
+6. **Weekly learning & themes**: Infant & Toddler, Preschool & Pre-K and OSC, with each day's activity and today highlighted (in the Christmas season, the Holidays at Tiny Stars calendar instead)
+
+Story time (a short children's story with an animal friend) is switched off. Its page is still in the file: add `"story"` after `"menu"` in `slides` in CONFIG to bring it back.
 
 The display handles weekends, the time after closing, PD days and holiday closures by itself. Weather comes from Environment Canada, the same numbers as weather.gc.ca: the temperature and wind chill measured at Grande Prairie Airport and Environment Canada's forecast for Grande Prairie (city page `ab-31`, through their open data service api.weather.gc.ca; no account or key needed). The TV checks for a new reading every 4 minutes (`refreshMinutes` in `index.html`; Environment Canada itself posts a new airport reading about once an hour). If Environment Canada can't be reached, the last reading stays up for 6 hours, and only then does Open-Meteo fill in.
 

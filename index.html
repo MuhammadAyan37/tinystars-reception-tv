@@ -25,7 +25,7 @@ const CONFIG = {
   timeZone: "America/Regina",
   slideSeconds: 15,                // how long each slide stays up
   slideSecondsFor: { story: 30, moments: 36, christmas: 20, holidays: 25 },  // slides that need longer (the story gets 30 seconds so kids can finish reading; moments plays 9 clips of 4 s)
-  slides: ["welcome", "christmas", "birthday", "menu", "story", "about", "moments", "dates", "holidays", "learning"], // order; remove one to hide it ("christmas" and "holidays" only show in the Christmas season, and "holidays" takes the place of "learning" then)
+  slides: ["welcome", "christmas", "birthday", "menu", "about", "moments", "dates", "holidays", "learning"], // order; remove one to hide it ("christmas" and "holidays" only show in the Christmas season, and "holidays" takes the place of "learning" then). Story time is switched off: add "story" after "menu" to bring it back
   showSampleNotes: true,           // small "sample content" line on sections marked sample: true
   autoReloadHour: 3,               // reloads once a day at 3 AM to pick up your edits (null = off)
 
@@ -1745,6 +1745,7 @@ function sceneSVG(animal) {
 // it only changes as the slide comes up, never while children are reading it
 let storyShown = -1;
 function renderStory(t, comingUp) {
+  if (!$("stTitle")) return;   // Story time is not in CONFIG.slides, so its page is not there
   const list = XMAS && (C.holidayStories || []).length ? C.holidayStories : (C.stories || []); if (!list.length) return;
   const per = Math.max(1, C.storyMinutes || 10), blocks = Math.floor(1440 / per);
   const n = (dayNumber(t) * blocks + Math.floor((t.hh * 60 + t.mm) / per)) % list.length;
