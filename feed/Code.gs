@@ -87,6 +87,17 @@ const isVideo_ = f => /^video\//.test(f.mimeType) || /\.(mov|mp4|m4v)$/i.test(f.
 // Only real camera photos: a screenshot, a saved graphic or a downloaded picture has no camera
 // details, so it's never shown (an emailed or texted screenshot in the folder must not reach the TV).
 const cameraShot_ = f => { const m = f.imageMediaMetadata || {}; return !!(m.cameraMake || m.cameraModel) && !/screen ?shot/i.test(f.name || ''); };
+// The photo cards made for Tiny Stars (a photo on a Christmas card: 1740 x 2436, or 2244 x 1932 for a
+// group photo) have no camera details, but they are made for the TV: JPEGs in exactly those sizes,
+// added from CARDS_SINCE on, are shown too (whole, never cropped: see the moments slide).
+// Screenshots and other pictures without camera details still never show.
+const CARDS_SINCE = '2026-12-16';
+const CARD_SIZES = ['1740x2436', '2244x1932'];
+const tvCard_ = f => {
+  const m = f.imageMediaMetadata || {};
+  return /\.jpe?g$/i.test(f.name || '') && CARD_SIZES.indexOf(Number(m.width || 0) + 'x' + Number(m.height || 0)) >= 0
+    && created_(f) >= Math.floor(Date.parse(CARDS_SINCE + 'T06:00:00Z') / 1000);   // midnight in Grande Prairie
+};
 // and no screen recordings
 const screenRec_ = f => /rpreplay|screen ?record/i.test(f.name || '');
 const vm_ = f => f.videoMediaMetadata || {};
@@ -215,7 +226,7 @@ function library_() {
   let hand = {};
   try { hand = JSON.parse(PropertiesService.getScriptProperties().getProperty('PHOTO_GROUPS') || '{}') || {}; } catch (e) { hand = {}; }
   const handOf = f => { const m = (f.burst || [f]).find(x => hand[x.id] !== undefined); return m ? hand[m.id] : null; };
-  const photos = bestOf(all.filter(f => isPhoto_(f) && (f.tvCopy ? stillOk(f) : cameraShot_(f) && !(f.imageMediaMetadata && Math.max(f.imageMediaMetadata.width || 0, f.imageMediaMetadata.height || 0) < 1200))),
+  const photos = bestOf(all.filter(f => isPhoto_(f) && (f.tvCopy ? stillOk(f) : (cameraShot_(f) || tvCard_(f)) && !(f.imageMediaMetadata && Math.max(f.imageMediaMetadata.width || 0, f.imageMediaMetadata.height || 0) < 1200))),
     f => (f.starred ? 1e12 : 0) + Number(f.size || 0)).map(f => [f.id, added(f), f.starred ? 1 : 0, taken[f.id] || 0, handOf(f)]);
   // featured clips (see above): starred, from a starred video, or shot between two starred photos
   const imgNo = f => { const m = /IMG_(\d{3,})/i.exec(f.name || ''); return m ? +m[1] : null; };
@@ -665,7 +676,8 @@ function libraryReport() {
     wk[week] = wk[week] || {}; wk[week][type] = (wk[week][type] || 0) + 1;
   });
   Object.keys(wk).sort((a, b) => (Date.parse(a + ' 2026') || 0) - (Date.parse(b + ' 2026') || 0)).forEach(k => Logger.log('week of ' + k + ': ' + JSON.stringify(wk[k])));
-  const noCam = all.filter(f => isPhoto_(f) && !f.tvCopy && !cameraShot_(f));
+  const noCam = all.filter(f => isPhoto_(f) && !f.tvCopy && !cameraShot_(f) && !tvCard_(f));
+  Logger.log('photo cards shown (no camera details): ' + all.filter(f => isPhoto_(f) && !f.tvCopy && !cameraShot_(f) && tvCard_(f)).length);
   Logger.log('left out (not camera photos): ' + noCam.length + ' ' + JSON.stringify(noCam.slice(0, 30).map(f => f.name)));
   Logger.log('left out (screen recordings): ' + JSON.stringify(all.filter(f => isVideo_(f) && screenRec_(f)).map(f => f.name)));
   // videos added in the last two days that get no clip or still, and why
