@@ -231,6 +231,12 @@ const CONFIG = {
     // the Merry Christmas slide: this message, the countdown, the holiday dates (from dates below) and
     // three of today's photos on a string of lights (the centre's own photos until today's arrive)
     message: "Wishing every Tiny Stars family a cozy, joyful holiday season. Thank you for being part of our family this year!" },
+  // Christmas photo cards on the moments slide: on these days every photo is shown on the ivory
+  // "Merry Christmas" card of the keepsake cards, whole and never cropped, three cards at a time
+  // (the middle one big, and every child gets a turn there). A card uploaded to Drive is shown as it
+  // is, any other photo goes inside the same card (assets/card-frame.jpg), and two copies of the same
+  // shot are shown once. Outside these days uploaded cards are left out. Delete the line to switch it off.
+  photoCards: { from: "2026-12-16", to: "2026-12-16" },
   holidayStories: [
     { animal: "penguin", hero: "Pip the Penguin", title: "Pip's Letter to Santa",
       text: "Pip sat down with his crayons to write to Santa. He thought about toys, then he thought about Tilly, whose mittens had a big hole. \"Dear Santa,\" he wrote, \"please bring Tilly cozy mittens.\" On Christmas morning, Tilly's paws were warm, and so was Pip's heart.",
@@ -534,6 +540,16 @@ h1 em{font-style:normal;color:var(--gold)}
 .note svg{font-size:24px;color:var(--gold)}
 .closedbox{display:grid;place-items:center;text-align:center;padding:40px;height:100%}
 .closedbox h3{font-size:56px;margin:18px 0 8px}
+/* Christmas photo cards (CONFIG.photoCards): three cards side by side, the middle one big */
+.s8.cards{grid-template-rows:minmax(0,1fr)}
+.s8.cards .mtop{display:none}
+.mgrid.cards{display:flex;align-items:center;justify-content:center;gap:56px}
+.mcard{position:relative;flex:none;transition:opacity .6s ease,width .6s ease,height .6s ease;filter:drop-shadow(0 22px 34px rgba(6,4,20,.5))}
+.mcard.l{transform:rotate(-2deg)}
+.mcard.r{transform:rotate(2deg)}
+.mcard img{position:absolute;display:block;transition:opacity .6s}
+.mcard .mfr{left:0;top:0;width:100%;height:100%}
+.mcard .mph{object-fit:cover}
 /* slide 3 */
 .s3{display:grid;grid-template-rows:auto 1fr;gap:28px;height:100%}
 /* about */
@@ -2196,9 +2212,89 @@ function cropPos(focus, iw, ih, w, h) {
   };
   return [along(l, r, u), along(t, b, v)];
 }
+// Christmas photo cards (see renderCards): the width and height of each card in a row, so the row
+// fits the space. list: [aspect (width / height), scale (1 for the big card)] for each card.
+function cardSizes(list, W, H, gap) {
+  const sum = list.reduce((t, [a, s]) => t + a * s, 0);
+  if (!(sum > 0)) return list.map(() => [0, 0]);
+  const h = Math.min(H, (W - gap * (list.length - 1)) / sum);
+  return list.map(([a, s]) => [Math.round(a * s * h), Math.round(s * h)]);
+}
 /* moments-picks:end */
-function renderMoments() {
+// Christmas photo cards (CONFIG.photoCards)
+const CARD_P = 1740 / 2436, CARD_L = 2244 / 1932;   // the keepsake card, and the wide one for group photos
+const CARD_WIN = { p: [114 / 1740, 114 / 2436, 1512 / 1740, 2016 / 2436], l: [114 / 2244, 114 / 1932, 2016 / 2244, 1512 / 1932] };   // where the photo sits on it
+const moKind = new Map(), moHash = new Map();   // picture -> "P"/"L" (an uploaded card), "p"/"l" (a photo, tall or wide); its fingerprint
+const cardDay = () => { const pc = C.photoCards, t = now().iso; return !!(pc && pc.from && t >= pc.from && t <= (pc.to || pc.from)); };
+const isCardFile = u => moKind.get(u) === "P" || moKind.get(u) === "L";
+// what a picture is, and a fingerprint of the photo in it (16 x 16 light and dark), to find two copies of the same shot
+async function photoInfo(url) {
+  const im = new Image(); im.src = url; await im.decode();
+  const W = im.naturalWidth, H = im.naturalHeight, r = W / H;
+  const kind = Math.abs(r - CARD_P) < 0.01 ? "P" : Math.abs(r - CARD_L) < 0.01 ? "L" : r > 1 ? "l" : "p";
+  if (!cardDay()) return { kind, hash: null };
+  const w = kind === "P" ? CARD_WIN.p : kind === "L" ? CARD_WIN.l : [0, 0, 1, 1];
+  const c = document.createElement("canvas"); c.width = c.height = 64;
+  const g = c.getContext("2d"); g.imageSmoothingQuality = "high";
+  g.drawImage(im, w[0] * W, w[1] * H, w[2] * W, w[3] * H, 0, 0, 64, 64);
+  const px = g.getImageData(0, 0, 64, 64).data, v = new Float32Array(256);
+  for (let y = 0; y < 64; y++) for (let x = 0; x < 64; x++) { const i = (y * 64 + x) * 4; v[(y >> 2) * 16 + (x >> 2)] += 0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2]; }
+  const m = v.reduce((a, b) => a + b, 0) / 256;
+  return { kind, hash: Uint8Array.from(v, t => t > m ? 1 : 0) };
+}
+const sameShot = h => { if (!h) return false; for (const o of moHash.values()) { let d = 0; for (let i = 0; i < 256 && d <= 6; i++) d += o[i] !== h[i]; if (d <= 6) return true; } return false; };
+// one card: an uploaded card as it is, any other photo inside the card frame (where the photo goes)
+function setCard(el, u) {
+  const k = moKind.get(u) || "p", fr = el.querySelector(".mfr"), ph = el.querySelector(".mph");
+  el.dataset.k = k;
+  if (k === "P" || k === "L") { fr.hidden = true; Object.assign(ph.style, { left: "0", top: "0", width: "100%", height: "100%" }); }
+  else {
+    const w = CARD_WIN[k === "l" ? "l" : "p"];
+    fr.hidden = false; fr.src = k === "l" ? "assets/card-frame-wide.jpg" : "assets/card-frame.jpg";
+    Object.assign(ph.style, { left: w[0] * 100 + "%", top: w[1] * 100 + "%", width: w[2] * 100 + "%", height: w[3] * 100 + "%" });
+  }
+  ph.src = u;
+}
+function layoutCards() {
+  const g = $("moGrid"), els = [...g.querySelectorAll(".mcard")];
+  const wide = el => el.dataset.k === "L" || el.dataset.k === "l";
+  const sizes = cardSizes(els.map(el => [wide(el) ? CARD_L : CARD_P, el.classList.contains("big") ? 1 : 0.84]), g.clientWidth - 40, g.clientHeight, 56);
+  els.forEach((el, i) => { el.style.width = sizes[i][0] + "px"; el.style.height = sizes[i][1] + "px"; });
+}
+function renderCards() {
   const g = $("moGrid"); clearInterval(moTimer);
+  moSlide.querySelector(".s8").classList.add("cards"); g.classList.add("cards"); g.classList.remove("vid");
+  const shown = collagePicks(2, true);   // the big card (each child in turn) and the two beside it
+  const slots = [[shown[1], "l"], [shown[0], "big"], [shown[2], "r"]].filter(x => x[0]);
+  g.innerHTML = slots.map(([, c]) => `<div class="mcard ${c}"><img class="mfr" alt=""><img class="mph" alt=""></div>`).join("");
+  const els = [...g.querySelectorAll(".mcard")];
+  slots.forEach(([u], i) => setCard(els[i], u));
+  layoutCards();
+  // as on the other days: every 10 seconds the big card goes to the next child, and in between one
+  // card beside it changes to the next photo; never the same child twice on screen
+  const big = g.querySelector(".mcard.big"), small = els.filter(el => el !== big);
+  const src = el => el.querySelector(".mph").getAttribute("src");
+  const fade = (el, u) => { el.style.opacity = 0; setTimeout(() => { setCard(el, u); layoutCards(); el.style.opacity = 1; }, 600); };
+  let tick = 0, slot = 0;
+  moTimer = setInterval(() => {
+    if (curKey !== "moments") return;
+    tick++;
+    if (big && tick % 10 === 0) {
+      const r = bigSwap(small.map(src));
+      if (!r || r.big === src(big)) return;
+      fade(big, r.big);
+      Object.entries(r.swaps).forEach(([i, u]) => fade(small[i], u));
+    } else if (small.length && moPhotos.length > els.length * 2 && tick % 6 === 3) {
+      const el = small[slot++ % small.length], leaving = src(el);
+      const next = swapPick(els.filter(x => x !== el).map(src), leaving, big ? nextBigGroup() : null);
+      if (next) fade(el, next);
+    }
+  }, 1000);
+}
+function renderMoments() {
+  if (cardDay()) { renderCards(); return; }
+  moSlide.querySelector(".s8").classList.remove("cards");
+  const g = $("moGrid"); clearInterval(moTimer); g.classList.remove("cards");
   const hasV = moClips.length > 0, shown = collagePicks(4, !hasV);
   g.classList.toggle("vid", hasV);
   g.innerHTML = (hasV ? `<div class="mt big"><video id="moVid" muted playsinline preload="auto"></video><span class="mlive">${ico("camera")}Today's moments</span></div>` : "")
@@ -2267,7 +2363,9 @@ async function loadMoments() {
     const day = await feedGet("date=" + now().iso), ids = day.photos || [];
     noteGroups(day);
     const addPhoto = id => addMoPhoto(id);
-    for (const id of ids.slice(0, 6)) await addPhoto(id);
+    // the first few, until 6 are in (a card left out on other days, or a second copy of a shot, doesn't count)
+    let first = 0;
+    for (; first < ids.length && moPhotos.length < 6; first++) await addPhoto(ids[first]);
     if (moPhotos.length < 2) return;
     if (curKey === "moments") renderMoments();   // otherwise each visit draws its own set (see show)
     delete moSlide.dataset.skip; syncDots();
@@ -2276,7 +2374,7 @@ async function loadMoments() {
     loadClips(day.videos || (day.video ? [day.video] : []));   // clips and photos load side by side
     // the rest of today's photos, two at a time, also while the slide is up (a TV paused on it gets
     // every photo too), but never while a clip is playing there (so it never stutters)
-    const pause = ms => new Promise(r => setTimeout(r, ms)), rest = ids.slice(6);
+    const pause = ms => new Promise(r => setTimeout(r, ms)), rest = ids.slice(first);
     for (let i = 0; i < rest.length; i += 2) {
       while (clipOnScreen()) await pause(2000);
       await Promise.all(rest.slice(i, i + 2).map(addPhoto));
@@ -2286,13 +2384,17 @@ async function loadMoments() {
 }
 // photos and clips already on the TV today (so new uploads can be spotted during the day)
 const moPhotoIds = new Map(), moClipIds = new Map();   // file id -> picture/clip on the TV
-function clipOnScreen() { return curKey === "moments" && moClips.length > 0 && !moVideosOff; }
+function clipOnScreen() { return curKey === "moments" && moClips.length > 0 && !moVideosOff && !cardDay(); }   // no clips on a photo-card day
 async function addMoPhoto(id, next) {
   if (moPhotoIds.has(id)) return; moPhotoIds.set(id, "");
   try {
     const p = await feedGet("photo=" + encodeURIComponent(id)); if (!(p && p.data)) return;
     const url = await b64Blob(p.data, p.type || "image/jpeg");
     if (!moPhotoIds.has(id)) { URL.revokeObjectURL(url); return; }   // taken off while it was loading
+    const info = await photoInfo(url).catch(() => ({ kind: "p", hash: null }));
+    // an uploaded photo card only on a photo-card day; and the same shot only once (a card and its photo)
+    if (((info.kind === "P" || info.kind === "L") && !cardDay()) || sameShot(info.hash)) { URL.revokeObjectURL(url); return; }
+    moKind.set(url, info.kind); if (info.hash) moHash.set(url, info.hash);
     moPhotoIds.set(id, url);
     setGroup(id, url);
     // a new upload goes next in line, so it's on screen the next time the slide comes round
@@ -2326,6 +2428,7 @@ setInterval(async () => {
   if (wantP.size) for (const [id, url] of [...moPhotoIds]) if (!wantP.has(id)) {
     moPhotoIds.delete(id);
     const i = url ? moPhotos.indexOf(url) : -1; if (i >= 0) { moPhotos.splice(i, 1); if (i < moShown % (moPhotos.length + 1)) moShown--; URL.revokeObjectURL(url); }
+    if (url) { moKind.delete(url); moHash.delete(url); }
   }
   for (const [id, url] of [...moClipIds]) if (!wantC.has(id)) {
     moClipIds.delete(id);
@@ -2393,7 +2496,8 @@ function renderXmasSlide(t) {
   const box = $("xmPics") && $("xmPics").querySelector(".xmpols"); if (!box) return;
   const day = `${MON[t.m - 1].slice(0, 3)} ${t.d}`;
   const notes = ["Merry & bright", `Tiny Stars · ${day}`, "Making memories"];
-  const pics = moPhotos.length >= 3 ? moPhotos.map((u, k) => [u, notes[k % 3]]) : XM_PHOTOS;
+  const own = moPhotos.filter(u => !isCardFile(u));   // the photos themselves, not uploaded cards
+  const pics = own.length >= 3 ? own.map((u, k) => [u, notes[k % 3]]) : XM_PHOTOS;
   const pick = [0, 1, 2].map(k => pics[(xmTurn * 3 + k) % pics.length]); xmTurn++;
   box.innerHTML = [[175, -5], [450, 2.5], [725, 6]].map(([cx, r], k) =>
     `<div class="pol" style="left:${cx - 175}px;top:${(xmWire(cx) + 14).toFixed(0)}px;--r:${r}deg;animation-delay:-${k * 2.1}s"><img src="${esc(pick[k][0])}" alt=""><span>${esc(pick[k][1])}</span></div>`).join("");
