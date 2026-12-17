@@ -236,7 +236,7 @@ const CONFIG = {
   // (the middle one big, and every child gets a turn there). A card uploaded to Drive is shown as it
   // is, any other photo goes inside the same card (assets/card-frame.jpg), and two copies of the same
   // shot are shown once. Outside these days uploaded cards are left out. Delete the line to switch it off.
-  photoCards: { from: "2026-12-16", to: "2026-12-17" },
+  photoCards: { from: "2026-12-16", to: "2026-12-24" },   // on the red velvet of the Christmas countdown
   holidayStories: [
     { animal: "penguin", hero: "Pip the Penguin", title: "Pip's Letter to Santa",
       text: "Pip sat down with his crayons to write to Santa. He thought about toys, then he thought about Tilly, whose mittens had a big hole. \"Dear Santa,\" he wrote, \"please bring Tilly cozy mittens.\" On Christmas morning, Tilly's paws were warm, and so was Pip's heart.",
@@ -1143,9 +1143,10 @@ body{--xr:#FF6B6B}
 .xmgifts{position:absolute;right:0;bottom:0;width:560px;height:210px;filter:drop-shadow(0 16px 22px rgba(0,0,0,.3))}
 .xmpols{position:absolute;inset:0}
 /* ---------- Christmas countdown slide (until Christmas Eve): red velvet, a big number, photo ornaments, the holiday days ---------- */
-body.cdon #stage{background:radial-gradient(900px 640px at 50% 44%,#B0222C 0%,#8A1520 45%,#5C0C15 100%)}
-body.cdon #sky{display:none}
-body.cdon #xglow{opacity:.45}
+body.velvet #stage{background:radial-gradient(900px 640px at 50% 44%,#B0222C 0%,#8A1520 45%,#5C0C15 100%)}
+body.velvet #sky{display:none}
+body.velvet #xglow{opacity:.45}
+body.velvet .mcard{filter:drop-shadow(0 26px 40px rgba(40,0,6,.55))}
 body.cdon .chip.xcount{display:none}
 .scd{position:relative;height:100%;color:#FBEFDC}
 .cdorn{position:absolute;top:-34px;display:flex;flex-direction:column;align-items:center;transform-origin:50% 0;animation:xsw 5.5s ease-in-out infinite;z-index:1}
@@ -1958,7 +1959,10 @@ function applyDesign(t) {
   let d = designFor(t, C.design, asked);
   // the holidays page keeps its own look (CONFIG.holidays.design), unless ?design= asks for another
   if (!asked && curKey === "holidays" && C.holidays && DESIGNS.includes(C.holidays.design)) d = C.holidays.design;
-  if (!asked && curKey === "countdown") d = "night";   // the countdown has its own red velvet look, with light text
+  // the countdown, and the photo cards on the moments slide, have their own red velvet look, with light text
+  const velvet = curKey === "countdown" || (curKey === "moments" && cardDay());
+  if (!asked && velvet) d = "night";
+  document.body.classList.toggle("velvet", velvet);
   document.body.classList.toggle("cdon", curKey === "countdown");
   DESIGNS.forEach(n => document.body.classList.toggle("d-" + n, n === d && n !== "night"));
   document.body.dataset.design = d;
