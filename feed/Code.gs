@@ -88,11 +88,12 @@ const isVideo_ = f => /^video\//.test(f.mimeType) || /\.(mov|mp4|m4v)$/i.test(f.
 // details, so it's never shown (an emailed or texted screenshot in the folder must not reach the TV).
 const cameraShot_ = f => { const m = f.imageMediaMetadata || {}; return !!(m.cameraMake || m.cameraModel) && !/screen ?shot/i.test(f.name || ''); };
 // The photo cards made for Tiny Stars (a photo on a Christmas card: 1740 x 2436, or 2244 x 1932 for a
-// group photo) have no camera details, but they are made for the TV: JPEGs in exactly those sizes,
-// added from CARDS_SINCE on, are shown too (whole, never cropped: see the moments slide).
+// group photo, 2244 x 1639 for a wider one; or the same card at the size the TV gets, 1143 x 1600,
+// 1600 x 1378 or 1600 x 1169) have no camera details, but they are made for the TV: JPEGs in exactly
+// those sizes, added from CARDS_SINCE on, are shown too (whole, never cropped: see the moments slide).
 // Screenshots and other pictures without camera details still never show.
 const CARDS_SINCE = '2026-12-16';
-const CARD_SIZES = ['1740x2436', '2244x1932'];
+const CARD_SIZES = ['1740x2436', '2244x1932', '2244x1639', '1143x1600', '1600x1378', '1600x1169'];
 const tvCard_ = f => {
   const m = f.imageMediaMetadata || {};
   return /\.jpe?g$/i.test(f.name || '') && CARD_SIZES.indexOf(Number(m.width || 0) + 'x' + Number(m.height || 0)) >= 0
@@ -115,7 +116,7 @@ const tvOf_ = f => {
   return m ? { src: m[1], still: m[4] === 'jpg', n: +(m[3] || 1) } : null;
 };
 const tvName_ = (src, still, n) => 'tv_' + src + (still ? '~f' + n + '.jpg' : n > 1 ? '~' + n + '.mp4' : '.mp4');
-const LIB_KEY = 'lib16', WORK_KEY = 'work2';
+const LIB_KEY = 'lib17', WORK_KEY = 'work2';
 
 // Every file in the folder and its subfolders, with camera details. Files in the
 // TV clips folder are marked tvCopy.
@@ -153,7 +154,8 @@ function takenTimes_(all) {
     while (lo <= hi) { const mid = (lo + hi) >> 1; if (!best || Math.abs(ref[mid][0] - n) < Math.abs(best[0] - n)) best = ref[mid]; if (ref[mid][0] < n) lo = mid + 1; else hi = mid - 1; }
     return best && Math.abs(best[0] - n) <= 300 ? best[1] : null;
   };
-  const of = f => { const e = exif(f); if (e !== null) return e; const n = num(f), g = n !== null ? near(n) : null; return g !== null ? g : (Date.parse(f.createdTime || '') || null); };
+  const of = f => { if (tvCard_(f)) return null;   // a card: no time of its own (so each card is its own child on the TV)
+    const e = exif(f); if (e !== null) return e; const n = num(f), g = n !== null ? near(n) : null; return g !== null ? g : (Date.parse(f.createdTime || '') || null); };
   const out = {};
   all.forEach(f => { const m = tvOf_(f); out[f.id] = of(m && byId[m.src] ? byId[m.src] : f); });
   return out;
@@ -203,10 +205,6 @@ function library_() {
   };
   // which camera took it: two phones taking pictures at the same moment are two shots, not a burst
   const cam = f => { const m = f.imageMediaMetadata || {}; return (m.cameraMake || '') + ' ' + (m.cameraModel || ''); };
-  // the photo shoot being shown (ONLY_UPLOADS, see showChristmasPhotoshoot): every one of its photos is
-  // shown, so none of them is put together with another as a burst (a child's ten photos are ten on the TV)
-  const shoot = /^(\d{4}-\d{2}-\d{2})\.\.(\d{4}-\d{2}-\d{2})$/.exec(PropertiesService.getScriptProperties().getProperty('ONLY_UPLOADS') || '');
-  const whole = f => !!shoot && created_(f) >= dayNo_(shoot[1]) * 86400 + 6 * 3600 && created_(f) < (dayNo_(shoot[2]) + 1) * 86400 + 6 * 3600;
   const bestOf = (list, score) => {
     list.sort((a, b) => cam(a).localeCompare(cam(b)) || (when(a) || 0) - (when(b) || 0));
     const picks = [];
@@ -215,7 +213,7 @@ function library_() {
     list.forEach(f => {
       // the same shot: a burst or retake, a few seconds after the last one and within 10 seconds of the first
       const prev = group[group.length - 1], first = group[0];
-      const same = prev && !whole(f) && !whole(prev) && cam(f) === cam(prev) && when(f) !== null && when(prev) !== null && when(f) - when(prev) <= 3000 && when(f) - when(first) <= 10000;
+      const same = prev && cam(f) === cam(prev) && when(f) !== null && when(prev) !== null && when(f) - when(prev) <= 3000 && when(f) - when(first) <= 10000;
       if (prev && !same) flush();
       group.push(f);
     });
@@ -231,7 +229,7 @@ function library_() {
   try { hand = JSON.parse(PropertiesService.getScriptProperties().getProperty('PHOTO_GROUPS') || '{}') || {}; } catch (e) { hand = {}; }
   const handOf = f => { const m = (f.burst || [f]).find(x => hand[x.id] !== undefined); return m ? hand[m.id] : null; };
   const photos = bestOf(all.filter(f => isPhoto_(f) && (f.tvCopy ? stillOk(f) : (cameraShot_(f) || tvCard_(f)) && !(f.imageMediaMetadata && Math.max(f.imageMediaMetadata.width || 0, f.imageMediaMetadata.height || 0) < 1200))),
-    f => (f.starred ? 1e12 : 0) + Number(f.size || 0)).map(f => [f.id, added(f), f.starred ? 1 : 0, taken[f.id] || 0, handOf(f)]);
+    f => (f.starred ? 1e12 : 0) + Number(f.size || 0)).map(f => [f.id, added(f), f.starred ? 1 : 0, taken[f.id] || 0, handOf(f), tvCard_(f) ? 1 : 0]);
   // featured clips (see above): starred, from a starred video, or shot between two starred photos
   const imgNo = f => { const m = /IMG_(\d{3,})/i.exec(f.name || ''); return m ? +m[1] : null; };
   const starSet = all.filter(f => isPhoto_(f) && !f.tvCopy && f.starred && imgNo(f) !== null && taken[f.id]).map(f => [imgNo(f), taken[f.id]]).sort((a, b) => a[0] - b[0]);
@@ -289,7 +287,12 @@ function today_(date) {
     const start = (span ? dayNo_(span[1]) : n) * 86400 + 6 * 3600;                 // midnight in Grande Prairie
     const end = span ? (dayNo_(span[2]) + 1) * 86400 + 6 * 3600 : Infinity;      // and the midnight after the last day
     const turns = (ids, most) => { if (ids.length <= most) return ids; const s = (turn * Math.max(1, Math.floor(most / 2))) % ids.length; return ids.concat(ids).slice(s, s + most); };
-    const ph = lib.photos.filter(x => (x[1] || 0) >= start && (x[1] || 0) < end).sort((a, b) => b[1] - a[1]).map(x => x[0]);
+    const inSpan = x => (x[1] || 0) >= start && (x[1] || 0) < end;
+    // a photo shoot made into photo cards (see tvCard_): the cards, every one of them, mixed so one child's
+    // cards don't come one after another; the camera's own shots (retakes, the same photo again) stay off
+    const cards = span ? lib.photos.filter(x => x[5] && inSpan(x)) : [];
+    const ph = cards.length >= 2 ? cards.sort((a, b) => hash_(a[0] + n) - hash_(b[0] + n)).map(x => x[0])
+      : lib.photos.filter(inSpan).sort((a, b) => b[1] - a[1]).map(x => x[0]);
     const vi = lib.videos.filter(x => (x[4] || 0) >= start && (x[4] || 0) < end).sort((a, b) => (extra(a) - extra(b)) || (b[4] - a[4])).map(x => x[0]);
     const photos = turns(ph, ONLY_TODAY_PHOTOS);
     if (ph.length >= 2) return { day: n, onlyNew: true, photos, groups: groups_(photos, lib, true), focus: focus_(photos), videos: turns(vi, CLIPS_AT_ONCE),
@@ -394,8 +397,9 @@ function showOnlyTodaysUploads() {
   PropertiesService.getScriptProperties().setProperty('ONLY_NEW_DAY', Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd'));
 }
 // The same, with the uploads of other days: for the rest of today the TV shows only the Christmas
-// photo shoot (everything added to the folder from Dec 15, 2026 up to today), and nothing else.
-// Every photo of it is shown, also photos taken a second apart (see library_).
+// photo shoot (everything added to the folder from Dec 15, 2026 up to today), and nothing else. When
+// photo cards were made from it (see tvCard_), the TV shows the cards, every one of them, instead of
+// the camera's own shots.
 function showChristmasPhotoshoot() {
   const today = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
   PropertiesService.getScriptProperties().setProperty('ONLY_UPLOADS', '2026-12-15..' + today);
