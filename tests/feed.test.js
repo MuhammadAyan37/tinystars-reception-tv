@@ -386,13 +386,25 @@ check("only today's uploads: all of the day's photos go to the TV, not just 60",
 delete props.PHOTO_GROUPS;
 check('on a usual day each photo is its own group', (() => { const d = get({ date: '2026-12-04' }); return d.groups.length === d.photos.length && new Set(d.groups).size === d.photos.length; })());
 check('the next day the usual mix is back by itself', !get({ date: '2026-12-04' }).onlyNew);
+// the uploads of another day, shown today (the Christmas photo shoot): those and nothing else
+props.ONLY_NEW_DAY = '2026-12-04'; props.ONLY_UPLOADS = '2026-12-03..2026-12-03';
+{
+  const d = get({ date: '2026-12-04' });
+  check("another day's uploads: all of that day's photos, nothing from before", d.onlyNew === true && d.photos.length > 90 && d.photos.every(addedToday) && ['todayA', 'busy0'].every(id => d.photos.includes(id)), d.photos.length + ' photos');
+  check('...and only on the day it is set for', !get({ date: '2026-12-05' }).onlyNew);
+}
+run('showOnlyTodaysUploads')();
+check('showOnlyTodaysUploads goes back to just today\'s uploads', props.ONLY_NEW_DAY === '2026-12-03' && !props.ONLY_UPLOADS);
+run('showChristmasPhotoshoot')();
+check('showChristmasPhotoshoot sets the photo shoot days for today', props.ONLY_UPLOADS === '2026-12-15..2026-12-16' && props.ONLY_NEW_DAY === '2026-12-03');
+delete props.ONLY_UPLOADS; props.ONLY_NEW_DAY = '2026-12-03';
 const hide = drive.filter(f => !f.trashed && /^image\//.test(f.mimeType || '') && f.id !== 'todayA' && addedToday(f.id));
 hide.forEach(f => { f.trashed = true; });
 clearCache();
 check("with fewer than 2 of today's photos in, the usual mix stays on (the slide is never empty)", !get({ date: '2026-12-03' }).onlyNew);
 hide.forEach(f => { delete f.trashed; });
 run('showUsualMix')();
-check('showUsualMix switches it off', !props.ONLY_NEW_DAY);
+check('showUsualMix switches it off', !props.ONLY_NEW_DAY && !props.ONLY_UPLOADS);
 
 // the Christmas photo cards (no camera details, but made for the TV): shown; other pictures without camera details are not
 {
