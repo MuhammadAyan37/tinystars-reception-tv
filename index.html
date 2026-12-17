@@ -2307,7 +2307,9 @@ async function photoInfo(url) {
   const m = v.reduce((a, b) => a + b, 0) / 256;
   return { kind, hash: Uint8Array.from(v, t => t > m ? 1 : 0) };
 }
-const sameShot = h => { if (!h) return false; for (const o of moHash.values()) { let d = 0; for (let i = 0; i < 256 && d <= 6; i++) d += o[i] !== h[i]; if (d <= 6) return true; } return false; };
+// the same shot: a card and the photo in it (cropped and cleaned up a little, so nearly the same), or the
+// very same picture added twice; two photos taken a moment apart are both shown (every photo of the shoot)
+const sameShot = (h, card) => { if (!h) return false; for (const [u, o] of moHash) { const lim = isCardFile(u) !== card ? 6 : 1; let d = 0; for (let i = 0; i < 256 && d <= lim; i++) d += o[i] !== h[i]; if (d <= lim) return true; } return false; };
 // one card: an uploaded card as it is, any other photo inside the card frame (where the photo goes)
 function setCard(el, u) {
   const k = moKind.get(u) || "p", fr = el.querySelector(".mfr"), ph = el.querySelector(".mph");
@@ -2458,7 +2460,7 @@ async function addMoPhoto(id, next) {
     if (!moPhotoIds.has(id)) { URL.revokeObjectURL(url); return; }   // taken off while it was loading
     const info = await photoInfo(url).catch(() => ({ kind: "p", hash: null }));
     // an uploaded photo card only on a photo-card day; and the same shot only once (a card and its photo)
-    if (((info.kind === "P" || info.kind === "L") && !cardDay()) || sameShot(info.hash)) { URL.revokeObjectURL(url); return; }
+    if (((info.kind === "P" || info.kind === "L") && !cardDay()) || sameShot(info.hash, info.kind === "P" || info.kind === "L")) { URL.revokeObjectURL(url); return; }
     moKind.set(url, info.kind); if (info.hash) moHash.set(url, info.hash);
     moPhotoIds.set(id, url);
     setGroup(id, url);
