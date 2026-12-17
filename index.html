@@ -2287,33 +2287,43 @@ function cardSizes(list, W, H, gap) {
 }
 /* moments-picks:end */
 // Christmas photo cards (CONFIG.photoCards)
-const CARD_P = 1740 / 2436, CARD_L = 2244 / 1932;   // the keepsake card, and the wide one for group photos
-const CARD_WIN = { p: [114 / 1740, 114 / 2436, 1512 / 1740, 2016 / 2436], l: [114 / 2244, 114 / 1932, 2016 / 2244, 1512 / 1932] };   // where the photo sits on it
-const moKind = new Map(), moHash = new Map();   // picture -> "P"/"L" (an uploaded card), "p"/"l" (a photo, tall or wide); its fingerprint
+const CARD_P = 1740 / 2436, CARD_L = 2244 / 1932, CARD_W = 2244 / 1639;   // the keepsake card, the wide one for group photos, and a wider group card
+const CARD_WIN = { p: [114 / 1740, 114 / 2436, 1512 / 1740, 2016 / 2436], l: [114 / 2244, 114 / 1932, 2016 / 2244, 1512 / 1932], w: [114 / 2244, 114 / 1639, 2016 / 2244, 1219 / 1639] };   // where the photo sits on it
+const moKind = new Map(), moHash = new Map(), moGrey = new Map(), moAspect = new Map();   // picture -> "P"/"L" (an uploaded card), "p"/"l" (a photo, tall or wide); its fingerprints; its shape
 const cardDay = () => { const pc = C.photoCards, t = now().iso; return !!(pc && pc.from && t >= pc.from && t <= (pc.to || pc.from)); };
 const isCardFile = u => moKind.get(u) === "P" || moKind.get(u) === "L";
 // what a picture is, and a fingerprint of the photo in it (16 x 16 light and dark), to find two copies of the same shot
 async function photoInfo(url) {
   const im = new Image(); im.src = url; await im.decode();
   const W = im.naturalWidth, H = im.naturalHeight, r = W / H;
-  const kind = Math.abs(r - CARD_P) < 0.01 ? "P" : Math.abs(r - CARD_L) < 0.01 ? "L" : r > 1 ? "l" : "p";
-  if (!cardDay()) return { kind, hash: null };
-  const w = kind === "P" ? CARD_WIN.p : kind === "L" ? CARD_WIN.l : [0, 0, 1, 1];
+  const wider = Math.abs(r - CARD_W) < 0.01;
+  const kind = Math.abs(r - CARD_P) < 0.01 ? "P" : Math.abs(r - CARD_L) < 0.01 || wider ? "L" : r > 1 ? "l" : "p";
+  if (!cardDay()) return { kind, aspect: r, hash: null };
+  const w = kind === "P" ? CARD_WIN.p : kind === "L" ? (wider ? CARD_WIN.w : CARD_WIN.l) : [0, 0, 1, 1];
   const c = document.createElement("canvas"); c.width = c.height = 64;
   const g = c.getContext("2d"); g.imageSmoothingQuality = "high";
   g.drawImage(im, w[0] * W, w[1] * H, w[2] * W, w[3] * H, 0, 0, 64, 64);
   const px = g.getImageData(0, 0, 64, 64).data, v = new Float32Array(256);
   for (let y = 0; y < 64; y++) for (let x = 0; x < 64; x++) { const i = (y * 64 + x) * 4; v[(y >> 2) * 16 + (x >> 2)] += 0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2]; }
   const m = v.reduce((a, b) => a + b, 0) / 256;
-  return { kind, hash: Uint8Array.from(v, t => t > m ? 1 : 0) };
+  return { kind, aspect: r, hash: Uint8Array.from(v, t => t > m ? 1 : 0), grey: Uint8Array.from(v, t => Math.round(t / 16)) };
 }
 // the same shot: a card and the photo in it (cropped and cleaned up a little, so nearly the same), or the
-// very same picture added twice; two photos taken a moment apart are both shown (every photo of the shoot)
-const sameShot = (h, card) => { if (!h) return false; for (const [u, o] of moHash) { const lim = isCardFile(u) !== card ? 6 : 1; let d = 0; for (let i = 0; i < 256 && d <= lim; i++) d += o[i] !== h[i]; if (d <= lim) return true; } return false; };
+// very same picture added twice (light and dark of every spot all but equal); two cards of a moment apart,
+// even of the same child, are both shown (every card of the photo shoot)
+function sameShot(info) {
+  const card = info.kind === "P" || info.kind === "L", h = info.hash, gr = info.grey;
+  if (!h) return false;
+  for (const [u, o] of moHash) {
+    if (isCardFile(u) === card) { const g = moGrey.get(u); if (!g || !gr) continue; let d = 0; for (let i = 0; i < 256; i++) d += Math.abs(g[i] - gr[i]); if (d / 256 < 1) return true; }
+    else { let d = 0; for (let i = 0; i < 256 && d <= 6; i++) d += o[i] !== h[i]; if (d <= 6) return true; }
+  }
+  return false;
+}
 // one card: an uploaded card as it is, any other photo inside the card frame (where the photo goes)
 function setCard(el, u) {
   const k = moKind.get(u) || "p", fr = el.querySelector(".mfr"), ph = el.querySelector(".mph");
-  el.dataset.k = k;
+  el.dataset.k = k; el.dataset.a = moAspect.get(u) || "";
   if (k === "P" || k === "L") { fr.hidden = true; Object.assign(ph.style, { left: "0", top: "0", width: "100%", height: "100%" }); }
   else {
     const w = CARD_WIN[k === "l" ? "l" : "p"];
@@ -2325,7 +2335,8 @@ function setCard(el, u) {
 function layoutCards() {
   const g = $("moGrid"), els = [...g.querySelectorAll(".mcard")];
   const wide = el => el.dataset.k === "L" || el.dataset.k === "l";
-  const sizes = cardSizes(els.map(el => [wide(el) ? CARD_L : CARD_P, el.classList.contains("big") ? 1 : 0.84]), g.clientWidth - 40, g.clientHeight, 56);
+  const shape = el => (el.dataset.k === "P" || el.dataset.k === "L") && +el.dataset.a > 0 ? +el.dataset.a : wide(el) ? CARD_L : CARD_P;   // an uploaded card in its own shape
+  const sizes = cardSizes(els.map(el => [shape(el), el.classList.contains("big") ? 1 : 0.84]), g.clientWidth - 40, g.clientHeight, 56);
   els.forEach((el, i) => { el.style.width = sizes[i][0] + "px"; el.style.height = sizes[i][1] + "px"; });
 }
 function renderCards() {
@@ -2460,8 +2471,8 @@ async function addMoPhoto(id, next) {
     if (!moPhotoIds.has(id)) { URL.revokeObjectURL(url); return; }   // taken off while it was loading
     const info = await photoInfo(url).catch(() => ({ kind: "p", hash: null }));
     // an uploaded photo card only on a photo-card day; and the same shot only once (a card and its photo)
-    if (((info.kind === "P" || info.kind === "L") && !cardDay()) || sameShot(info.hash, info.kind === "P" || info.kind === "L")) { URL.revokeObjectURL(url); return; }
-    moKind.set(url, info.kind); if (info.hash) moHash.set(url, info.hash);
+    if (((info.kind === "P" || info.kind === "L") && !cardDay()) || sameShot(info)) { URL.revokeObjectURL(url); return; }
+    moKind.set(url, info.kind); if (info.hash) moHash.set(url, info.hash); if (info.grey) moGrey.set(url, info.grey); if (info.aspect) moAspect.set(url, info.aspect);
     moPhotoIds.set(id, url);
     setGroup(id, url);
     // a new upload goes next in line, so it's on screen the next time the slide comes round
@@ -2495,7 +2506,7 @@ setInterval(async () => {
   if (wantP.size) for (const [id, url] of [...moPhotoIds]) if (!wantP.has(id)) {
     moPhotoIds.delete(id);
     const i = url ? moPhotos.indexOf(url) : -1; if (i >= 0) { moPhotos.splice(i, 1); if (i < moShown % (moPhotos.length + 1)) moShown--; URL.revokeObjectURL(url); }
-    if (url) { moKind.delete(url); moHash.delete(url); }
+    if (url) { moKind.delete(url); moHash.delete(url); moGrey.delete(url); moAspect.delete(url); }
   }
   for (const [id, url] of [...moClipIds]) if (!wantC.has(id)) {
     moClipIds.delete(id);
