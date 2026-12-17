@@ -115,7 +115,7 @@ const tvOf_ = f => {
   return m ? { src: m[1], still: m[4] === 'jpg', n: +(m[3] || 1) } : null;
 };
 const tvName_ = (src, still, n) => 'tv_' + src + (still ? '~f' + n + '.jpg' : n > 1 ? '~' + n + '.mp4' : '.mp4');
-const LIB_KEY = 'lib15', WORK_KEY = 'work2';
+const LIB_KEY = 'lib16', WORK_KEY = 'work2';
 
 // Every file in the folder and its subfolders, with camera details. Files in the
 // TV clips folder are marked tvCopy.
@@ -203,6 +203,10 @@ function library_() {
   };
   // which camera took it: two phones taking pictures at the same moment are two shots, not a burst
   const cam = f => { const m = f.imageMediaMetadata || {}; return (m.cameraMake || '') + ' ' + (m.cameraModel || ''); };
+  // the photo shoot being shown (ONLY_UPLOADS, see showChristmasPhotoshoot): every one of its photos is
+  // shown, so none of them is put together with another as a burst (a child's ten photos are ten on the TV)
+  const shoot = /^(\d{4}-\d{2}-\d{2})\.\.(\d{4}-\d{2}-\d{2})$/.exec(PropertiesService.getScriptProperties().getProperty('ONLY_UPLOADS') || '');
+  const whole = f => !!shoot && created_(f) >= dayNo_(shoot[1]) * 86400 + 6 * 3600 && created_(f) < (dayNo_(shoot[2]) + 1) * 86400 + 6 * 3600;
   const bestOf = (list, score) => {
     list.sort((a, b) => cam(a).localeCompare(cam(b)) || (when(a) || 0) - (when(b) || 0));
     const picks = [];
@@ -211,7 +215,7 @@ function library_() {
     list.forEach(f => {
       // the same shot: a burst or retake, a few seconds after the last one and within 10 seconds of the first
       const prev = group[group.length - 1], first = group[0];
-      const same = prev && cam(f) === cam(prev) && when(f) !== null && when(prev) !== null && when(f) - when(prev) <= 3000 && when(f) - when(first) <= 10000;
+      const same = prev && !whole(f) && !whole(prev) && cam(f) === cam(prev) && when(f) !== null && when(prev) !== null && when(f) - when(prev) <= 3000 && when(f) - when(first) <= 10000;
       if (prev && !same) flush();
       group.push(f);
     });
@@ -390,10 +394,29 @@ function showOnlyTodaysUploads() {
   PropertiesService.getScriptProperties().setProperty('ONLY_NEW_DAY', Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd'));
 }
 // The same, with the uploads of other days: for the rest of today the TV shows only the Christmas
-// photo shoot (everything added to the folder on Dec 15 and 16, 2026), and nothing else.
+// photo shoot (everything added to the folder from Dec 15, 2026 up to today), and nothing else.
+// Every photo of it is shown, also photos taken a second apart (see library_).
 function showChristmasPhotoshoot() {
-  PropertiesService.getScriptProperties().setProperty('ONLY_UPLOADS', '2026-12-15..2026-12-16');
-  PropertiesService.getScriptProperties().setProperty('ONLY_NEW_DAY', Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd'));
+  const today = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
+  PropertiesService.getScriptProperties().setProperty('ONLY_UPLOADS', '2026-12-15..' + today);
+  PropertiesService.getScriptProperties().setProperty('ONLY_NEW_DAY', today);
+  CacheService.getScriptCache().remove(LIB_KEY);
+}
+// Which photos of the photo shoot are in the folder, and whether each one goes to the TV: one line
+// per photo (name, when it was added, size, camera photo or card), in the log.
+function photoshootReport() {
+  const props = PropertiesService.getScriptProperties(), today = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
+  const span = /^(\d{4}-\d{2}-\d{2})\.\.(\d{4}-\d{2}-\d{2})$/.exec(props.getProperty('ONLY_UPLOADS') || '') || [null, '2026-12-15', today];
+  const start = dayNo_(span[1]) * 86400 + 6 * 3600, end = (dayNo_(span[2]) + 1) * 86400 + 6 * 3600;
+  CacheService.getScriptCache().remove(LIB_KEY);
+  const used = {};
+  library_().photos.forEach(x => { used[x[0]] = 1; });
+  const rows = allFiles_().filter(f => !f.tvCopy && isPhoto_(f) && created_(f) >= start && created_(f) < end)
+    .sort((a, b) => String(a.name).localeCompare(String(b.name), 'en', { numeric: true }))
+    .map(f => { const m = f.imageMediaMetadata || {}; return [f.name, Utilities.formatDate(new Date(created_(f) * 1000), TZ, 'MM-dd HH:mm'), (m.width || 0) + 'x' + (m.height || 0),
+      cameraShot_(f) ? 'camera' : tvCard_(f) ? 'card' : 'no camera details', used[f.id] ? 'shown' : 'LEFT OUT', f.id].join(' | '); });
+  Logger.log(rows.length + ' photos added ' + span[1] + ' to ' + span[2] + ': ' + rows.filter(r => / \| shown \| /.test(r)).length + ' shown, ' + rows.filter(r => /LEFT OUT/.test(r)).length + ' left out');
+  for (let i = 0; i < rows.length; i += 40) Logger.log('\n' + rows.slice(i, i + 40).join('\n'));
 }
 function showUsualMix() {
   PropertiesService.getScriptProperties().deleteProperty('ONLY_NEW_DAY');
