@@ -277,13 +277,16 @@ function today_(date) {
   const turn = hour * 2 + (min >= 30 ? 1 : 0);         // a new turn every half hour
   // among new clips, every video's first clip comes before the extra clips of long videos
   const extra = x => /~\d\.mp4$/.test(String(x[1] || '')) ? 1 : 0;
-  // a day of only that day's uploads (see showOnlyTodaysUploads): nothing else, no stars, no daily mix
-  const only = PropertiesService.getScriptProperties().getProperty('ONLY_NEW_DAY');
+  // a day of only that day's uploads (see showOnlyTodaysUploads): nothing else, no stars, no daily mix;
+  // or of the uploads of other days (ONLY_UPLOADS "yyyy-MM-dd..yyyy-MM-dd": see showChristmasPhotoshoot)
+  const props = PropertiesService.getScriptProperties(), only = props.getProperty('ONLY_NEW_DAY');
   if (only && /^\d{4}-\d{2}-\d{2}$/.test(only) && dayNo_(only) === n) {
-    const start = n * 86400 + 6 * 3600;               // midnight in Grande Prairie
+    const span = /^(\d{4}-\d{2}-\d{2})\.\.(\d{4}-\d{2}-\d{2})$/.exec(props.getProperty('ONLY_UPLOADS') || '');
+    const start = (span ? dayNo_(span[1]) : n) * 86400 + 6 * 3600;                 // midnight in Grande Prairie
+    const end = span ? (dayNo_(span[2]) + 1) * 86400 + 6 * 3600 : Infinity;      // and the midnight after the last day
     const turns = (ids, most) => { if (ids.length <= most) return ids; const s = (turn * Math.max(1, Math.floor(most / 2))) % ids.length; return ids.concat(ids).slice(s, s + most); };
-    const ph = lib.photos.filter(x => (x[1] || 0) >= start).sort((a, b) => b[1] - a[1]).map(x => x[0]);
-    const vi = lib.videos.filter(x => (x[4] || 0) >= start).sort((a, b) => (extra(a) - extra(b)) || (b[4] - a[4])).map(x => x[0]);
+    const ph = lib.photos.filter(x => (x[1] || 0) >= start && (x[1] || 0) < end).sort((a, b) => b[1] - a[1]).map(x => x[0]);
+    const vi = lib.videos.filter(x => (x[4] || 0) >= start && (x[4] || 0) < end).sort((a, b) => (extra(a) - extra(b)) || (b[4] - a[4])).map(x => x[0]);
     const photos = turns(ph, ONLY_TODAY_PHOTOS);
     if (ph.length >= 2) return { day: n, onlyNew: true, photos, groups: groups_(photos, lib, true), focus: focus_(photos), videos: turns(vi, CLIPS_AT_ONCE),
       counts: { files: lib.total, bestPhotos: lib.photos.length, bestVideos: lib.videos.length, newPhotos: ph.length, newClips: vi.length, featuredPhotos: 0, featuredClips: 0, videoSizes: lib.videoSizes } };
@@ -383,10 +386,18 @@ function saveFaces_(body) {
 // the usual mix by itself. Until at least 2 of that day's photos are in, the usual mix stays on, so
 // the slide is never empty. Running TVs switch within 20 minutes; showUsualMix() undoes it early.
 function showOnlyTodaysUploads() {
+  PropertiesService.getScriptProperties().deleteProperty('ONLY_UPLOADS');
+  PropertiesService.getScriptProperties().setProperty('ONLY_NEW_DAY', Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd'));
+}
+// The same, with the uploads of other days: for the rest of today the TV shows only the Christmas
+// photo shoot (everything added to the folder on Dec 15 and 16, 2026), and nothing else.
+function showChristmasPhotoshoot() {
+  PropertiesService.getScriptProperties().setProperty('ONLY_UPLOADS', '2026-12-15..2026-12-16');
   PropertiesService.getScriptProperties().setProperty('ONLY_NEW_DAY', Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd'));
 }
 function showUsualMix() {
   PropertiesService.getScriptProperties().deleteProperty('ONLY_NEW_DAY');
+  PropertiesService.getScriptProperties().deleteProperty('ONLY_UPLOADS');
 }
 
 function inLibrary_(id, kind) { return library_()[kind].some(x => x[0] === id); }
