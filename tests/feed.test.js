@@ -397,20 +397,26 @@ run('showOnlyTodaysUploads')();
 check('showOnlyTodaysUploads goes back to just today\'s uploads', props.ONLY_NEW_DAY === '2026-12-03' && !props.ONLY_UPLOADS);
 run('showChristmasPhotoshoot')();
 check('showChristmasPhotoshoot sets the photo shoot days, up to today', props.ONLY_UPLOADS === '2026-12-15..2026-12-03' && props.ONLY_NEW_DAY === '2026-12-03');
-// the photo shoot: every photo of it is shown, also ones taken a second apart (no bursts), and the report lists them
-props.ONLY_NEW_DAY = '2026-12-03'; props.ONLY_UPLOADS = '2026-12-02..2026-12-03';
+// the photo shoot made into photo cards: the TV gets the cards, every one of them (also two cards of the same
+// moment), each its own child, and not the camera's shots; without cards the camera's shots as before
+props.ONLY_NEW_DAY = '2026-12-17'; props.ONLY_UPLOADS = '2026-12-16..2026-12-17';
 {
-  const t0 = Date.parse('2026-12-03T17:00:00Z'), shot = (id, s) => { const f = photo(id, 'IMG_' + id + '.HEIC', 0.05, true); f.imageMediaMetadata.cameraModel = 'iPhone 16'; f.imageMediaMetadata.time = new Date(t0 + s * 1000).toISOString().slice(0, 19).replace(/-/g, ':').replace('T', ' '); return f; };
-  shot('0901', 0); shot('0902', 1); shot('0903', 1); shot('0904', 2);
+  const at = '2026-12-17T18:00:00Z';
+  const card = (id, name, w, h) => { const f = photo(id, name, 0.05, false); f.imageMediaMetadata.width = w; f.imageMediaMetadata.height = h; f.createdTime = at; return f; };
+  const shot = (id, s) => { const f = photo(id, 'IMG_' + id + '.HEIC', 0.05, true); f.createdTime = at; f.imageMediaMetadata.cameraModel = 'iPhone 16'; f.imageMediaMetadata.time = '2026:12:17 11:00:0' + s; return f; };
+  shot('0899', 0); shot('0900', 1); shot('0898', 9);
+  card('cardA', 'IMG_0901.JPG', 1740, 2436); card('cardB', 'IMG_0902.JPG', 1740, 2436); card('cardTv', 'Tiny Stars Christmas photo 93.jpg', 1143, 1600); card('groupTv', 'Tiny Stars Christmas group photo 19.jpg', 1600, 1378);
   clearCache();
-  const d = get({ date: '2026-12-03' });
-  check('the photo shoot: photos taken a second apart are all shown', ['IMG_0901', 'IMG_0902', 'IMG_0903', 'IMG_0904'].every(n => d.photos.includes(drive.find(f => f.name === n + '.HEIC').id)), d.photos.length + ' photos');
+  const d = get({ date: '2026-12-17' }), ids = ['cardA', 'cardB', 'cardTv', 'groupTv'];
+  check('the photo shoot as cards: every card goes to the TV, and not the camera\'s shots', d.onlyNew && d.photos.length === 4 && ids.every(id => d.photos.includes(id)), d.photos.join(' '));
+  check('...each card its own child (not the time of the camera photo with the nearest number)', new Set(d.groups).size === 4, d.groups.join(' '));
   logs.length = 0; run('photoshootReport')();
-  check('the photo shoot report lists each photo and whether it is shown', logs.some(l => /photos added 2026-12-02 to 2026-12-03: \d+ shown/.test(l)) && logs.some(l => /IMG_0903\.HEIC \| .* \| camera \| shown \|/.test(l)), logs[0]);
-  delete props.ONLY_UPLOADS; clearCache();
-  const u = get({ date: '2026-12-03' });
-  check('...and on other days photos taken a second apart are one shot again', ['IMG_0901', 'IMG_0902', 'IMG_0903', 'IMG_0904'].filter(n => u.photos.includes(drive.find(f => f.name === n + '.HEIC').id)).length === 1);
-  drive.filter(f => /^IMG_090[1-4]\.HEIC$/.test(f.name)).forEach(f => { f.trashed = true; }); clearCache();
+  check('the photo shoot report lists each photo and whether it is shown', logs.some(l => /photos added 2026-12-16 to 2026-12-17: \d+ shown/.test(l)) && logs.some(l => /IMG_0901\.JPG \| .* \| card \| shown \|/.test(l)), logs[0]);
+  drive.filter(f => ids.includes(f.id)).forEach(f => { f.trashed = true; }); clearCache();
+  const raw = get({ date: '2026-12-17' });
+  check('...and without cards, the camera photos of those days (a burst as one shot)', raw.onlyNew && raw.photos.length === 2 && raw.photos.includes('0898'), raw.photos.join(' '));
+  drive.filter(f => ['0898', '0899', '0900'].includes(f.id)).forEach(f => { f.trashed = true; });
+  delete props.ONLY_UPLOADS; props.ONLY_NEW_DAY = '2026-12-03'; clearCache();
 }
 delete props.ONLY_UPLOADS; props.ONLY_NEW_DAY = '2026-12-03';
 const hide = drive.filter(f => !f.trashed && /^image\//.test(f.mimeType || '') && f.id !== 'todayA' && addedToday(f.id));
@@ -425,7 +431,7 @@ check('showUsualMix switches it off', !props.ONLY_NEW_DAY && !props.ONLY_UPLOADS
 {
   const card = run('tvCard_'), at = '2026-12-16T15:00:00Z', before = '2026-12-10T15:00:00Z';
   const f = (name, w, h, created) => ({ name, mimeType: 'image/jpeg', createdTime: created || at, imageMediaMetadata: { width: w, height: h } });
-  check('a photo card (1740 x 2436, or a 2244 x 1932 group card) is shown', card(f('IMG_0677.JPG', 1740, 2436)) && card(f('Tiny Stars Christmas group photo 4.jpg', 2244, 1932)));
+  check('a photo card (1740 x 2436, or a 2244 x 1932 group card, or either at the TV\'s size) is shown', card(f('IMG_0677.JPG', 1740, 2436)) && card(f('Tiny Stars Christmas group photo 4.jpg', 2244, 1932)) && card(f('Tiny Stars Christmas photo 93.jpg', 1143, 1600)) && card(f('Tiny Stars Christmas group photo 4.jpg', 1600, 1378)) && card(f('IMG_0921.JPG', 2244, 1639)) && card(f('Tiny Stars Christmas group photo 19.jpg', 1600, 1169)));
   check('...but not a screenshot, a photo without camera details, another size or a card-sized picture from before',
     !card(f('IMG_0678.PNG', 1740, 2436)) && !card(f('IMG_0679.JPG', 1512, 2016)) && !card(f('IMG_0680.JPG', 1179, 2556)) && !card(f('IMG_0232.JPG', 1740, 2436, before)));
 }
