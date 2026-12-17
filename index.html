@@ -25,7 +25,7 @@ const CONFIG = {
   timeZone: "America/Regina",
   slideSeconds: 15,                // how long each slide stays up
   slideSecondsFor: { story: 30, moments: 36, christmas: 20, holidays: 25 },  // slides that need longer (the story gets 30 seconds so kids can finish reading; moments plays 9 clips of 4 s)
-  slides: ["welcome", "christmas", "birthday", "menu", "about", "moments", "dates", "holidays", "learning"], // order; remove one to hide it ("christmas" and "holidays" only show in the Christmas season, and "holidays" takes the place of "learning" then). Story time is switched off: add "story" after "menu" to bring it back
+  slides: ["welcome", "christmas", "birthday", "menu", "about", "countdown", "moments", "dates", "holidays", "learning"], // order; remove one to hide it ("christmas" and "holidays" only show in the Christmas season, and "holidays" takes the place of "learning" then; "countdown" only until Christmas Eve). Story time is switched off: add "story" after "menu" to bring it back
   showSampleNotes: true,           // small "sample content" line on sections marked sample: true
   autoReloadHour: 3,               // reloads once a day at 3 AM to pick up your edits (null = off)
 
@@ -300,19 +300,21 @@ const CONFIG = {
   // From the December 2026 festivities calendar. In the Christmas season (christmas above) this slide
   // takes the place of "Weekly learning & themes". join: true marks the days families are invited.
   // icon: globe, star, curtain, moon, sweater, house, cookie, movie, music, tree, gift, heart.
+  // short: the name on the Christmas countdown's timeline (the countdown slide: big "sleeps until
+  // Christmas", these days along the bottom and four of today's photos in gold ornaments).
   holidays: {
     title: "Holidays at Tiny Stars",
     design: "block",   // this page always shows in this look (block = deep green); "" to follow the day's look
     days: [
-      { date: "2026-12-14", icon: "globe",   title: "Holidays Around the World Kickoff", text: "Swedish Lucia parade (Dec 13). Count lights in a menorah photo for Hanukkah (Dec 4–12)." },
-      { date: "2026-12-15", icon: "star",    title: "Filipino Parol Stars",      text: "Make paper stars inspired by Filipino Christmas lanterns." },
-      { date: "2026-12-16", icon: "curtain", title: "Las Posadas Puppet Show",   text: "Act out welcoming guests. Mexico’s Las Posadas runs Dec 16–24." },
-      { date: "2026-12-17", icon: "moon",    title: "Solstice Stories & Art",    text: "Make paper art for Dongzhi (China) and Yaldā/Chella (Iran and Afghanistan)." },
-      { date: "2026-12-18", icon: "sweater", title: "Ugly Sweater Day",          text: "Wear your silliest sweater!", join: true },
-      { date: "2026-12-21", icon: "house",   title: "Gingerbread House Day",     text: "We’ll build and decorate little gingerbread houses together." },
-      { date: "2026-12-22", icon: "cookie",  title: "Holiday Cookie Decorating", text: "", join: true },
-      { date: "2026-12-23", icon: "movie",   title: "Pajama Movie Day",          text: "Come in your PJs! A short movie for preschoolers and cozy stories for younger rooms." },
-      { date: "2026-12-24", icon: "music",   title: "Holiday Party Day",         text: "Wear a Christmas hat and come ready to dance!" }
+      { date: "2026-12-14", icon: "globe",   short: "Around the World", title: "Holidays Around the World Kickoff", text: "Swedish Lucia parade (Dec 13). Count lights in a menorah photo for Hanukkah (Dec 4–12)." },
+      { date: "2026-12-15", icon: "star",    short: "Parol Stars", title: "Filipino Parol Stars",      text: "Make paper stars inspired by Filipino Christmas lanterns." },
+      { date: "2026-12-16", icon: "curtain", short: "Posadas Puppets", title: "Las Posadas Puppet Show",   text: "Act out welcoming guests. Mexico’s Las Posadas runs Dec 16–24." },
+      { date: "2026-12-17", icon: "moon",    short: "Solstice Stories & Art", title: "Solstice Stories & Art",    text: "Make paper art for Dongzhi (China) and Yaldā/Chella (Iran and Afghanistan)." },
+      { date: "2026-12-18", icon: "sweater", short: "Ugly Sweater Day", title: "Ugly Sweater Day",          text: "Wear your silliest sweater!", join: true },
+      { date: "2026-12-21", icon: "house",   short: "Gingerbread Houses", title: "Gingerbread House Day",     text: "We’ll build and decorate little gingerbread houses together." },
+      { date: "2026-12-22", icon: "cookie",  short: "Cookie Decorating", title: "Holiday Cookie Decorating", text: "", join: true },
+      { date: "2026-12-23", icon: "movie",   short: "Pajama Movie Day", title: "Pajama Movie Day",          text: "Come in your PJs! A short movie for preschoolers and cozy stories for younger rooms." },
+      { date: "2026-12-24", icon: "music",   short: "Holiday Party", title: "Holiday Party Day",         text: "Wear a Christmas hat and come ready to dance!" }
     ],
     closed: { from: "2026-12-25", to: "2027-01-01", back: "2027-01-04" },
     notes: [
@@ -399,7 +401,7 @@ const CONFIG = {
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Fredoka:wght@500;600&family=Fraunces:opsz,wght@9..144,600&family=Nunito:wght@500;600;700;800&family=Sora:wght@500;600;700&family=Outfit:wght@400;500;600;700&family=Caveat:wght@600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Fredoka:wght@500;600&family=Fraunces:opsz,wght@9..144,600&family=Nunito:wght@500;600;700;800&family=Sora:wght@500;600;700&family=Outfit:wght@400;500;600;700&family=Caveat:wght@600&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&display=swap" rel="stylesheet">
 <style>
 /* VOICE: calm, warm boutique childcare — a hotel-lobby welcome, not a cartoon.
    IDEA: a quiet night sky over the reception desk; Tiny Stars' gold and berry shine only where it matters.
@@ -1140,6 +1142,40 @@ body{--xr:#FF6B6B}
 @keyframes xpol{from{transform:rotate(calc(var(--r) - 1.4deg))}to{transform:rotate(calc(var(--r) + 1.4deg))}}
 .xmgifts{position:absolute;right:0;bottom:0;width:560px;height:210px;filter:drop-shadow(0 16px 22px rgba(0,0,0,.3))}
 .xmpols{position:absolute;inset:0}
+/* ---------- Christmas countdown slide (until Christmas Eve): red velvet, a big number, photo ornaments, the holiday days ---------- */
+body.cdon #stage{background:radial-gradient(900px 640px at 50% 44%,#B0222C 0%,#8A1520 45%,#5C0C15 100%)}
+body.cdon #sky{display:none}
+body.cdon #xglow{opacity:.45}
+body.cdon .chip.xcount{display:none}
+.scd{position:relative;height:100%;color:#FBEFDC}
+.cdorn{position:absolute;top:-34px;display:flex;flex-direction:column;align-items:center;transform-origin:50% 0;animation:xsw 5.5s ease-in-out infinite;z-index:1}
+.cdorn em{display:block;width:2px;background:linear-gradient(#E9C27A,rgba(233,194,122,.7))}
+.cdorn s{display:block;width:30px;height:16px;margin-top:-1px;border-radius:4px 4px 2px 2px;background:linear-gradient(#F3D79C,#B78B3C)}
+.cdorn .ball{margin-top:-2px;padding:8px;border-radius:50%;background:linear-gradient(145deg,#F6DC9F,#B8863A);box-shadow:0 20px 34px rgba(0,0,0,.38)}
+.cdorn .ph{position:relative;border-radius:50%;overflow:hidden;background:#6E1019}
+.cdorn .ph i{position:absolute;inset:0;background-repeat:no-repeat;transition:opacity .9s ease}
+.cdmid{position:absolute;left:0;right:0;top:4px;text-align:center}
+.cdmid .k{font-size:20px;font-weight:600;letter-spacing:.32em;text-transform:uppercase;color:#E9C27A}
+.cdmid .big{font-family:"Cormorant Garamond",Georgia,serif;font-weight:500;font-size:330px;line-height:.78;margin-top:30px;text-shadow:0 20px 60px rgba(0,0,0,.35)}
+.cdmid .sub{font-family:"Cormorant Garamond",Georgia,serif;font-style:italic;font-weight:500;font-size:64px;line-height:1.1;margin-top:10px}
+.cdmid .fam{margin-top:20px;font-size:25px;color:rgba(251,239,220,.78)}
+.cdmid .fam b{color:#FBEFDC;font-weight:700}
+.cdl{position:absolute;left:110px;right:110px;top:596px;height:200px}
+.cdl .ln{position:absolute;left:0;right:0;top:28px;height:2px;background:rgba(251,239,220,.25)}
+.cdl .ln b{position:absolute;left:0;top:0;height:2px;background:#E9C27A}
+.cdl .ds{position:absolute;inset:0;display:flex;justify-content:space-between}
+.cdl .d{width:0;position:relative;text-align:center}
+.cdl .d>*{position:absolute;left:50%;transform:translateX(-50%)}
+.cdl .d i{top:20px;width:18px;height:18px;border-radius:50%;background:#7A121C;border:2px solid rgba(251,239,220,.45)}
+.cdl .d.past i{background:#E9C27A;border-color:#E9C27A}
+.cdl .d.now i{top:14px;width:30px;height:30px;background:#FBEFDC;border:5px solid #E9C27A;box-shadow:0 0 0 8px rgba(233,194,122,.25)}
+.cdl .d b{top:56px;font-family:"Cormorant Garamond",Georgia,serif;font-weight:600;font-size:42px;line-height:1}
+.cdl .d span{top:102px;width:170px;font-size:17px;line-height:1.25;color:rgba(251,239,220,.72)}
+.cdl .d.past span{color:rgba(251,239,220,.5)}
+.cdl .d.now b{color:#E9C27A}
+.cdl .d.now span{color:#FBEFDC;font-weight:700}
+.cdl .d.xm b{color:#E9C27A;font-size:50px;top:50px}
+@media (prefers-reduced-motion:reduce){.cdorn{animation:none!important}}
 /* baubles hanging from the garland */
 .xbb{position:absolute;z-index:3;display:flex;flex-direction:column;align-items:center;pointer-events:none;transform-origin:50% 0;animation:xsw 5s ease-in-out infinite}
 .xbb i{display:block;width:2px;background:rgba(245,196,81,.85)}
@@ -1249,6 +1285,20 @@ body.xmas.d-spotlight :is(.s1top .photo,.mt,.abr .photo){box-shadow:0 22px 50px 
           </div>
         </div>
         <div class="xmr" id="xmPics"></div>
+      </div>
+    </section>
+
+    <!-- Christmas countdown (only in the Christmas season, until Christmas Eve) -->
+    <section class="slide" data-key="countdown">
+      <div class="scd">
+        <div id="cdOrns"></div>
+        <div class="cdmid">
+          <div class="k">Christmas at Tiny Stars</div>
+          <div class="big num" id="cdNum"></div>
+          <div class="sub" id="cdSub"></div>
+          <div class="fam" id="cdFam"></div>
+        </div>
+        <div class="cdl"><div class="ln"><b id="cdFill"></b></div><div class="ds" id="cdDays"></div></div>
       </div>
     </section>
 
@@ -1908,6 +1958,8 @@ function applyDesign(t) {
   let d = designFor(t, C.design, asked);
   // the holidays page keeps its own look (CONFIG.holidays.design), unless ?design= asks for another
   if (!asked && curKey === "holidays" && C.holidays && DESIGNS.includes(C.holidays.design)) d = C.holidays.design;
+  if (!asked && curKey === "countdown") d = "night";   // the countdown has its own red velvet look, with light text
+  document.body.classList.toggle("cdon", curKey === "countdown");
   DESIGNS.forEach(n => document.body.classList.toggle("d-" + n, n === d && n !== "night"));
   document.body.dataset.design = d;
 }
@@ -1995,7 +2047,8 @@ paintIcons(document);
 /* ---------- slideshow: crossfade, progress dots, pause / skip ---------- */
 const all = [...document.querySelectorAll(".slide")];
 const HOLS = XMAS && !!(C.holidays && C.holidays.days && C.holidays.days.length);
-const slides = C.slides.filter(k => (k !== "christmas" || XMAS) && (k !== "holidays" || HOLS) && (k !== "learning" || !HOLS || !C.slides.includes("holidays"))).map(k => all.find(s => s.dataset.key === k)).filter(Boolean);
+const CDOWN = HOLS && cdSleeps(now()) >= 1;   // the countdown: in the Christmas season, until Christmas Eve
+const slides = C.slides.filter(k => (k !== "christmas" || XMAS) && (k !== "holidays" || HOLS) && (k !== "countdown" || CDOWN) && (k !== "learning" || !HOLS || !C.slides.includes("holidays"))).map(k => all.find(s => s.dataset.key === k)).filter(Boolean);
 all.forEach(s => { if (!slides.includes(s)) s.remove(); });
 $("dots").innerHTML = slides.map((s, i) => `<button tabindex="-1" aria-label="Show slide ${i + 1}"><i></i></button>`).join("");
 const dots = [...$("dots").children];
@@ -2016,6 +2069,7 @@ function show(n, dir = 1) {
   headerRight(now(), openStatus(now()));
   if (curKey === "story") renderStory(now(), true);   // a new story every 10 minutes
   if (curKey === "christmas") { try { renderXmasSlide(now()); } catch (e) {} }   // new photos on every visit
+  if (curKey === "countdown") { try { renderCountdown(now()); } catch (e) {} }    // new photos on every visit
   if (curKey === "moments" && moPhotos.length) renderMoments();   // new photos on every visit
   const mv = $("moVid");
   if (mv) { if (curKey === "moments") mv.play().catch(() => {}); else mv.pause(); }
@@ -2480,6 +2534,87 @@ function buildXmasSlide() {
     <div class="xmpols"></div>
     <svg class="xmgifts" viewBox="0 0 560 210">${gift(20, 112, 150, 98, "#C62828", "#F5C451") + gift(190, 62, 128, 148, "#1F7A4A", "#FFFDF9") + gift(338, 122, 112, 88, "#F5C451", "#C62828") + gift(468, 146, 78, 64, "#3F51B5", "#F5C451")}</svg>`;
 }
+/* countdown-pick:start (tests/countdown.test.js runs this part on its own) */
+// sleeps until Christmas (0 on Christmas Day and after, in December; nothing outside December)
+function cdSleeps(t) { return t.m === 12 ? Math.max(0, Math.round((Date.UTC(t.y, 11, 25) - Date.UTC(t.y, t.m - 1, t.d)) / 864e5)) : 0; }
+// the days on the timeline: the holiday activities, then Christmas Day; each one past, today or still to come
+function cdDays(t, H) {
+  const days = ((H && H.days) || []).map(x => ({ date: x.date, label: x.short || x.title, join: !!x.join, title: x.title }));
+  days.push({ date: `${t.y}-12-25`, label: "Merry Christmas!", xm: true });
+  return days.map(x => Object.assign(x, { state: x.date < t.iso ? "past" : x.date === t.iso ? "now" : "" }));
+}
+// how far the gold line goes (0 to 1): to today's day, or halfway to the next one between days
+function cdFill(days) {
+  const n = days.length; if (n < 2) return 0;
+  const i = days.findIndex(x => x.state === "now"); if (i >= 0) return i / (n - 1);
+  const past = days.filter(x => x.state === "past").length;
+  return past === 0 ? 0 : past >= n ? 1 : (past - 0.5) / (n - 1);
+}
+// the line under the countdown: the next day families are invited to, or when the centre closes
+function cdFamilies(t, H, DAYNAME, MON) {
+  const nx = ((H && H.days) || []).find(x => x.join && x.date >= t.iso);
+  if (nx) {
+    const n = Math.round((Date.parse(nx.date + "T12:00:00Z") - Date.UTC(t.y, t.m - 1, t.d, 12)) / 864e5);
+    const d = new Date(nx.date + "T12:00:00Z"), when = n === 0 ? "today" : n === 1 ? "tomorrow" : n < 7 ? "on " + DAYNAME[d.getUTCDay()] : `on ${MON[d.getUTCMonth()].slice(0, 3)} ${d.getUTCDate()}`;
+    return { when, title: nx.title };
+  }
+  const c = H && H.closed;
+  return c ? { closed: c } : null;
+}
+// the crop for a photo in a round ornament of size D: around the faces when the feed knows them,
+// otherwise the middle of the photo a little above centre (where a child by the tree sits)
+function cdCrop(focus, iw, ih, D) {
+  let cx = 0.5, cy = 0.45, s = Math.max(D / iw, D / ih) * (iw < ih ? 1.45 : 1);
+  if (focus && focus.length >= 4) {
+    cx = (focus[2] + focus[3]) / 2000; cy = (focus[0] + focus[1]) / 2000;
+    const face = Math.max((focus[3] - focus[2]) / 1000 * iw, (focus[1] - focus[0]) / 1000 * ih);
+    if (face > 0) s = Math.max(Math.max(D / iw, D / ih), Math.min(0.42 * D / face, 3 * D / Math.min(iw, ih)));
+  }
+  const W = iw * s, Hh = ih * s, cl = (v, lo) => Math.round(Math.min(0, Math.max(lo, v)));
+  return { w: Math.round(W), h: Math.round(Hh), x: cl(D / 2 - cx * W, D - W), y: cl(D / 2 - cy * Hh, D - Hh) };
+}
+/* countdown-pick:end */
+const CD_ORNS = [[120, 40, 200], [400, 120, 170], [1392, 100, 180], [1672, 30, 200]];   // where each ornament hangs (across), string length, size
+let cdTurn = 0, cdTick = 0, cdSlot = 0;
+const cdPool = () => {
+  const own = moPhotos.filter(u => !isCardFile(u) && moKind.get(u) !== "l" && moKind.get(u) !== "L");   // today's photos of the children, upright ones
+  return own.length >= CD_ORNS.length ? own : own.concat(XM_PHOTOS.map(x => x[0]));
+};
+async function cdPhoto(ph, u, D) {
+  const im = new Image(); im.src = u; await im.decode();
+  const c = cdCrop(moFocus.get(u), im.naturalWidth, im.naturalHeight, D);
+  const old = [...ph.children], el = document.createElement("i");
+  el.dataset.src = u; el.style.cssText = `background-image:url("${u}");background-size:${c.w}px ${c.h}px;background-position:${c.x}px ${c.y}px;opacity:0`;
+  ph.appendChild(el); requestAnimationFrame(() => requestAnimationFrame(() => { el.style.opacity = 1; }));
+  setTimeout(() => old.forEach(o => o.remove()), 1000);
+}
+function renderCountdown(t) {
+  const n = cdSleeps(t);
+  $("cdNum").textContent = n;
+  $("cdSub").textContent = n === 1 ? "more sleep until Christmas" : "sleeps until Christmas";
+  const f = cdFamilies(t, C.holidays, DAYNAME, MON);
+  $("cdFam").innerHTML = !f ? "" : f.title ? `Families, join us ${esc(f.when)} for <b>${esc(f.title)}</b>`
+    : `Centre closed ${esc(MON[fromIso(f.closed.from).m - 1].slice(0, 3))} ${fromIso(f.closed.from).d} – ${esc(MON[fromIso(f.closed.to).m - 1].slice(0, 3))} ${fromIso(f.closed.to).d} · see you ${esc(longDate(fromIso(f.closed.back)))}`;
+  const days = cdDays(t, C.holidays);
+  $("cdFill").style.width = (cdFill(days) * 100).toFixed(2) + "%";
+  $("cdDays").innerHTML = days.map(x => `<div class="d ${x.state}${x.xm ? " xm" : ""}"><i></i><b>${fromIso(x.date).d}</b><span>${x.state === "now" ? "Today: " : ""}${esc(x.label)}</span></div>`).join("");
+  // four photos in the ornaments: different ones on every visit
+  const box = $("cdOrns");
+  if (!box.children.length) box.innerHTML = CD_ORNS.map(([x, len, D], k) => `<div class="cdorn" style="left:${x - D / 2 - 8}px;animation-delay:-${(k * 1.4).toFixed(1)}s"><em style="height:${len}px"></em><s></s><div class="ball"><div class="ph" style="width:${D}px;height:${D}px"></div></div></div>`).join("");
+  const pool = cdPool();
+  [...box.querySelectorAll(".ph")].forEach((ph, k) => { if (pool.length) cdPhoto(ph, pool[(cdTurn + k) % pool.length], CD_ORNS[k][2]).catch(() => {}); });
+  cdTurn += CD_ORNS.length;
+}
+// while the countdown is up, one ornament changes to the next photo every 5 seconds
+setInterval(() => {
+  if (curKey !== "countdown" || ++cdTick % 5) return;
+  const box = $("cdOrns"), phs = box ? [...box.querySelectorAll(".ph")] : [], pool = cdPool();
+  if (!phs.length || pool.length <= phs.length) return;
+  const shown = phs.map(p => p.lastElementChild && p.lastElementChild.dataset.src);
+  let u = null; for (let k = 0; k < pool.length && !u; k++) { const c = pool[cdTurn++ % pool.length]; if (!shown.includes(c)) u = c; }
+  const k = cdSlot++ % phs.length;
+  if (u) cdPhoto(phs[k], u, CD_ORNS[k][2]).catch(() => {});
+}, 1000);
 function renderXmasSlide(t) {
   const l = xmasLine(t), newYear = l.text === "Happy New Year!";
   $("xmHead").innerHTML = newYear ? "Happy <em>New Year!</em>" : "Merry <em>Christmas!</em>";
