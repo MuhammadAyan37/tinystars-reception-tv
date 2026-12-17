@@ -80,5 +80,26 @@ check('closed Dec 25 to Jan 1, back Jan 4', hol.closed.from === '2026-12-25' && 
 check('the Christmas slide is drawn on every visit', /if \(curKey === "christmas"\) \{ try \{ renderXmasSlide\(now\(\)\); \} catch/.test(html));
 check('each look has Christmas colours', ['paper', 'playroom', 'block', 'spotlight'].every(d => html.includes('body.xmas.d-' + d + '{')));
 
+// the Christmas countdown: in the slide order, only until Christmas Eve, and its days and numbers
+check('the countdown slide is in the order and has its place on the page', order.includes('countdown') && /<section class="slide" data-key="countdown">/.test(html));
+check('the countdown only shows in the Christmas season until Christmas Eve', html.includes('const CDOWN = HOLS && cdSleeps(now()) >= 1') && html.includes('(k !== "countdown" || CDOWN)'));
+{
+  const a = html.indexOf('/* countdown-pick:start'), b = html.indexOf('/* countdown-pick:end */');
+  const ctx = {}; vm.createContext(ctx);
+  vm.runInContext(html.slice(a, b) + '\nthis.api = { cdSleeps, cdDays, cdFill, cdFamilies, cdCrop };', ctx);
+  const api = ctx.api, T = iso => { const [y, m, d] = iso.split('-').map(Number); return { y, m, d, iso }; };
+  const DN = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"], MN = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+  check('sleeps until Christmas: 8 on Dec 17, 1 on Christmas Eve, 0 on Christmas Day and in January', api.cdSleeps(T('2026-12-17')) === 8 && api.cdSleeps(T('2026-12-24')) === 1 && api.cdSleeps(T('2026-12-25')) === 0 && api.cdSleeps(T('2027-01-02')) === 0);
+  const ds = api.cdDays(T('2026-12-17'), hol);
+  check('the timeline: every holiday day with its short name, then Christmas Day', ds.length === hol.days.length + 1 && ds[ds.length - 1].xm && ds.slice(0, -1).every((x, i) => x.label === (hol.days[i].short || hol.days[i].title)) && hol.days.every(x => x.short && x.short.length <= 24));
+  check('the timeline: days before today are done, today is marked', ds.filter(x => x.state === 'past').length === 3 && ds[3].state === 'now' && ds[3].date === '2026-12-17');
+  check('the gold line reaches today, or halfway to the next day on a weekend', Math.abs(api.cdFill(ds) - 3 / 9) < 1e-9 && Math.abs(api.cdFill(api.cdDays(T('2026-12-19'), hol)) - 4.5 / 9) < 1e-9);
+  const f1 = api.cdFamilies(T('2026-12-17'), hol, DN, MN), f2 = api.cdFamilies(T('2026-12-19'), hol, DN, MN), f3 = api.cdFamilies(T('2026-12-23'), hol, DN, MN);
+  check('families: tomorrow for Ugly Sweater Day, then Tuesday for cookies, then the closure', f1.when === 'tomorrow' && f1.title === 'Ugly Sweater Day' && f2.when === 'on Tuesday' && /Cookie/.test(f2.title) && !!f3.closed, JSON.stringify([f1, f2, f3]));
+  const c = api.cdCrop(null, 1512, 2016, 200), cf = api.cdCrop([300, 400, 450, 550], 1512, 2016, 200);
+  const covers = x => x.w >= 200 && x.h >= 200 && x.x <= 0 && x.y <= 0 && x.x + x.w >= 200 && x.y + x.h >= 200;
+  check('the ornament photo always fills the circle, and centres on the face when it is known', covers(c) && covers(cf) && Math.abs((100 - cf.x) / cf.w - 0.5) < 0.02 && Math.abs((100 - cf.y) / cf.h - 0.35) < 0.02, JSON.stringify([c, cf]));
+}
+
 console.log(fails ? '\n' + fails + ' failed' : '\nall passed');
 process.exitCode = fails ? 1 : 0;
