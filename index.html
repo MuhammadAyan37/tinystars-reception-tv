@@ -230,7 +230,10 @@ const CONFIG = {
   christmas: { from: "2026-12-01", to: "2027-01-03", on: true,   // on: false to switch it off
     // the Merry Christmas slide: this message, the countdown, the holiday dates (from dates below) and
     // three of today's photos on a string of lights (the centre's own photos until today's arrive)
-    message: "Wishing every Tiny Stars family a cozy, joyful holiday season. Thank you for being part of our family this year!" },
+    message: "Wishing every Tiny Stars family a cozy, joyful holiday season. Thank you for being part of our family this year!",
+    // look: "velvet" puts every slide on the red velvet of the Christmas countdown, with light text and
+    // gold, for the whole Christmas season ("" to keep each weekday's own look)
+    look: "velvet" },
   // Christmas photo cards on the moments slide: on these days every photo is shown on the ivory
   // "Merry Christmas" card of the keepsake cards, whole and never cropped, three cards at a time
   // (the middle one big, and every child gets a turn there). A card uploaded to Drive is shown as it
@@ -1147,6 +1150,9 @@ body.velvet #stage{background:radial-gradient(900px 640px at 50% 44%,#B0222C 0%,
 body.velvet #sky{display:none}
 body.velvet #xglow{opacity:.45}
 body.velvet .mcard{filter:drop-shadow(0 26px 40px rgba(40,0,6,.55))}
+body.velvet{--xr:#F7D27A;--card:rgba(255,236,220,.07);--line:rgba(255,236,220,.13)}
+body.velvet .xmb div{background:radial-gradient(circle at 32% 28%,#FFF6D6 0%,#F5C451 32%,#C98E1C 78%,#8A5C0E 100%);color:#5A1A0A}
+body.velvet .chip.xcount{background:rgba(255,236,220,.08)}
 body.cdon .chip.xcount{display:none}
 .scd{position:relative;height:100%;color:#FBEFDC}
 .cdorn{position:absolute;top:-34px;display:flex;flex-direction:column;align-items:center;transform-origin:50% 0;animation:xsw 5.5s ease-in-out infinite;z-index:1}
@@ -1959,8 +1965,9 @@ function applyDesign(t) {
   let d = designFor(t, C.design, asked);
   // the holidays page keeps its own look (CONFIG.holidays.design), unless ?design= asks for another
   if (!asked && curKey === "holidays" && C.holidays && DESIGNS.includes(C.holidays.design)) d = C.holidays.design;
-  // the countdown, and the photo cards on the moments slide, have their own red velvet look, with light text
-  const velvet = curKey === "countdown" || (curKey === "moments" && cardDay());
+  // the countdown, and the photo cards on the moments slide, have their own red velvet look, with light text;
+  // with CONFIG.christmas.look "velvet" every slide has it in the Christmas season
+  const velvet = curKey === "countdown" || (curKey === "moments" && cardDay()) || (XMAS && C.christmas && C.christmas.look === "velvet");
   if (!asked && velvet) d = "night";
   document.body.classList.toggle("velvet", velvet);
   document.body.classList.toggle("cdon", curKey === "countdown");
