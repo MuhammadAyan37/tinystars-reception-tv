@@ -2576,10 +2576,8 @@ function cdCrop(focus, iw, ih, D) {
 /* countdown-pick:end */
 const CD_ORNS = [[120, 40, 200], [400, 120, 170], [1392, 100, 180], [1672, 30, 200]];   // where each ornament hangs (across), string length, size
 let cdTurn = 0, cdTick = 0, cdSlot = 0;
-const cdPool = () => {
-  const own = moPhotos.filter(u => !isCardFile(u) && moKind.get(u) !== "l" && moKind.get(u) !== "L");   // today's photos of the children, upright ones
-  return own.length >= CD_ORNS.length ? own : own.concat(XM_PHOTOS.map(x => x[0]));
-};
+// today's photos of the children (upright ones, not uploaded cards); the centre's own photos fill in until enough have loaded
+const cdOwn = () => moPhotos.filter(u => !isCardFile(u) && moKind.get(u) !== "l" && moKind.get(u) !== "L");
 async function cdPhoto(ph, u, D) {
   const im = new Image(); im.src = u; await im.decode();
   const c = cdCrop(moFocus.get(u), im.naturalWidth, im.naturalHeight, D);
@@ -2601,19 +2599,22 @@ function renderCountdown(t) {
   // four photos in the ornaments: different ones on every visit
   const box = $("cdOrns");
   if (!box.children.length) box.innerHTML = CD_ORNS.map(([x, len, D], k) => `<div class="cdorn" style="left:${x - D / 2 - 8}px;animation-delay:-${(k * 1.4).toFixed(1)}s"><em style="height:${len}px"></em><s></s><div class="ball"><div class="ph" style="width:${D}px;height:${D}px"></div></div></div>`).join("");
-  const pool = cdPool();
-  [...box.querySelectorAll(".ph")].forEach((ph, k) => { if (pool.length) cdPhoto(ph, pool[(cdTurn + k) % pool.length], CD_ORNS[k][2]).catch(() => {}); });
-  cdTurn += CD_ORNS.length;
+  const own = cdOwn(), many = CD_ORNS.length;
+  const pick = own.length >= many ? CD_ORNS.map((o, k) => own[(cdTurn + k) % own.length]) : own.concat(XM_PHOTOS.map(x => x[0])).slice(0, many);
+  [...box.querySelectorAll(".ph")].forEach((ph, k) => { if (pick[k]) cdPhoto(ph, pick[k], CD_ORNS[k][2]).catch(() => {}); });
+  cdTurn += many;
 }
-// while the countdown is up, one ornament changes to the next photo every 5 seconds
+// while the countdown is up, one ornament changes every 5 seconds: first a centre photo to a child's
+// photo as soon as one has loaded, then each ornament in turn to the next photo
 setInterval(() => {
   if (curKey !== "countdown" || ++cdTick % 5) return;
-  const box = $("cdOrns"), phs = box ? [...box.querySelectorAll(".ph")] : [], pool = cdPool();
-  if (!phs.length || pool.length <= phs.length) return;
-  const shown = phs.map(p => p.lastElementChild && p.lastElementChild.dataset.src);
-  let u = null; for (let k = 0; k < pool.length && !u; k++) { const c = pool[cdTurn++ % pool.length]; if (!shown.includes(c)) u = c; }
-  const k = cdSlot++ % phs.length;
-  if (u) cdPhoto(phs[k], u, CD_ORNS[k][2]).catch(() => {});
+  const box = $("cdOrns"), phs = box ? [...box.querySelectorAll(".ph")] : [], own = cdOwn();
+  if (!phs.length) return;
+  const shown = phs.map(p => p.lastElementChild && p.lastElementChild.dataset.src), fresh = own.filter(u => !shown.includes(u));
+  if (!fresh.length) return;
+  const fb = shown.findIndex(u => !own.includes(u));
+  const k = fb >= 0 ? fb : cdSlot++ % phs.length;
+  cdPhoto(phs[k], fresh[cdTurn++ % fresh.length], CD_ORNS[k][2]).catch(() => {});
 }, 1000);
 function renderXmasSlide(t) {
   const l = xmasLine(t), newYear = l.text === "Happy New Year!";
