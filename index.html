@@ -2317,6 +2317,11 @@ const CARD_P = 1740 / 2436, CARD_L = 2244 / 1932, CARD_W = 2244 / 1639;   // the
 const CARD_WIN = { p: [114 / 1740, 114 / 2436, 1512 / 1740, 2016 / 2436], l: [114 / 2244, 114 / 1932, 2016 / 2244, 1512 / 1932], w: [114 / 2244, 114 / 1639, 2016 / 2244, 1219 / 1639] };   // where the photo sits on it
 const moKind = new Map(), moHash = new Map(), moGrey = new Map(), moAspect = new Map();   // picture -> "P"/"L" (an uploaded card), "p"/"l" (a photo, tall or wide); its fingerprints; its shape
 const cardDay = () => { const pc = C.photoCards, t = now().iso; return !!(pc && pc.from && t >= pc.from && t <= (pc.to || pc.from)); };
+// on a photo-card day the feed says which cards are class group photos (day.group): they are kept apart,
+// and every slide has one of them beside the big card, in turn
+const moGroupCards = new Set(); let moWide = [], moWideShown = 0;
+const noteGroupCards = day => (day.group || []).forEach(id => moGroupCards.add(id));
+const nextGroupCard = () => moWide.length ? moWide[moWideShown++ % moWide.length] : null;
 const isCardFile = u => moKind.get(u) === "P" || moKind.get(u) === "L";
 // what a picture is, and a fingerprint of the photo in it (16 x 16 light and dark), to find two copies of the same shot
 async function photoInfo(url) {
@@ -2368,8 +2373,9 @@ function layoutCards() {
 function renderCards() {
   const g = $("moGrid"); clearInterval(moTimer);
   moSlide.querySelector(".s8").classList.add("cards"); g.classList.add("cards"); g.classList.remove("vid");
-  const shown = collagePicks(2, true);   // the big card (each child in turn) and the two beside it
-  const slots = [[shown[1], "l"], [shown[0], "big"], [shown[2], "r"]].filter(x => x[0]);
+  // the big card (each child in turn) and the two beside it; with group photos, one of those two is a group photo
+  const grp = nextGroupCard(), shown = collagePicks(grp ? 1 : 2, true);
+  const slots = (grp ? [[grp, "l grp"], [shown[0], "big"], [shown[1], "r"]] : [[shown[1], "l"], [shown[0], "big"], [shown[2], "r"]]).filter(x => x[0]);
   g.innerHTML = slots.map(([, c]) => `<div class="mcard ${c}"><img class="mfr" alt=""><img class="mph" alt=""></div>`).join("");
   const els = [...g.querySelectorAll(".mcard")];
   slots.forEach(([u], i) => setCard(els[i], u));
@@ -2388,10 +2394,13 @@ function renderCards() {
       if (!r || r.big === src(big)) return;
       fade(big, r.big);
       Object.entries(r.swaps).forEach(([i, u]) => fade(small[i], u));
-    } else if (small.length && moPhotos.length > els.length * 2 && tick % 6 === 3) {
+    } else if (small.length && tick % 6 === 3) {
       const el = small[slot++ % small.length], leaving = src(el);
-      const next = swapPick(els.filter(x => x !== el).map(src), leaving, big ? nextBigGroup() : null);
-      if (next) fade(el, next);
+      if (el.classList.contains("grp")) { if (moWide.length > 1) { const next = nextGroupCard(); if (next && next !== leaving) fade(el, next); } }   // the next group photo
+      else if (moPhotos.length > els.length * 2) {
+        const next = swapPick(els.filter(x => x !== el).map(src), leaving, big ? nextBigGroup() : null);
+        if (next) fade(el, next);
+      }
     }
   }, 1000);
 }
@@ -2465,7 +2474,7 @@ async function loadMoments() {
   if (!FEED) return;
   try {
     const day = await feedGet("date=" + now().iso), ids = day.photos || [];
-    noteGroups(day);
+    noteGroups(day); noteGroupCards(day);
     const addPhoto = id => addMoPhoto(id);
     // the first few, until 6 are in (a card left out on other days, or a second copy of a shot, doesn't count)
     let first = 0;
@@ -2501,6 +2510,7 @@ async function addMoPhoto(id, next) {
     moKind.set(url, info.kind); if (info.hash) moHash.set(url, info.hash); if (info.grey) moGrey.set(url, info.grey); if (info.aspect) moAspect.set(url, info.aspect);
     moPhotoIds.set(id, url);
     setGroup(id, url);
+    if (cardDay() && moGroupCards.has(id)) { if (next && moWide.length) moWide.splice(moWideShown % moWide.length, 0, url); else moWide.push(url); return; }   // a class group photo: its own turns
     // a new upload goes next in line, so it's on screen the next time the slide comes round
     if (next && moPhotos.length) moPhotos.splice(moShown % moPhotos.length + next - 1, 0, url); else moPhotos.push(url);
   } catch (e) {}
@@ -2525,13 +2535,14 @@ async function loadClips(ids, next) {
 setInterval(async () => {
   if (!FEED || !moSlide || clipOnScreen()) return;
   const day = await feedGet("date=" + now().iso).catch(() => null); if (!day) return;
-  noteGroups(day);
+  noteGroups(day); noteGroupCards(day);
   for (const [id, url] of moPhotoIds) if (url) setGroup(id, url);   // a picture day sorted later
   // take off anything that's no longer in today's set (deleted from Drive, or no longer wanted)
   const wantP = new Set(day.photos || []), wantC = new Set(day.videos || []);
   if (wantP.size) for (const [id, url] of [...moPhotoIds]) if (!wantP.has(id)) {
     moPhotoIds.delete(id);
     const i = url ? moPhotos.indexOf(url) : -1; if (i >= 0) { moPhotos.splice(i, 1); if (i < moShown % (moPhotos.length + 1)) moShown--; URL.revokeObjectURL(url); }
+    const w = url ? moWide.indexOf(url) : -1; if (w >= 0) { moWide.splice(w, 1); if (w < moWideShown % (moWide.length + 1)) moWideShown--; setTimeout(() => URL.revokeObjectURL(url), 30000); }
     if (url) { moKind.delete(url); moHash.delete(url); moGrey.delete(url); moAspect.delete(url); }
   }
   for (const [id, url] of [...moClipIds]) if (!wantC.has(id)) {
