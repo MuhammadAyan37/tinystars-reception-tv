@@ -55,7 +55,9 @@ check('light looks fix the light-only text colours', ['he-quote', 'bdkids.n1 p',
 // the Merry Christmas slide: in the slide order, only in the Christmas season, styled in every look
 const slidesLine = html.match(/^\s*slides: (\[.*?\]),/m);
 const order = slidesLine ? vm.runInNewContext(slidesLine[1]) : [];
-check('the Christmas slide comes right after the welcome', order[0] === 'welcome' && order[1] === 'christmas', order.join(','));
+// (the Ugly Sweater Day slide sits between them in the list, and is on screen on that one day only)
+const usual = order.filter(k => k !== 'sweater');
+check('the Christmas slide comes right after the welcome', usual[0] === 'welcome' && usual[1] === 'christmas', order.join(','));
 check('the Christmas slide has its place on the page', /<section class="slide" data-key="christmas">/.test(html));
 check('outside the Christmas season the slide is left out', html.includes('(k !== "christmas" || XMAS)'));
 
@@ -99,6 +101,23 @@ check('the countdown only shows in the Christmas season until Christmas Eve', ht
   const c = api.cdCrop(null, 1512, 2016, 200), cf = api.cdCrop([300, 400, 450, 550], 1512, 2016, 200);
   const covers = x => x.w >= 200 && x.h >= 200 && x.x <= 0 && x.y <= 0 && x.x + x.w >= 200 && x.y + x.h >= 200;
   check('the ornament photo always fills the circle, and centres on the face when it is known', covers(c) && covers(cf) && Math.abs((100 - cf.x) / cf.w - 0.5) < 0.02 && Math.abs((100 - cf.y) / cf.h - 0.35) < 0.02, JSON.stringify([c, cf]));
+}
+
+// Ugly Sweater Day: its slide comes right after the welcome slide, shows on that day only, and has its knitted backdrop
+{
+  const slidesLine = html.match(/^\s*slides: (\[[^\]]*\])/m);
+  const order = slidesLine ? vm.runInNewContext(slidesLine[1]) : [];
+  check('the sweater slide comes right after the welcome slide', order[0] === 'welcome' && order[1] === 'sweater', order.slice(0, 3).join(','));
+  check('the page has the sweater slide and its label', /<section class="slide" data-key="sweater"/.test(html) && ['swKick', 'swText', 'swJoin'].every(id => html.includes('id="' + id + '"')));
+  const pick = html.match(/const sweaterDay = (t => .*);\s*$/m);
+  check('the page knows which day is Ugly Sweater Day', !!pick);
+  const hol = vm.runInNewContext('(' + html.slice(html.indexOf('holidays: {') + 10, html.indexOf('// ---------- Slide 5')).replace(/,\s*$/, '') + ')');
+  const sweaterDay = vm.runInNewContext('(C => ' + pick[1] + ')')({ holidays: hol });
+  const is = iso => !!sweaterDay({ iso });
+  check('it shows on Friday 18 December 2026 and on no other day', is('2026-12-18') && !is('2026-12-17') && !is('2026-12-19') && !is('2027-12-18'));
+  check('the filter leaves the slide out on other days', /k !== "sweater" \|\| SWDAY/.test(html) && /const SWDAY = SWQ \? SWQ === "1" : !!sweaterDay\(now\(\)\)/.test(html));
+  const jpg = path.join(__dirname, '..', 'assets', 'sweater-day.jpg');
+  check('the knitted backdrop is in assets, and the page uses it', fs.existsSync(jpg) && fs.statSync(jpg).size > 200000 && html.includes('url(assets/sweater-day.jpg)'));
 }
 
 console.log(fails ? '\n' + fails + ' failed' : '\nall passed');
