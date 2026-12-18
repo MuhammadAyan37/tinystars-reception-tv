@@ -8,6 +8,7 @@ A full-screen 1920×1080 welcome display for the Tiny Stars Daycare & OSC recept
 2. **Today's menu**: today's meals, or tomorrow's (or the next open day's) after closing time, on weekends and on PD days, with a note when the centre is closed: breakfast, lunch and evening snack, each with food-group tags and a food photo picked automatically for that day's dish, plus a nut-free badge (November & December 2026 menus are already entered)
 3. **About Tiny Stars**: who we are, our rooms, classroom photos and a daily "Did you know?" fact
    - **Red velvet Christmas look**: with `CONFIG.christmas.look: "velvet"` every slide uses the countdown's red velvet background with light text and gold, for the whole Christmas season. Set it to `""` to go back to each weekday's own look.
+   - **Ugly Sweater Day** (only on that day, right after the welcome slide): the whole screen turns into red knitting, with "UGLY SWEATER DAY" and a little reindeer sweater knitted in, and a sewn-on label with the date and that day's words. It shows on the day in `CONFIG.holidays.days` whose `icon` is `"sweater"`, so next year only that date needs changing. Add `?sweater=1` to the address to see it on any other day.
    - **Christmas countdown** (only in the Christmas season, until Christmas Eve, right after About Tiny Stars): a red velvet page with a big "8 sleeps until Christmas", four of today's photos in gold ornaments (one changes every 5 seconds; the crop centres on the faces when the feed knows them), the next day families are invited to, and a timeline of the Holidays at Tiny Stars days (the `short` names in `CONFIG.holidays.days`) with today marked and Christmas Day at the end. Remove `"countdown"` from `CONFIG.slides` to hide it.
 4. **Moments at Tiny Stars**: photos and a montage of short video clips from the Google Drive folder "All tinystars". Every time the slide comes round it shows different photos, and the set changes every day.
 5. **Educator of the day, children of the day & dates to remember**: a different educator every day from the Lillio staff list, with a thank-you note; three children of the day with their Lillio profile photo (see below); the next three dates with a countdown, and days until winter break
@@ -111,5 +112,6 @@ Adding `?slide=2` to the address opens that slide first, and `?pause=1` starts t
 - `tools/find_faces.py` and `tools/yunet.onnx`: the face finder that can tell the feed where the faces are in each photo, so the TV crops around them when it has to crop
 - `tests/feed.test.js` and `tests/converter_test.py`: tests for the feed's rules (with a pretend Drive) and for the converter (with made-up videos)
 - `assets/logo.webp`: the Tiny Stars logo
+- `assets/sweater-day.jpg`: the knitted backdrop of the Ugly Sweater Day slide, drawn stitch by stitch by `tools/sweater_backdrop.py` (every square of its chart is one stitch)
 - `assets/review-qr.svg`: QR code that opens the Google review page
 - `assets/photos/`: classroom photos

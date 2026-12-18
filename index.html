@@ -25,7 +25,7 @@ const CONFIG = {
   timeZone: "America/Regina",
   slideSeconds: 15,                // how long each slide stays up
   slideSecondsFor: { story: 30, moments: 36, christmas: 20, holidays: 25 },  // slides that need longer (the story gets 30 seconds so kids can finish reading; moments plays 9 clips of 4 s)
-  slides: ["welcome", "christmas", "birthday", "menu", "about", "countdown", "moments", "dates", "holidays", "learning"], // order; remove one to hide it ("christmas" and "holidays" only show in the Christmas season, and "holidays" takes the place of "learning" then; "countdown" only until Christmas Eve). Story time is switched off: add "story" after "menu" to bring it back
+  slides: ["welcome", "sweater", "christmas", "birthday", "menu", "about", "countdown", "moments", "dates", "holidays", "learning"], // order; remove one to hide it ("christmas" and "holidays" only show in the Christmas season, and "holidays" takes the place of "learning" then; "countdown" only until Christmas Eve). Story time is switched off: add "story" after "menu" to bring it back
   showSampleNotes: true,           // small "sample content" line on sections marked sample: true
   autoReloadHour: 3,               // reloads once a day at 3 AM to pick up your edits (null = off)
 
@@ -1183,6 +1183,20 @@ body.cdon .chip.xcount{display:none}
 .cdl .d.now span{color:#FBEFDC;font-weight:700}
 .cdl .d.xm b{color:#E9C27A;font-size:50px;top:50px}
 @media (prefers-reduced-motion:reduce){.cdorn{animation:none!important}}
+/* ---------- Ugly Sweater Day slide (only on that day): the whole screen is knitted, with the words knitted in ---------- */
+#swbg{position:absolute;inset:0;z-index:0;background:#8A1520 url(assets/sweater-day.jpg) center/cover no-repeat;opacity:0;transition:opacity 1.1s ease;pointer-events:none}
+body.swon #swbg{opacity:1}
+#xground,#xglow{transition:opacity 1.1s ease}
+body.swon :is(#xground,#xglow){opacity:0}
+body.swon .chip.xcount{display:none}
+.ssw{position:relative;height:100%}
+.swtag{position:absolute;left:470px;top:468px;width:620px;box-sizing:border-box;padding:20px 30px 22px;background:#F8EFDD;color:#7A121C;border-radius:10px;transform:rotate(-1.5deg);box-shadow:0 14px 26px rgba(40,0,6,.45)}
+.slide.on .swtag.rise{transform:rotate(-1.5deg)}
+.swtag::before{content:"";position:absolute;inset:8px;border:2.5px dashed #B3202E;border-radius:6px;opacity:.7}
+.swtag .k{font-size:19px;font-weight:800;letter-spacing:.2em;text-transform:uppercase;color:#237A4F}
+.swtag b{display:block;margin-top:6px;font-size:40px;font-weight:800;line-height:1.12;letter-spacing:-.01em}
+.swtag span{display:block;margin-top:7px;font-size:23px;font-weight:600;color:#5A3A2E}
+.swtag span:empty{display:none}
 /* baubles hanging from the garland */
 .xbb{position:absolute;z-index:3;display:flex;flex-direction:column;align-items:center;pointer-events:none;transform-origin:50% 0;animation:xsw 5s ease-in-out infinite}
 .xbb i{display:block;width:2px;background:rgba(245,196,81,.85)}
@@ -1229,6 +1243,7 @@ body.xmas.d-spotlight :is(.s1top .photo,.mt,.abr .photo){box-shadow:0 22px 50px 
 </head>
 <body>
 <div id="stage">
+  <div id="swbg" aria-hidden="true"></div>
   <svg id="sky" viewBox="0 0 1920 1080" preserveAspectRatio="none" aria-hidden="true"></svg>
 
   <header>
@@ -1293,6 +1308,11 @@ body.xmas.d-spotlight :is(.s1top .photo,.mt,.abr .photo){box-shadow:0 22px 50px 
         </div>
         <div class="xmr" id="xmPics"></div>
       </div>
+    </section>
+
+    <!-- Ugly Sweater Day (only on that day: the day in CONFIG.holidays whose icon is "sweater") -->
+    <section class="slide" data-key="sweater" aria-label="Ugly Sweater Day">
+      <div class="ssw"><div class="swtag rise"><div class="k" id="swKick"></div><b id="swText"></b><span id="swJoin"></span></div></div>
     </section>
 
     <!-- Christmas countdown (only in the Christmas season, until Christmas Eve) -->
@@ -1967,10 +1987,11 @@ function applyDesign(t) {
   if (!asked && curKey === "holidays" && C.holidays && DESIGNS.includes(C.holidays.design)) d = C.holidays.design;
   // the countdown, and the photo cards on the moments slide, have their own red velvet look, with light text;
   // with CONFIG.christmas.look "velvet" every slide has it in the Christmas season
-  const velvet = curKey === "countdown" || (curKey === "moments" && cardDay()) || (XMAS && C.christmas && C.christmas.look === "velvet");
+  const velvet = curKey === "countdown" || curKey === "sweater" || (curKey === "moments" && cardDay()) || (XMAS && C.christmas && C.christmas.look === "velvet");
   if (!asked && velvet) d = "night";
   document.body.classList.toggle("velvet", velvet);
   document.body.classList.toggle("cdon", curKey === "countdown");
+  document.body.classList.toggle("swon", curKey === "sweater");
   DESIGNS.forEach(n => document.body.classList.toggle("d-" + n, n === d && n !== "night"));
   document.body.dataset.design = d;
 }
@@ -2058,8 +2079,12 @@ paintIcons(document);
 /* ---------- slideshow: crossfade, progress dots, pause / skip ---------- */
 const all = [...document.querySelectorAll(".slide")];
 const HOLS = XMAS && !!(C.holidays && C.holidays.days && C.holidays.days.length);
+// Ugly Sweater Day: its slide shows on that day only (?sweater=1 shows it on any day, for a look)
+const sweaterDay = t => ((C.holidays && C.holidays.days) || []).find(d => d.icon === "sweater" && d.date === t.iso);
+const SWQ = new URLSearchParams(location.search).get("sweater");
+const SWDAY = SWQ ? SWQ === "1" : !!sweaterDay(now());
 const CDOWN = HOLS && cdSleeps(now()) >= 1;   // the countdown: in the Christmas season, until Christmas Eve
-const slides = C.slides.filter(k => (k !== "christmas" || XMAS) && (k !== "holidays" || HOLS) && (k !== "countdown" || CDOWN) && (k !== "learning" || !HOLS || !C.slides.includes("holidays"))).map(k => all.find(s => s.dataset.key === k)).filter(Boolean);
+const slides = C.slides.filter(k => (k !== "sweater" || SWDAY) && (k !== "christmas" || XMAS) && (k !== "holidays" || HOLS) && (k !== "countdown" || CDOWN) && (k !== "learning" || !HOLS || !C.slides.includes("holidays"))).map(k => all.find(s => s.dataset.key === k)).filter(Boolean);
 all.forEach(s => { if (!slides.includes(s)) s.remove(); });
 $("dots").innerHTML = slides.map((s, i) => `<button tabindex="-1" aria-label="Show slide ${i + 1}"><i></i></button>`).join("");
 const dots = [...$("dots").children];
@@ -2081,6 +2106,7 @@ function show(n, dir = 1) {
   if (curKey === "story") renderStory(now(), true);   // a new story every 10 minutes
   if (curKey === "christmas") { try { renderXmasSlide(now()); } catch (e) {} }   // new photos on every visit
   if (curKey === "countdown") { try { renderCountdown(now()); } catch (e) {} }    // new photos on every visit
+  if (curKey === "sweater") { try { renderSweater(now()); } catch (e) {} }
   if (curKey === "moments" && moPhotos.length) renderMoments();   // new photos on every visit
   const mv = $("moVid");
   if (mv) { if (curKey === "moments") mv.play().catch(() => {}); else mv.pause(); }
@@ -2609,6 +2635,13 @@ async function cdPhoto(ph, u, D) {
   el.dataset.src = u; el.style.cssText = `background-image:url("${u}");background-size:${c.w}px ${c.h}px;background-position:${c.x}px ${c.y}px;opacity:0`;
   ph.appendChild(el); requestAnimationFrame(() => requestAnimationFrame(() => { el.style.opacity = 1; }));
   setTimeout(() => old.forEach(o => o.remove()), 1000);
+}
+// the sewn-on label of the Ugly Sweater Day slide: the date, and that day's words from CONFIG.holidays
+function renderSweater(t) {
+  const d = sweaterDay(t) || ((C.holidays && C.holidays.days) || []).find(x => x.icon === "sweater") || {};
+  $("swKick").textContent = `Today \u00b7 ${longDate(t)}`;
+  $("swText").textContent = d.text || "Wear your silliest sweater!";
+  $("swJoin").textContent = d.join ? "Families, you\u2019re invited to join in!" : "";
 }
 function renderCountdown(t) {
   const n = cdSleeps(t);
