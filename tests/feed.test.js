@@ -49,7 +49,8 @@ let driveCalls = 0;
 const ctx = {
   console, Date: FixedDate, JSON, Math, Number, String, Object, Array, isNaN,
   ScriptApp: { getOAuthToken: () => 'oauth' },
-  CacheService: { getScriptCache: () => ({ get: k => cacheStore[k] || null, put: (k, v) => { cacheStore[k] = v; }, remove: k => { delete cacheStore[k]; }, removeAll: ks => ks.forEach(k => delete cacheStore[k]) }) },
+  CacheService: { getScriptCache: () => ({ get: k => cacheStore[k] || null, put: (k, v) => { if (String(v).length > 100000) throw new Error('too big for the cache'); cacheStore[k] = v; }, remove: k => { delete cacheStore[k]; }, removeAll: ks => ks.forEach(k => delete cacheStore[k]),
+    getAll: ks => { const o = {}; ks.forEach(k => { if (k in cacheStore) o[k] = cacheStore[k]; }); return o; }, putAll: o => { Object.keys(o).forEach(k => { if (String(o[k]).length > 100000) throw new Error('too big for the cache'); cacheStore[k] = o[k]; }); } }) },
   PropertiesService: { getScriptProperties: () => ({ getProperty: k => props[k] || null, setProperty: (k, v) => { props[k] = v; }, deleteProperty: k => { delete props[k]; },
     getProperties: () => Object.assign({}, props), setProperties: (o, wipe) => { if (wipe) Object.keys(props).forEach(k => delete props[k]); Object.assign(props, o); } }) },
   Logger: { log: s => logs.push(String(s)) },
@@ -414,9 +415,34 @@ props.ONLY_NEW_DAY = '2026-12-17'; props.ONLY_UPLOADS = '2026-12-16..2026-12-17'
   check('the photo shoot report lists each photo and whether it is shown', logs.some(l => /photos added 2026-12-16 to 2026-12-17: \d+ shown/.test(l)) && logs.some(l => /IMG_0901\.JPG \| .* \| card \| shown \|/.test(l)), logs[0]);
   drive.filter(f => ids.includes(f.id)).forEach(f => { f.trashed = true; }); clearCache();
   const raw = get({ date: '2026-12-17' });
-  check('...and without cards, the camera photos of those days (a burst as one shot)', raw.onlyNew && raw.photos.length === 2 && raw.photos.includes('0898'), raw.photos.join(' '));
+  check('...and without cards, the camera photos of those days, every one (a burst of the shoot is not put together)', raw.onlyNew && raw.photos.length === 3 && ['0898', '0899', '0900'].every(id => raw.photos.includes(id)), raw.photos.join(' '));
   drive.filter(f => ['0898', '0899', '0900'].includes(f.id)).forEach(f => { f.trashed = true; });
   delete props.ONLY_UPLOADS; props.ONLY_NEW_DAY = '2026-12-03'; clearCache();
+}
+// a photo shoot shown on several days (a Friday and the Monday after), with the group cards taking turns
+// on their own and one every few cards; a hidden file never goes to the TV; a big library still caches
+{
+  const at = '2026-12-17T18:00:00Z', made = [];
+  const card = (id, w, h) => { const f = photo(id, 'Tiny Stars Christmas ' + (w > h ? 'group photo ' : 'photo ') + id + '.jpg', 0.05, false); f.imageMediaMetadata.width = w; f.imageMediaMetadata.height = h; f.createdTime = at; made.push(f); return f; };
+  for (let i = 0; i < 200; i++) card('tall' + i, 1143, 1600);
+  for (let i = 0; i < 45; i++) card('wide' + i, 1600, 1378);
+  const single = card('oneWide', 1600, 1378); single.name = 'Tiny Stars Christmas photo 600.jpg';   // a wide card of one moment, not a class
+  props.ONLY_UPLOADS = '2026-12-16..2026-12-21'; props.ONLY_NEW_DAY = '2026-12-18, 2026-12-21'; props.TV_HIDE = 'tall7,wide3';
+  clearCache();
+  const fri = get({ date: '2026-12-18' }), mon = get({ date: '2026-12-21' }), sat = get({ date: '2026-12-19' });
+  check('the photo shoot can be on several days: Friday and Monday, not the weekend in between', fri.onlyNew && mon.onlyNew && !sat.onlyNew);
+  const wide = fri.photos.filter(id => /^wide/.test(id)), tall = fri.photos.filter(id => !/^wide/.test(id));
+  check('...up to ' + 150 + ' cards and ' + 30 + ' group cards at a time', tall.length === 150 && wide.length === 30, tall.length + ' + ' + wide.length);
+  const gaps = []; let last = -1; fri.photos.forEach((id, i) => { if (/^wide/.test(id)) { if (last >= 0) gaps.push(i - last); last = i; } });
+  check('...a group card every few cards from the start, so every slide has one', /^wide/.test(fri.photos[0]) && Math.max(...gaps) <= 7, gaps.join(','));
+  check('...the TV is told which are group cards (a wide card named as a single photo is not one)', JSON.stringify(fri.group) === JSON.stringify(wide) && !fri.group.includes('oneWide'), (fri.group || []).length + '');
+  check('a hidden file (TV_HIDE) never goes to the TV', !fri.photos.includes('tall7') && !fri.photos.includes('wide3') && run('library_')().photos.every(x => x[0] !== 'tall7'));
+  run('cachePut_')('bigTest', 'x'.repeat(250000) + 'end', 60);
+  check('a library too big for one cache entry is kept in pieces', Number(cacheStore['bigTest#n']) === 3 && run('cacheGet_')('bigTest') === 'x'.repeat(250000) + 'end' && !cacheStore.bigTest);
+  check('...and the library itself comes back the same from the cache', run('JSON.stringify(library_())') === run('JSON.stringify(library_())') && !!run('cacheGet_(LIB_KEY)'));
+  run('dropLib_')();
+  check('...and dropped whole', !cacheStore[run('LIB_KEY') + '#n'] && !cacheStore[run('LIB_KEY')]);
+  made.forEach(f => { f.trashed = true; }); delete props.TV_HIDE; clearCache();
 }
 delete props.ONLY_UPLOADS; props.ONLY_NEW_DAY = '2026-12-03';
 const hide = drive.filter(f => !f.trashed && /^image\//.test(f.mimeType || '') && f.id !== 'todayA' && addedToday(f.id));
