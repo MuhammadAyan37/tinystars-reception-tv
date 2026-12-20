@@ -46,8 +46,8 @@ const PARTY = {
 
   // The memories video. It plays on the TV when "Play memories video" is tapped on the phone remote.
   // It is kept in this (public) repository only as encrypted pieces; only the phone remote's link can open it.
-  // parts: how many pieces (assets/memories/m-01.bin ...). A new film: new pieces and v one higher.
-  video: { path: "assets/memories/m-", parts: 36, v: 1 },
+  // parts: how many pieces (m-01.bin ... in the folder named in path). A new film: new pieces in a new folder, and v one higher.
+  video: { path: "assets/memories2/m-", parts: 36, v: 2 },          // the long film (3 min 20); the first, two-minute one is in assets/memories
 
   // The size of the page on the TV, in percent of the screen (70 to 100). 100 fills the screen. The party TV
   // enlarges its picture and cuts off the edges, so the page is drawn smaller to fit. A TV can also be set
