@@ -215,7 +215,8 @@ function wreath(size) {   // two branches of laurel round a circle, open at the 
 
 /* ---------- photos: today's Christmas cards from the Drive feed ---------- */
 const CARD_SIZES = ["1740x2436", "2244x1932", "2244x1639", "1143x1600", "1600x1378", "1600x1169"];
-const pool = { tall: [], wide: [] }, seen = new Map(), at = { tall: 0, wide: 0 };
+const pool = { tall: [], wide: [], team: [] }, seen = new Map(), at = { tall: 0, wide: 0, team: 0 };   // team: the team's own photos (they are in "wide" too)
+const TEAM = new Set(PARTY.teamPhotos || []);
 let photoDay = "";
 const feedGet = q => fetch(PARTY.feed + (PARTY.feed.includes("?") ? "&" : "?") + q, { credentials: "omit" }).then(r => r.json());
 const b64Blob = (data, type) => fetch(`data:${type};base64,${data}`).then(r => r.blob()).then(b => URL.createObjectURL(b));
@@ -230,11 +231,12 @@ async function addPhoto(id) {
     seen.set(id, ph);
     if (s.w > s.h) { const list = pool.wide, k = at.wide % (list.length + 1); list.splice(k + Math.floor(Math.random() * (list.length - k + 1)), 0, ph); }   // wide ones (the team, the classes) go in at a random place still to come, so the kinds mix
     else pool.tall.push(ph);
+    if (TEAM.has(id) && s.w > s.h) { const list = pool.team, k = at.team % (list.length + 1); list.splice(k + Math.floor(Math.random() * (list.length - k + 1)), 0, ph); }   // mixed, so photos of one day are not side by side
   } catch (e) { seen.delete(id); }
 }
 function dropPhoto(id) {
   const ph = seen.get(id); seen.delete(id); if (!ph) return;
-  for (const k of ["tall", "wide"]) { const i = pool[k].indexOf(ph); if (i >= 0) { pool[k].splice(i, 1); if (i < at[k] % (pool[k].length + 1)) at[k]--; } }
+  for (const k of ["tall", "wide", "team"]) { const i = pool[k].indexOf(ph); if (i >= 0) { pool[k].splice(i, 1); if (i < at[k] % (pool[k].length + 1)) at[k]--; } }
   setTimeout(() => URL.revokeObjectURL(ph.url), 120000);   // after any slide showing it has gone
 }
 // the first day (today, then PARTY.photoDays) on which the feed is showing the photo shoot; else today's usual photos
@@ -266,6 +268,7 @@ async function loadPhotos() {
     gone.forEach(dropPhoto);
   } catch (e) {} finally { loadingPhotos = false; }
 }
+const takeTeam = n => take("team", n) || take("wide", n);   // the team's photos; while they are still arriving, any wide ones
 function take(kind, n) {   // the next n photos of that kind, in turn (nothing if there aren't that many yet)
   const list = pool[kind]; if (list.length < n) return null;
   const out = []; for (let k = 0; k < n; k++) out.push(list[at[kind]++ % list.length]);
@@ -289,7 +292,7 @@ const LEAD = PARTY.event.replace(/\s*Christmas Celebration$/i, "") || "Staff";
 const WELCOME = {};
 // B: the words above, the team's photos in a row below
 WELCOME.B = () => {
-  const ph = take("wide", 5); if (!ph) return null;
+  const ph = takeTeam(5); if (!ph) return null;
   const xs = [250, 605, 960, 1315, 1670], ys = [836, 818, 808, 818, 836], rs = [-6, -3, 0.6, 3, 6];
   return { mood: "pine", cards: xs.map((x, k) => ({ o: { cx: xs[k], cy: ys[k], w: 400, r: rs[k] }, kind: "wide" })), html: `<div class="col c" style="left:0;right:0;top:118px">
       <div class="in">${logoBadge(104)}</div>
@@ -300,7 +303,7 @@ WELCOME.B = () => {
 };
 // C: an invitation card, with two photos tucked behind it
 WELCOME.C = () => {
-  const ph = take("wide", 2);
+  const ph = takeTeam(2);
   return { mood: "wine", cards: ph ? [{ o: { cx: 352, cy: 580, w: 560, r: -7 }, kind: "wide" }, { o: { cx: 1568, cy: 580, w: 560, r: 7 }, kind: "wide" }] : [], html: `${ph ? card(ph[0], { cx: 352, cy: 580, w: 560, r: -7, i: 1 }) + card(ph[1], { cx: 1568, cy: 580, w: 560, r: 7, i: 2 }) : ""}
     <div class="inv tilt" style="left:480px;top:156px;width:960px;height:790px;padding:0 80px 6px;justify-content:center;--r:0deg;--i:3">
       <img src="assets/party-logo.webp" alt="Tiny Stars Daycare" style="height:104px">
@@ -322,8 +325,8 @@ WELCOME.D = () => ({ mood: "pine", html: `<div class="col c" style="left:0;right
     <div class="names" style="position:absolute;left:120px;right:120px;top:566px">${STAFF.map((p, k) => `<div class="in" style="--i:${4 + Math.floor(k / 7)}">${esc(p.name)}</div>`).join("")}</div>
     <div class="col c" style="left:0;right:0;top:958px"><div class="serif in" style="--i:9;font-style:italic;font-weight:500;font-size:40px;color:var(--cream)">Awards &nbsp;·&nbsp; Memories &nbsp;·&nbsp; Thank you</div></div>` });
 WELCOME.A = () => {
-  // two class photos on each side (single photo cards while no class photo has arrived yet)
-  const ph = take("wide", 4) || take("tall", 4);
+  // two photos of the team on each side (single photo cards while no wide photo has arrived yet)
+  const ph = takeTeam(4) || take("tall", 4);
   const spots = ph && ph[0].w > ph[0].h ? [{ cx: 244, cy: 446, w: 384, r: -6 }, { cx: 268, cy: 806, w: 384, r: 4 }, { cx: 1676, cy: 446, w: 384, r: 6 }, { cx: 1652, cy: 806, w: 384, r: -4 }]
     : [{ cx: 236, cy: 440, h: 390, r: -6 }, { cx: 276, cy: 812, h: 390, r: 5 }, { cx: 1684, cy: 440, h: 390, r: 6 }, { cx: 1644, cy: 812, h: 390, r: -5 }];
   const lead = PARTY.event.replace(/\s*Christmas Celebration$/i, "");
@@ -453,7 +456,7 @@ SLIDES.letterB = () => letter("pine", "Dear team,", [
 const THANKS = {};
 // B: the words above, four photos of the team below
 THANKS.B = (mood, kick, big, line) => {
-  const ph = take("wide", 4); if (!ph) return null; const xs = [318, 746, 1174, 1602], rs = [-4, 2, -2, 4];
+  const ph = takeTeam(4); if (!ph) return null; const xs = [318, 746, 1174, 1602], rs = [-4, 2, -2, 4];
   return { mood, cards: xs.map((x, k) => ({ o: { cx: xs[k], cy: 824 + (k % 2 ? -10 : 8), w: 388, r: rs[k] }, kind: "wide" })), html: `<div class="col c" style="left:0;right:0;top:142px">
       <div class="kicker in">${esc(kick)}</div>
       <div class="script in" style="--i:1;margin-top:-6px;font-size:226px;line-height:1.1;text-shadow:0 8px 40px rgba(0,0,0,.5),0 0 110px rgba(255,196,120,.3)">${esc(big)}</div>
@@ -544,7 +547,8 @@ function show(i, dir = 1) {
   }
 }
 // On a page that says where its photo cards are (the welcome page), the photos keep changing for as long as the page
-// stays up: one card at a time, every PARTY.photoSwap seconds, never a photo that is already on the page.
+// stays up: one card at a time, every PARTY.photoSwap seconds, never a photo that is already on the page. They are the
+// team's photos (PARTY.teamPhotos) as soon as those have arrived.
 let swapT = 0;
 function liveCards(node, specs) {
   clearInterval(swapT); if (!specs || !specs.length || document.body.classList.contains("shot")) return;
@@ -553,7 +557,8 @@ function liveCards(node, specs) {
     if (!node.isConnected || node !== cur) { clearInterval(swapT); return; }
     const els = [...node.querySelectorAll(".pc:not(.out)")], j = k++ % specs.length, old = els[j]; if (!old) return;
     const onPage = new Set(els.map(e => (e.querySelector("img") || {}).src)); let ph = null;
-    for (let tries = 0; tries < 8 && !ph; tries++) { const t = take(specs[j].kind, 1); if (t && !onPage.has(t[0].url)) ph = t[0]; }
+    const kind = specs[j].kind === "wide" && pool.team.length > specs.length ? "team" : specs[j].kind;   // wide cards on these pages are the team's
+    for (let tries = 0; tries < 8 && !ph; tries++) { const t = take(kind, 1); if (t && !onPage.has(t[0].url)) ph = t[0]; }
     if (!ph) return;
     old.insertAdjacentHTML("afterend", card(ph, { ...specs[j].o, i: 0 })); old.nextElementSibling.classList.add("swap"); old.classList.add("out");
     setTimeout(() => old.remove(), 1050);
