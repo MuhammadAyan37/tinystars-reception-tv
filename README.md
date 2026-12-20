@@ -64,6 +64,24 @@ Each weekday the whole TV changes its look: layout, letters, cards and colours. 
 
 Change which design goes with which day in `design` in CONFIG (`index.html`), or set `on: false` to keep Monday's look every day. To see a design on any day, add `?design=paper` (or a weekday, like `?design=friday`) to the address. The switch happens by itself at midnight.
 
+## Staff Christmas celebration (the party slideshow)
+
+On the days in `party.days` in CONFIG (`index.html`) the TV shows `party.html` instead of the usual slides, and goes back to the usual TV by itself the day after the last date. Delete the `party` line to end it early; running TVs follow within about 10 minutes. Add `?party=1` to the address to see the party on any other day, or `?party=0` to see the usual TV on a party day.
+
+Left alone, the slideshow plays for about 55 minutes before it repeats:
+
+1. **Welcome**, with four of the Christmas class photos.
+2. **One page per staff member**, in the order of the list in `party-config.js` (the same order as the printed certificates): their name, their award title, the lines written for them, and their certificate beside it (the printed certificate's layout; burgundy and forest green take turns, and so does the side the certificate is on).
+3. **Photos and thank-yous**: a letter of appreciation, then photo slides in six layouts with the Christmas photo cards and the class group photos, and between them a "thank you" page, the roll of honour with every name and title, a second letter and Christmas wishes. The photos come from the Drive feed (the same feed, and the same hidden list `TV_HIDE`, as the usual TV, so no photo is stored in this repository). On a day the feed is not showing the photo shoot, the party asks it for one of the days in `photoDays`.
+
+**At the ceremony, from a phone:** `control.html` is a remote with all the names. Tap a name and that person's page comes up on the TV and stays; **Next person** and **Back** move one person, and there are buttons for the welcome page, the thank-you page and playing by itself again. The top of the page shows what is on the TV. It only works when opened from its full link, which ends with `#k=` and a key: the phone signs every command with that key and the TV checks the signature with the public key in `party-config.js`, so the page without the key, or anyone who only reads this repository, cannot change the TV. The key is not in the repository. Commands travel through two free public MQTT brokers at once (`party-relay.js`), so one of them being down does not matter. To make a new key (after a link has been shared too widely), make a new P-256 key pair, put its public `x` and `y` in `remote` in `party-config.js`, and use its private `d` after `#k=`.
+
+**At the ceremony, with the TV remote:** press **Up** and the first person's page comes up and stays. **Right** shows the next person, **Left** the one before, so each page can go up as the name is called. **Select** (or Play/Pause) lets it play by itself again, or holds whatever page is up. A page that is being held stays held when the TV reloads itself for an update.
+
+The look is a dark room lit by warm lamps (deep green and deep burgundy take turns), with a string of fairy lights that twinkles. `tools/party_backdrop.py` draws those pictures (the `assets/party-…` files); nothing in them is a photo.
+
+Everything you can change is in `party-config.js`: the names, award titles and messages (`staff`, first names only), how many seconds each kind of slide stays up (`seconds`) and how many photo slides there are (`photoSlides`). The TV and the phone remote both read that file.
+
 ## Christmas look (on from Dec 1 to Jan 3)
 
 From `christmas.from` to `christmas.to` in CONFIG (Dec 1 – Jan 3). It adds a pine garland with lights and hanging baubles, falling snow, snow on the cards, trees, Santa's sleigh, a "sleeps until Christmas" countdown and the Christmas stories in `holidayStories`. Each weekday design gets Christmas colours too: Tuesday becomes a red-and-green Christmas card, Thursday turns to Christmas pastels, and Friday turns from blue to Christmas red.
@@ -107,6 +125,7 @@ Adding `?slide=2` to the address opens that slide first, and `?pause=1` starts t
 ## Files
 
 - `index.html`: the whole app (CONFIG at the top)
+- `party.html`, `party-config.js`, `party-relay.js`, `control.html` and the `assets/party-…` files: the staff Christmas celebration slideshow (the TV page, its settings, the message relay and the phone remote), with its backgrounds, fairy lights, certificate border, seal and fonts (the fonts are open-source, under the SIL Open Font License)
 - `feed/Code.gs`: the Google Apps Script for daily photos, videos and food photos
 - `tools/convert_clips.py` and `.github/workflows/tv-clips.yml`: the nightly converter that makes short clips (and, if switched on, still photos) from videos
 - `tools/find_faces.py` and `tools/yunet.onnx`: the face finder that can tell the feed where the faces are in each photo, so the TV crops around them when it has to crop

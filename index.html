@@ -240,6 +240,13 @@ const CONFIG = {
   // is, any other photo goes inside the same card (assets/card-frame.jpg), and two copies of the same
   // shot are shown once. Outside these days uploaded cards are left out. Delete the line to switch it off.
   photoCards: { from: "2026-12-16", to: "2026-12-24" },   // on the red velvet of the Christmas countdown
+  // ---------- Staff Christmas celebration ----------
+  // On these days the TV shows the party slideshow (party.html) instead of the usual slides: a welcome,
+  // a certificate card and an appreciation post for every staff member, the Christmas photo cards and
+  // thank-you letters, about an hour before it repeats. The day after the last date the usual TV comes
+  // back by itself. Delete the line to end it early. The names, titles and messages are in party-config.js;
+  // control.html is the phone remote for the ceremony (tap a name and that person's page comes up).
+  party: { days: ["2026-12-20", "2026-12-21", "2026-12-22"] },
   holidayStories: [
     { animal: "penguin", hero: "Pip the Penguin", title: "Pip's Letter to Santa",
       text: "Pip sat down with his crayons to write to Santa. He thought about toys, then he thought about Tilly, whose mittens had a big hole. \"Dear Santa,\" he wrote, \"please bring Tilly cozy mittens.\" On Christmas morning, Tilly's paws were warm, and so was Pip's heart.",
@@ -401,6 +408,16 @@ const CONFIG = {
   }
 };
 /* ======================= END OF EDITABLE SECTION ======================= */
+/* Staff Christmas celebration: on the days in CONFIG.party.days this page hands over to party.html
+   (add ?party=0 to the address to see the usual TV on such a day, ?party=1 to see the party on any day) */
+(function () {
+  try {
+    const p = CONFIG.party, q = new URLSearchParams(location.search).get("party");
+    if (q === "0" || (!p && q !== "1")) return;
+    const d = Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone: CONFIG.timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date()).map(x => [x.type, x.value]));
+    if (q === "1" || ((p && p.days) || []).includes(`${d.year}-${d.month}-${d.day}`)) location.replace("party.html" + (q === "1" ? "?party=1" : ""));
+  } catch (e) {}
+})();
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

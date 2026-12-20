@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Tiny Stars Staff Christmas Celebration</title>
+<script>document.write('<script src="party-config.js?v=' + (new URLSearchParams(location.search).get("v") || "1") + '"><\/script>');</script>
+<script src="party-relay.js"></script>
+<style>
+@font-face{font-family:"Cinzel";font-style:normal;font-weight:600;font-display:swap;src:url(assets/party-cinzel-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Cormorant Garamond";font-style:normal;font-weight:300 700;font-display:swap;src:url(assets/party-cormorant-garamond-latin-wght-normal.woff2) format("woff2")}
+@font-face{font-family:"Cormorant Garamond";font-style:italic;font-weight:300 700;font-display:swap;src:url(assets/party-cormorant-garamond-latin-wght-italic.woff2) format("woff2")}
+@font-face{font-family:"EB Garamond";font-style:normal;font-weight:400 800;font-display:swap;src:url(assets/party-eb-garamond-latin-wght-normal.woff2) format("woff2")}
+@font-face{font-family:"EB Garamond";font-style:italic;font-weight:400 800;font-display:swap;src:url(assets/party-eb-garamond-latin-wght-italic.woff2) format("woff2")}
+@font-face{font-family:"Jost";font-style:normal;font-weight:100 900;font-display:swap;src:url(assets/party-jost-latin-wght-normal.woff2) format("woff2")}
+@font-face{font-family:"Pinyon Script";font-style:normal;font-weight:400;font-display:swap;src:url(assets/party-pinyon-script-latin-400-normal.woff2) format("woff2")}
+
+:root{--ivory:#FBF6EA;--cream:#F3E9D2;--gold:#E6CB84;--gold2:#C9A44C;--champ:#F1DDA4;--wine:#7A1B2D;--pine:#1F4D3A;--ink:#2A211B}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#040706;overflow:hidden;cursor:none}
+body{font-family:"EB Garamond",Georgia,serif;color:var(--ivory);-webkit-font-smoothing:antialiased}
+#fit{position:absolute;left:50%;top:50%;width:1920px;height:1080px;overflow:hidden;transform:translate(-50%,-50%)}
+
+/* ---------- the room: warm ambient light, soft bokeh, a string of lights that twinkles ---------- */
+#amb,#stage{position:absolute;left:0;top:0;width:1920px;height:1080px}
+#amb img{position:absolute;display:block}
+.bg{left:0;top:0;width:1920px;height:1080px;transition:opacity 1.8s ease}
+#bgWine{opacity:0}
+body.wine #bgWine{opacity:1}
+.gl{width:1500px;height:1500px;opacity:.15;will-change:transform,opacity}
+.g1{left:-560px;top:-640px;animation:d1 47s ease-in-out infinite alternate}
+.g2{left:1010px;top:330px;animation:d2 59s ease-in-out infinite alternate}
+.g3{left:360px;top:-10px;width:1200px;height:1200px;opacity:.07;animation:d3 17s ease-in-out infinite alternate}
+@keyframes d1{from{transform:translate(0,0)}to{transform:translate(240px,130px)}}
+@keyframes d2{from{transform:translate(0,0)}to{transform:translate(-260px,-110px)}}
+@keyframes d3{from{opacity:.05;transform:scale(.94)}to{opacity:.13;transform:scale(1.06)}}
+#lights,.tw{left:0;top:0;width:1920px;height:300px}
+.tw{animation:tw 4.8s ease-in-out infinite;will-change:opacity}
+.t2{animation-delay:-1.6s}.t3{animation-delay:-3.2s}
+@keyframes tw{0%,100%{opacity:.28}50%{opacity:1}}
+
+/* ---------- slides ---------- */
+.slide{position:absolute;left:0;top:0;width:1920px;height:1080px;opacity:0;transition:opacity 1.2s ease}
+.slide.on{opacity:1}
+.slide.on .in{animation:in 1s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--i,0)*.13s + .3s)}
+@keyframes in{from{opacity:0;transform:translateY(28px)}to{opacity:1;transform:none}}
+.slide.on .pc,.slide.on .tilt{animation:card 1.1s cubic-bezier(.2,.75,.2,1) both;animation-delay:calc(var(--i,0)*.16s + .25s)}
+@keyframes card{from{opacity:0;transform:translateY(46px) rotate(calc(var(--r,0deg)*2.2)) scale(.95)}to{opacity:1;transform:rotate(var(--r,0deg))}}
+body.shot *{animation:none!important;transition:none!important}
+
+.abs{position:absolute}
+.col{position:absolute;display:flex;flex-direction:column;align-items:flex-start}
+.col.c{align-items:center;text-align:center}
+.kicker{font:500 28px/1.25 "Jost","Helvetica Neue",Arial,sans-serif;letter-spacing:.34em;text-transform:uppercase;color:var(--gold)}
+.serif{font-family:"Cormorant Garamond",Georgia,serif;color:var(--ivory)}
+.script{font-family:"Pinyon Script","Snell Roundhand",cursive;color:var(--champ);white-space:nowrap;text-shadow:0 6px 36px rgba(0,0,0,.5),0 0 60px rgba(255,196,120,.18)}
+.caps{font:600 40px/1.25 "Cinzel",Georgia,serif;letter-spacing:.16em;text-transform:uppercase;color:var(--gold)}
+.body{font:400 38px/1.46 "EB Garamond",Georgia,serif;color:var(--cream);text-wrap:balance}
+.rule{display:flex;align-items:center;gap:22px}
+.rule i{display:block;width:170px;height:1px;background:linear-gradient(90deg,rgba(201,164,76,0),#C9A44C)}
+.rule i:last-child{transform:scaleX(-1)}
+.rule.l i:first-child{display:none}
+.fitw{display:inline-block;white-space:nowrap}
+.foot{position:absolute;left:72px;right:72px;bottom:42px;display:flex;justify-content:space-between;align-items:center;font:500 21px/1 "Jost",Arial,sans-serif;letter-spacing:.3em;text-transform:uppercase;color:rgba(230,203,132,.85)}
+.foot span{display:flex;align-items:center;gap:18px}
+.badge{display:flex;align-items:center;justify-content:center;border-radius:50%;background:var(--ivory);box-shadow:0 0 0 3px var(--gold2),0 0 0 9px rgba(251,246,234,.14),0 18px 44px rgba(0,0,0,.45)}
+.foot .badge{width:56px;height:56px;box-shadow:0 0 0 2px var(--gold2)}
+.foot .badge img{height:38px}
+
+/* photo cards: a Christmas keepsake card is shown whole; any other photo goes in an ivory frame */
+.pc{position:absolute;transform:rotate(var(--r,0deg));border-radius:5px;background:var(--ivory);box-shadow:0 34px 70px rgba(0,0,0,.55),0 0 110px rgba(255,190,110,.2)}
+.pc img{display:block;width:100%;height:100%;border-radius:5px}
+.pc.raw{padding:18px}
+.pc.raw img{object-fit:cover;border-radius:2px}
+.pc.raw::after{content:"";position:absolute;left:8px;top:8px;right:8px;bottom:8px;border:1px solid rgba(201,164,76,.7);border-radius:3px}
+
+/* the certificate card (the same layout as the printed certificates) */
+.tilt{position:absolute;transform:rotate(var(--r,0deg))}
+.cert{position:relative;width:1056px;height:816px;background:#FCF8EE;color:var(--ink);transform-origin:0 0;box-shadow:0 44px 100px rgba(0,0,0,.6),0 0 190px rgba(255,196,120,.26)}
+.cert .fr{position:absolute;left:0;top:0;width:1056px;height:816px}
+.cert .box{position:absolute;left:124px;right:124px;top:95px;bottom:93px;display:flex;flex-direction:column;align-items:center;text-align:center}
+.cert .lg{display:block;height:84px}
+.cert h1{margin:8px 0 0;font:600 28px/1.25 "Cinzel",Georgia,serif;letter-spacing:.2em;text-transform:uppercase;color:var(--ink)}
+.cert .ev{margin-top:6px;font:500 12.5px/1.4 "Jost",Arial,sans-serif;letter-spacing:.3em;text-transform:uppercase;color:#7A5E1E}
+.cert h2{margin:14px 0 0;font:700 50px/1.1 "Cormorant Garamond",Georgia,serif;color:var(--acc);white-space:nowrap}
+.cert .to{margin-top:5px;font-style:italic;font-size:17.5px;line-height:1.4;color:#4A3E33}
+.cert .nm{margin-top:3px;font:400 80px/1.05 "Pinyon Script",cursive;white-space:nowrap}
+.cert .fl{display:block;margin-top:13px;width:280px;height:24px}
+.cert .msg{margin:10px 0 0;max-width:700px;font-size:18px;line-height:1.45;text-wrap:balance}
+.cert .rec{margin:8px 0 0;font-style:italic;font-size:15.5px;line-height:1.4;color:#7A5E1E}
+.cert .sg{margin-top:auto;width:100%;display:grid;grid-template-columns:1fr auto 1fr;align-items:end}
+.cert .ln{width:232px;padding-bottom:20px}
+.cert .ln i{display:block;height:1px;background:var(--ink)}
+.cert .ln b{display:block;margin-top:9px;font:500 12px/1.3 "Jost",Arial,sans-serif;letter-spacing:.26em;text-transform:uppercase;color:#7A5E1E}
+.cert .sl{display:flex;flex-direction:column;align-items:center}
+.cert .sl img{display:block;width:94px;height:122px}
+.cert .sl span{margin-top:5px;font:500 12px/1.3 "Jost",Arial,sans-serif;letter-spacing:.26em;text-transform:uppercase;color:#4A3E33}
+
+/* the ivory "post" and "letter" cards */
+.paper{position:absolute;transform:rotate(var(--r,0deg));background:linear-gradient(180deg,#FDFAF1,#F6EEDC);color:var(--ink);border-radius:6px;box-shadow:0 44px 100px rgba(0,0,0,.55),0 0 170px rgba(255,196,120,.22)}
+.paper::before{content:"";position:absolute;left:14px;top:14px;right:14px;bottom:14px;border:1px solid rgba(201,164,76,.85);border-radius:3px;pointer-events:none}
+.paper.tilt{position:absolute}
+
+/* roll of honour */
+.roll{position:absolute;left:90px;right:90px;top:376px;display:grid;grid-template-columns:repeat(7,1fr);gap:24px 8px}
+.roll div{text-align:center}
+.roll b{display:block;font:600 42px/1.1 "Cormorant Garamond",Georgia,serif;color:var(--ivory)}
+.roll span{display:block;margin:7px auto 0;max-width:236px;font:500 14.5px/1.35 "Jost",Arial,sans-serif;letter-spacing:.15em;text-transform:uppercase;color:var(--gold);text-wrap:balance}
+
+#paused{position:absolute;right:40px;top:40px;padding:12px 22px;border-radius:40px;background:rgba(0,0,0,.6);font:500 20px/1 "Jost",Arial,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--cream);opacity:0;transition:opacity .4s}
+#paused.up{opacity:1}
+body.shot #paused{display:none}
+</style>
+</head>
+<body>
+<div id="fit">
+  <div id="amb" aria-hidden="true">
+    <img class="bg" id="bgPine" src="assets/party-bg-pine.jpg" alt="">
+    <img class="bg" id="bgWine" src="assets/party-bg-wine.jpg" alt="">
+    <img class="gl g1" src="assets/party-glow.png" alt="">
+    <img class="gl g2" src="assets/party-glow.png" alt="">
+    <img class="gl g3" src="assets/party-glow.png" alt="">
+    <img id="lights" src="assets/party-lights.png" alt="">
+    <img class="tw t1" src="assets/party-twinkle-1.png" alt="">
+    <img class="tw t2" src="assets/party-twinkle-2.png" alt="">
+    <img class="tw t3" src="assets/party-twinkle-3.png" alt="">
+  </div>
+  <div id="stage"></div>
+  <div id="paused"></div>
+</div>
+<script>
+"use strict";
+const Q = new URLSearchParams(location.search);
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+if (Q.get("shot") === "1") document.body.classList.add("shot");   // no motion (for screenshots)
+
+/* fit the 1920 x 1080 page to the screen */
+function fitScreen() { $("fit").style.transform = `translate(-50%,-50%) scale(${Math.min(innerWidth / 1920, innerHeight / 1080)})`; }
+addEventListener("resize", fitScreen); fitScreen();
+
+/* the date in Grande Prairie */
+const dateFmt = new Intl.DateTimeFormat("en-US", { timeZone: PARTY.timeZone, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", hourCycle: "h23" });
+function nowHere() { const p = Object.fromEntries(dateFmt.formatToParts(new Date()).map(x => [x.type, x.value])); return { iso: `${p.year}-${p.month}-${p.day}`, hh: +p.hour % 24 }; }
+
+/* ---------- small pieces ---------- */
+const STAFF = PARTY.staff.map((p, i) => ({ name: p[0], title: p[1], note: p[2], n: i + 1 }));
+const TOTAL = STAFF.length;
+// burgundy and forest green take turns, as on the printed certificates (p[3] names one: "burgundy" or "forest")
+const accentOf = i => PARTY.staff[i][3] || (i % 2 ? "forest" : "burgundy");
+const ACC = { burgundy: "#7A1B2D", forest: "#1F4D3A" };
+const star = (size = 26, fill = "#E6CB84") => `<svg viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true"><path fill="${fill}" d="M12 1.6l2.6 6.9 7.4.3-5.8 4.6 2 7.1L12 16.4 5.8 20.5l2-7.1L2 8.8l7.4-.3z"/></svg>`;
+const rule = (cls = "", extra = "") => `<div class="rule ${cls}" style="${extra}"><i></i>${star()}<i></i></div>`;
+const logoBadge = size => `<div class="badge" style="width:${size}px;height:${size}px"><img src="assets/party-logo.webp" alt="Tiny Stars Daycare" style="height:${Math.round(size * .7)}px"></div>`;
+const foot = right => `<div class="foot"><span><span class="badge"><img src="assets/party-logo.webp" alt=""></span>${esc(PARTY.centre)}</span><span>${esc(right || "Staff Christmas Celebration " + PARTY.year)}</span></div>`;
+const awardNo = p => `Award ${p.n} of ${TOTAL}`;
+function wreath(size) {   // two branches of laurel round a circle, open at the top
+  let half = "";
+  for (let k = 0; k < 15; k++) {
+    const deg = 102 + k * 11, a = deg * Math.PI / 180, x = 300 + 246 * Math.cos(a), y = 300 + 246 * Math.sin(a), s = 1 - k * .02;
+    half += `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${deg + 90}) scale(${s.toFixed(2)})"><path d="M0 0C9 -17 37 -21 58 -8C41 2 16 6 0 0Z"/><path d="M0 0C10 13 36 17 55 7C39 -2 15 -5 0 0Z" transform="rotate(38)"/></g>`;
+  }
+  return `<svg viewBox="0 0 600 600" width="${size}" height="${size}" aria-hidden="true"><defs><linearGradient id="wg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F1DDA4"/><stop offset=".5" stop-color="#C9A44C"/><stop offset="1" stop-color="#EAD9A6"/></linearGradient></defs><g fill="url(#wg)">${half}<g transform="translate(600 0) scale(-1 1)">${half}</g></g></svg>`;
+}
+
+/* ---------- photos: today's Christmas cards from the Drive feed ---------- */
+const CARD_SIZES = ["1740x2436", "2244x1932", "2244x1639", "1143x1600", "1600x1378", "1600x1169"];
+const pool = { tall: [], wide: [] }, seen = new Map(), at = { tall: 0, wide: 0 };
+let photoDay = "";
+const feedGet = q => fetch(PARTY.feed + (PARTY.feed.includes("?") ? "&" : "?") + q, { credentials: "omit" }).then(r => r.json());
+const b64Blob = (data, type) => fetch(`data:${type};base64,${data}`).then(r => r.blob()).then(b => URL.createObjectURL(b));
+const sizeOf = url => new Promise((ok, no) => { const im = new Image(); im.onload = () => ok({ w: im.naturalWidth, h: im.naturalHeight }); im.onerror = no; im.src = url; });
+async function addPhoto(id) {
+  if (seen.has(id)) return; seen.set(id, null);
+  try {
+    const p = await feedGet("photo=" + encodeURIComponent(id)); if (!(p && p.data)) { seen.delete(id); return; }
+    const url = await b64Blob(p.data, p.type || "image/jpeg"), s = await sizeOf(url);
+    if (!seen.has(id)) { URL.revokeObjectURL(url); return; }
+    const ph = { id, url, w: s.w, h: s.h, card: CARD_SIZES.includes(s.w + "x" + s.h) };
+    seen.set(id, ph); pool[s.w > s.h ? "wide" : "tall"].push(ph);
+  } catch (e) { seen.delete(id); }
+}
+function dropPhoto(id) {
+  const ph = seen.get(id); seen.delete(id); if (!ph) return;
+  for (const k of ["tall", "wide"]) { const i = pool[k].indexOf(ph); if (i >= 0) { pool[k].splice(i, 1); if (i < at[k] % (pool[k].length + 1)) at[k]--; } }
+  setTimeout(() => URL.revokeObjectURL(ph.url), 120000);   // after any slide showing it has gone
+}
+// the first day (today, then PARTY.photoDays) on which the feed is showing the photo shoot; else today's usual photos
+async function pickDay() {
+  const today = nowHere().iso; let first = null;
+  for (const d of [today, ...PARTY.photoDays.filter(x => x !== today)]) {
+    const day = await feedGet("date=" + d).catch(() => null);
+    if (!day || !Array.isArray(day.photos)) continue;
+    if (!first && day.photos.length) first = { d, day };
+    if (day.onlyNew && day.photos.length >= 2) return { d, day };
+  }
+  return first;
+}
+let loadingPhotos = false;
+async function loadPhotos() {
+  if (loadingPhotos) return; loadingPhotos = true;
+  try {
+    const got = photoDay ? { d: photoDay, day: await feedGet("date=" + photoDay).catch(() => null) } : await pickDay();
+    if (!got || !got.day || !Array.isArray(got.day.photos) || !got.day.photos.length) return;
+    photoDay = got.d;
+    // new ones come in two at a time; photos the feed no longer sends (moved on, hidden or deleted) leave as they do
+    const want = new Set(got.day.photos), fresh = got.day.photos.filter(id => !seen.has(id)), gone = [...seen.keys()].filter(id => !want.has(id));
+    for (let k = 0; k < fresh.length; k += 2) {
+      await Promise.all(fresh.slice(k, k + 2).map(addPhoto));
+      gone.splice(0, 2).forEach(dropPhoto);
+      await sleep(600);
+    }
+    gone.forEach(dropPhoto);
+  } catch (e) {} finally { loadingPhotos = false; }
+}
+function take(kind, n) {   // the next n photos of that kind, in turn (nothing if there aren't that many yet)
+  const list = pool[kind]; if (list.length < n) return null;
+  const out = []; for (let k = 0; k < n; k++) out.push(list[at[kind]++ % list.length]);
+  return out;
+}
+// a photo card centred on (cx, cy), given its height (or width)
+function card(ph, o) {
+  let a = ph.w / ph.h; if (!ph.card) a = a > 1 ? Math.min(1.42, Math.max(1.25, a)) : Math.min(.8, Math.max(.7, a));
+  let w, h; if (o.h) { h = o.h; w = h * a; } else { w = o.w; h = w / a; }
+  if (o.maxH && h > o.maxH) { h = o.maxH; w = h * a; }
+  if (o.maxW && w > o.maxW) { w = o.maxW; h = w / a; }
+  return `<div class="pc${ph.card ? "" : " raw"}" style="left:${(o.cx - w / 2).toFixed(1)}px;top:${(o.cy - h / 2).toFixed(1)}px;width:${w.toFixed(1)}px;height:${h.toFixed(1)}px;--r:${o.r || 0}deg;--i:${o.i || 0}"><img src="${ph.url}" alt=""></div>`;
+}
+
+/* ---------- the slides ---------- */
+const SLIDES = {};
+
+SLIDES.welcome = () => {
+  // two class photos on each side (single photo cards while no class photo has arrived yet)
+  const ph = take("wide", 4) || take("tall", 4);
+  const spots = ph && ph[0].w > ph[0].h ? [{ cx: 244, cy: 446, w: 384, r: -6 }, { cx: 268, cy: 806, w: 384, r: 4 }, { cx: 1676, cy: 446, w: 384, r: 6 }, { cx: 1652, cy: 806, w: 384, r: -4 }]
+    : [{ cx: 236, cy: 440, h: 390, r: -6 }, { cx: 276, cy: 812, h: 390, r: 5 }, { cx: 1684, cy: 440, h: 390, r: 6 }, { cx: 1644, cy: 812, h: 390, r: -5 }];
+  const lead = PARTY.event.replace(/\s*Christmas Celebration$/i, "");
+  return { mood: "pine", html: `${ph ? ph.map((x, k) => card(x, { ...spots[k], i: k + 5 })).join("") : ""}
+    <div class="col c" style="left:440px;right:440px;top:140px">
+      <div class="in" style="position:relative;width:250px;height:250px">${wreath(250)}<div style="position:absolute;left:62px;top:60px">${logoBadge(126)}</div></div>
+      <div class="script in" style="--i:1;margin-top:-22px;font-size:236px;line-height:1.14;text-shadow:0 8px 40px rgba(0,0,0,.5),0 0 100px rgba(255,196,120,.28)">Welcome</div>
+      <div class="kicker in" style="--i:2;margin-top:-16px;font-size:30px">to our ${esc(lead || "Staff")}</div>
+      <div class="in" style="--i:3;margin-top:16px"><span class="serif fitw" data-max="1020" style="font-weight:600;font-size:100px;line-height:1.02">Christmas Celebration</span></div>
+      <div class="rule in" style="--i:4;margin-top:22px"><i></i><span style="font:600 44px/1 'Cinzel',serif;letter-spacing:.3em;padding-left:.3em;color:var(--gold)">${esc(PARTY.year)}</span><i></i></div>
+      <div class="serif in" style="--i:5;margin-top:22px;font-style:italic;font-weight:500;font-size:44px;color:var(--cream)">Awards &nbsp;·&nbsp; Memories &nbsp;·&nbsp; Thank you</div>
+    </div>` };
+};
+
+function certCard(i) {
+  const p = STAFF[i], acc = accentOf(i);
+  return `<div class="cert" style="--acc:${ACC[acc]}">
+    <img class="fr" src="assets/party-frame-${acc}.svg" alt="">
+    <div class="box">
+      <img class="lg" src="assets/party-logo.webp" alt="Tiny Stars Daycare">
+      <h1>Certificate of Appreciation</h1>
+      <div class="ev">${esc(PARTY.event)} ${esc(PARTY.year)}</div>
+      <h2>${esc(p.title)}</h2>
+      <div class="to">is presented with gratitude to</div>
+      <div class="nm">${esc(p.name)}</div>
+      <svg class="fl" viewBox="0 0 280 24" aria-hidden="true"><path d="M0 12H104M176 12H280" fill="none" stroke="#B8964A"/><path d="M109 12l3.5 -3.5l3.5 3.5l-3.5 3.5zM164 12l3.5 -3.5l3.5 3.5l-3.5 3.5z" fill="#B8964A"/><path d="M140 3L142.35 9.26L149.04 9.56L143.8 13.74L145.58 20.19L140 16.5L134.42 20.19L136.2 13.74L130.96 9.56L137.65 9.26Z" fill="${ACC[acc]}"/></svg>
+      <p class="msg">${esc(p.note)}</p>
+      <p class="rec">In grateful recognition of your contribution to ${esc(PARTY.centre)} and to the children in our care.</p>
+      <div class="sg">
+        <div class="ln"><i></i><b>Director</b></div>
+        <div class="sl"><img src="assets/party-seal-${acc === "burgundy" ? "forest" : "burgundy"}.svg" alt=""><span>December ${esc(PARTY.year)}</span></div>
+        <div class="ln" style="justify-self:end"><i></i><b>General Manager</b></div>
+      </div>
+    </div>
+  </div>`;
+}
+// One page per person: their name, their award, the lines written for them, and their certificate.
+// The certificate sits on the right and on the left in turn; burgundy goes with the green room, forest green with the wine one.
+SLIDES.award = ({ i }) => {
+  const p = STAFF[i], mood = accentOf(i) === "burgundy" ? "pine" : "wine", k = .985, right = i % 2 === 0;
+  return { mood, html: `<div class="col" style="left:${right ? 104 : 1134}px;top:130px;width:700px;height:820px;justify-content:center">
+      <div class="kicker in" style="font-size:22px;letter-spacing:.26em;white-space:nowrap">Staff Awards ${esc(PARTY.year)} &nbsp;·&nbsp; ${awardNo(p)}</div>
+      <div class="serif in" style="--i:1;margin-top:30px;font-weight:500;font-size:74px;line-height:1">Congratulations,</div>
+      <div class="in" style="--i:2;margin-top:2px"><span class="script fitw" data-max="660" style="font-size:180px;line-height:1.14">${esc(p.name)}</span></div>
+      <div class="serif in" style="--i:3;margin-top:2px;font-style:italic;font-weight:600;font-size:56px;line-height:1.1;color:var(--gold)">${esc(p.title)}</div>
+      ${rule("l in", "--i:4;margin-top:30px")}
+      <p class="body in" style="--i:5;margin:28px 0 0;font-size:36px;line-height:1.44">${esc(p.note)}</p>
+    </div>
+    <div class="tilt" style="left:${right ? 838 : 44}px;top:138px;width:${1056 * k}px;height:${816 * k}px;--r:${right ? 1.2 : -1.2}deg;--i:2"><div style="transform:scale(${k});transform-origin:0 0">${certCard(i)}</div></div>` };
+};
+
+// photo slides: six layouts, with these headings in turn
+const HEADS = [
+  ["Our educators", "The hearts behind", "every little star", "Steady hands, big hugs and endless patience, every single day."],
+  ["Christmas " + PARTY.year, "Our Tiny Stars", "family", "Every classroom, every smile, one big family."],
+  ["Because of you", "Little stars,", "big smiles", "Behind every one of these smiles is one of you."],
+  ["Picture day", "All dressed up", "for Santa", "Thank you for the patience behind every single photo."],
+  ["In your care", "Safe, seen", "and so loved", "That is what families feel when they walk through our doors."],
+  ["Moments of " + PARTY.year, "A year of", "firsts", "First steps, first words, first friends. You were there for all of them."],
+  ["From our classrooms", "Made with love,", "every day", "Songs, stories, snacks and a hundred little kindnesses."],
+  ["Our little stars", "The reason", "we are here", "And the reason every day at Tiny Stars is worth it."],
+  ["Thank you, team", "It takes", "a village", "One team, one big heart."],
+  ["Merry Christmas", "Joy looks", "like this", "Santa hats, sparkly trees and the people who made it happen."]
+];
+const sideHead = (h, left, top, width) => `<div class="col" style="left:${left}px;top:${top}px;width:${width}px">
+    <div class="kicker in">${esc(h[0])}</div>
+    <div class="serif in" style="--i:1;margin-top:28px;font-weight:500;font-size:92px;line-height:1.04">${esc(h[1])}</div>
+    <div class="in" style="--i:2;margin-top:-6px"><span class="script fitw" data-max="${width}" style="font-size:150px;line-height:1.2">${esc(h[2])}</span></div>
+    ${rule("l in", "--i:3;margin-top:20px")}
+    <p class="serif in" style="--i:4;margin:30px 0 0;font-style:italic;font-weight:500;font-size:42px;line-height:1.32;color:var(--cream);text-wrap:balance">${esc(h[3])}</p>
+  </div>`;
+const topHead = (h, top) => `<div class="col c" style="left:0;right:0;top:${top - 8}px">
+    <div class="kicker in">${esc(h[0])}</div>
+    <div class="in" style="--i:1;margin-top:2px"><span class="script fitw" data-max="1500" style="font-size:128px;line-height:1.22">${esc(h[1] + " " + h[2])}</span></div>
+  </div>`;
+const LAYOUTS = [
+  h => { const t = take("tall", 3); return t && foot() + sideHead(h, 108, 250, 640) + card(t[0], { cx: 966, cy: 596, h: 520, r: -5, i: 2 }) + card(t[1], { cx: 1708, cy: 606, h: 520, r: 5, i: 3 }) + card(t[2], { cx: 1337, cy: 566, h: 640, r: 1.5, i: 4 }); },
+  h => { const w = take("wide", 1), t = w && take("tall", 2); return t && topHead(h, 150) + card(w[0], { cx: 630, cy: 706, w: 756, r: -1.6, i: 2 }) + card(t[0], { cx: 1282, cy: 712, h: 548, r: 3, i: 3 }) + card(t[1], { cx: 1650, cy: 702, h: 548, r: -3, i: 4 }); },
+  h => { const t = take("tall", 5), rs = [-4, 2.5, -1.5, 3, -3.5]; return t && topHead(h, 150) + t.map((ph, k) => card(ph, { cx: 258 + k * 351, cy: 700 + (k % 2 ? 14 : 0), h: 492, r: rs[k], i: k + 2 })).join(""); },
+  h => { const t = take("tall", 2); return t && card(t[1], { cx: 1010, cy: 716, h: 470, r: 5, i: 3 }) + card(t[0], { cx: 520, cy: 588, h: 800, r: -2.5, i: 2 }) + sideHead(h, 1230, 250, 600); },
+  h => { const w = take("wide", 2); return w && topHead(h, 150) + card(w[0], { cx: 520, cy: 712, w: 762, r: -2.4, i: 2 }) + card(w[1], { cx: 1400, cy: 712, w: 762, r: 2, i: 3 }); },
+  h => { const t = take("tall", 2); return t && foot() + sideHead(h, 108, 250, 640) + card(t[0], { cx: 1050, cy: 590, h: 700, r: -3, i: 2 }) + card(t[1], { cx: 1560, cy: 600, h: 700, r: 3, i: 3 }); }
+];
+SLIDES.photos = ({ n }) => {
+  const h = HEADS[n % HEADS.length];
+  // a layout that needs group photos falls back to one that doesn't while none are in yet
+  const html = LAYOUTS[n % LAYOUTS.length](h) || LAYOUTS[[0, 5, 2, 3][n % 4]](h);
+  return html ? { mood: n % 2 ? "wine" : "pine", html } : null;
+};
+
+function letter(mood, greeting, paras, signoff) {
+  const ph = (take("wide", 1) || take("tall", 1) || [null])[0], x = ph ? 244 : 444;
+  return { mood, html: `<div class="paper tilt" style="left:${x}px;top:142px;width:1066px;height:810px;--r:-1.2deg;padding:74px 84px 0">
+      <div style="font:500 22px/1.3 'Jost',Arial,sans-serif;letter-spacing:.34em;text-transform:uppercase;color:#7A5E1E">A letter of appreciation</div>
+      <div style="margin-top:4px;font:400 100px/1.25 'Pinyon Script',cursive;color:var(--wine);white-space:nowrap">${esc(greeting)}</div>
+      ${paras.map(t => `<p style="margin:20px 0 0;font:400 36px/1.5 'EB Garamond',Georgia,serif">${esc(t)}</p>`).join("")}
+      <div style="margin-top:28px;display:flex;align-items:flex-end;justify-content:space-between">
+        <div><div style="font:italic 400 34px/1.3 'EB Garamond',Georgia,serif;color:#4A3E33">${esc(signoff)}</div><div style="margin-top:4px;font:600 42px/1.2 'Cormorant Garamond',Georgia,serif;color:var(--pine)">${esc(PARTY.centre)}</div></div>
+        <img src="assets/party-logo.webp" alt="" style="height:104px">
+      </div>
+    </div>${ph ? card(ph, ph.w > ph.h ? { cx: 1540, cy: 640, w: 560, r: 4, i: 3 } : { cx: 1560, cy: 620, h: 600, r: 4, i: 3 }) : ""}
+    <div class="abs kicker" style="right:72px;bottom:44px;font-size:21px;letter-spacing:.3em;color:rgba(230,203,132,.85)">Staff Christmas Celebration ${esc(PARTY.year)}</div>` };
+}
+SLIDES.letterA = () => letter("wine", "To our wonderful team,", [
+  "Every morning you welcome little faces with patience, laughter and love. You tie the shoelaces, dry the tears, cheer the first steps and turn ordinary days into memories our families treasure.",
+  "This year you gave your very best, day after day, and the children felt it. Thank you for everything you do for them, for their families and for one another."], "Merry Christmas, with all our gratitude,");
+SLIDES.letterB = () => letter("pine", "Dear team,", [
+  "This celebration is for you. Behind every calm drop-off, every painted handprint and every proud parent at pick-up there is one of you, quietly doing something kind.",
+  "We see it, and we are so grateful. Enjoy the party, enjoy each other, and know how much you mean to every child and family at this centre."], "With love and thanks,");
+
+const thanks = (mood, kick, big, line) => ({ mood, html: `<div class="col c" style="left:0;right:0;top:232px">
+    <div class="kicker in">${esc(kick)}</div>
+    <div class="script in" style="--i:1;margin-top:6px;font-size:330px;line-height:1.16;text-shadow:0 8px 40px rgba(0,0,0,.5),0 0 110px rgba(255,196,120,.3)">${esc(big)}</div>
+    ${rule("in", "--i:2;margin-top:30px")}
+    <div class="serif in" style="--i:3;margin-top:34px;max-width:1300px;font-style:italic;font-weight:500;font-size:56px;line-height:1.25;text-wrap:balance">${esc(line)}</div>
+  </div>${foot()}` });
+SLIDES.thanksA = () => thanks("pine", "From all of us at Tiny Stars", "Thank you", "for every hug, every lesson and every little moment.");
+SLIDES.thanksB = () => thanks("wine", "To every one of our educators", "With gratitude", "for a wonderful " + PARTY.year + ", and for the care you give every single day.");
+
+SLIDES.wishes = () => {
+  const w = take("wide", 3), xs = [420, 960, 1500], rs = [-3, 1.5, 3];
+  return { mood: "pine", html: `<div class="col c" style="left:0;right:0;top:${w ? 168 : 290}px">
+      <div class="kicker in">From our family to yours</div>
+      <div class="script in" style="--i:1;font-size:${w ? 190 : 260}px;line-height:1.2">Merry Christmas</div>
+      <div class="serif in" style="--i:2;margin-top:-4px;font-style:italic;font-weight:500;font-size:${w ? 56 : 68}px">and a very happy New Year</div>
+    </div>${w ? w.map((ph, k) => card(ph, { cx: xs[k], cy: 778 + (k === 1 ? -14 : 0), w: 480, r: rs[k], i: k + 3 })).join("") : ""}` };
+};
+
+SLIDES.roll = () => ({ mood: "wine", html: `<div class="col c" style="left:0;right:0;top:150px">
+    <div class="kicker in">Staff Awards ${esc(PARTY.year)}</div>
+    <div class="script in" style="--i:1;font-size:128px;line-height:1.22">Our stars of the year</div>
+  </div>
+  <div class="roll">${STAFF.map((p, k) => `<div class="in" style="--i:${2 + Math.floor(k / 7)}"><b>${esc(p.name)}</b><span>${esc(p.title)}</span></div>`).join("")}</div>` });
+
+/* ---------- the order: welcome, everyone's page, then photos and thank-yous ---------- */
+function buildPlaylist() {
+  const S = PARTY.seconds, list = [{ k: "welcome", s: S.welcome }];
+  STAFF.forEach((p, i) => list.push({ k: "award", i, s: S.award }));          // the same order as the printed certificates
+  list.push({ k: "letterA", s: S.letter });
+  const breaks = [["thanksA", S.thanks], ["roll", S.roll], ["letterB", S.letter], ["thanksB", S.thanks]], n = PARTY.photoSlides || 70, every = Math.max(1, Math.ceil(n / (breaks.length + 1)));
+  for (let j = 0; j < n; j++) {
+    list.push({ k: "photos", n: j, s: S.photos });
+    if ((j + 1) % every === 0 && j + 1 < n) { const b = breaks[((j + 1) / every - 1) % breaks.length]; list.push({ k: b[0], s: b[1] }); }
+  }
+  list.push({ k: "wishes", s: S.wishes });
+  return list;
+}
+const playlist = buildPlaylist();
+let idx = -1, cur = null, timer = 0, paused = Q.get("pause") === "1";
+function fitText(node) {   // names and headings that are too wide for their place get smaller
+  node.querySelectorAll(".fitw").forEach(el => {
+    const max = +el.dataset.max || 0, w = el.getBoundingClientRect().width / (($("fit").getBoundingClientRect().width / 1920) || 1);
+    if (max && w > max) el.style.fontSize = (parseFloat(getComputedStyle(el).fontSize) * max / w).toFixed(1) + "px";
+  });
+}
+function show(i, dir = 1) {
+  clearTimeout(timer);
+  const n = playlist.length;
+  for (let tries = 0; tries < n; tries++, i += dir) {
+    i = ((i % n) + n) % n;
+    let made = null; try { made = SLIDES[playlist[i].k](playlist[i]); } catch (e) { made = null; }
+    if (!made) continue;   // nothing to show yet (photos still on their way): the next one
+    idx = i;
+    const node = document.createElement("section"); node.className = "slide"; node.innerHTML = made.html; $("stage").appendChild(node);
+    fitText(node);
+    document.body.classList.toggle("wine", made.mood === "wine");
+    const old = cur; cur = node;
+    requestAnimationFrame(() => requestAnimationFrame(() => { node.classList.add("on"); if (old) old.classList.remove("on"); }));
+    setTimeout(() => { [...$("stage").children].forEach(c => { if (c !== cur) c.remove(); }); }, 1600);
+    if (!paused) timer = setTimeout(() => show(idx + 1), playlist[i].s * 1000);
+    remoteTell();
+    return;
+  }
+}
+// The label in the corner says what the remote just did, then goes away (so it is not on screen at the ceremony)
+let noteT = 0;
+function note(text) { const n = $("paused"); n.textContent = text; n.classList.add("up"); clearTimeout(noteT); noteT = setTimeout(() => n.classList.remove("up"), 2600); }
+function setPaused(p) {
+  paused = p; clearTimeout(timer);
+  if (p) note("Holding this page"); else { note("Playing"); timer = setTimeout(() => show(idx + 1), 4000); }
+  remoteTell();
+}
+const firstAward = playlist.findIndex(s => s.k === "award");
+addEventListener("keydown", e => {   // the TV remote (the same keys as the usual TV, plus Up for the ceremony)
+  if (["ArrowRight", "MediaTrackNext", "MediaFastForward"].includes(e.key)) { show(idx + 1); e.preventDefault(); }
+  else if (["ArrowLeft", "MediaTrackPrevious", "MediaRewind"].includes(e.key)) { show(idx - 1, -1); e.preventDefault(); }
+  else if (e.key === "ArrowUp") { paused = true; show(firstAward); note("Holding each page: Right for the next person"); e.preventDefault(); }   // the ceremony: the first person's page, held
+  else if ([" ", "Enter", "MediaPlayPause", "k", "K"].includes(e.key) || e.keyCode === 179) { setPaused(!paused); e.preventDefault(); }
+});
+
+/* ---------- the phone remote (control.html) ----------
+   The phone signs each command with a private key that is only in the remote's link; the TV checks the
+   signature with the public key in party-config.js, so only someone with the link can change the page.
+   Messages travel through public brokers (party-relay.js). The TV also says what is on, so the phone can show it. */
+const RM = PARTY.remote || {};
+const b64uToBytes = t => Uint8Array.from(atob(String(t).replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
+let rmKey = null, rmLast = 0, relay = null;
+function remoteTell() {
+  if (!relay) return; const sl = playlist[idx] || {};
+  relay.publish(RM.topic + "/tv", JSON.stringify({ k: sl.k || "", i: sl.i == null ? -1 : sl.i, held: paused, t: Date.now() }));
+}
+async function remoteGot(m) {
+  if (!rmKey || !m || typeof m.t !== "number" || m.t <= rmLast || Math.abs(Date.now() - m.t) > 10 * 60000) return;   // old, a second copy, or from a wrong clock
+  const ok = await crypto.subtle.verify({ name: "ECDSA", hash: "SHA-256" }, rmKey, b64uToBytes(m.s), new TextEncoder().encode(`${m.c}|${m.n}|${m.t}`)).catch(() => false);
+  if (!ok || m.t <= rmLast) return; rmLast = m.t;
+  const at = k => playlist.findIndex(x => x.k === k);
+  if (m.c === "go" && STAFF[m.n]) { paused = true; show(firstAward + m.n); }      // this person's page, held
+  else if (m.c === "next") { paused = true; show(idx + 1); }
+  else if (m.c === "prev") { paused = true; show(idx - 1, -1); }
+  else if (m.c === "welcome") { paused = true; show(0); }
+  else if (m.c === "thanks" && at("thanksA") >= 0) { paused = true; show(at("thanksA")); }
+  else if (m.c === "play") setPaused(false);
+  else remoteTell();                                                               // "hello": just say what is on
+}
+async function remoteStart() {
+  if (!RM.topic || !RM.x || !RM.y || !(RM.brokers || []).length || !window.WebSocket || !(window.crypto && crypto.subtle) || typeof partyRelay !== "function") return;
+  try { rmKey = await crypto.subtle.importKey("jwk", { kty: "EC", crv: "P-256", x: RM.x, y: RM.y, ext: true }, { name: "ECDSA", namedCurve: "P-256" }, false, ["verify"]); } catch (e) { return; }
+  relay = partyRelay(RM.brokers, [RM.topic + "/cmd"], (topic, text) => { try { remoteGot(JSON.parse(text)); } catch (e) {} }, up => { if (up) remoteTell(); });
+}
+remoteStart();
+
+/* ---------- start ---------- */
+const fontsIn = document.fonts && document.fonts.ready ? Promise.race([Promise.all(["400 80px 'Pinyon Script'", "600 28px 'Cinzel'", "500 40px 'Cormorant Garamond'", "italic 500 40px 'Cormorant Garamond'", "400 30px 'EB Garamond'", "500 20px 'Jost'"].map(f => document.fonts.load(f).catch(() => {}))), sleep(5000)]) : Promise.resolve();
+fontsIn.then(() => show(Math.max(0, (+Q.get("slide") || 1) - 1)));
+loadPhotos(); setInterval(loadPhotos, 25 * 60000);
+
+/* keep the screen awake where the browser allows it */
+const keepAwake = async () => { try { if ("wakeLock" in navigator && document.visibilityState === "visible") await navigator.wakeLock.request("screen"); } catch (e) {} };
+document.addEventListener("visibilitychange", keepAwake); keepAwake();
+
+/* back to the usual TV by itself: the party days are in index.html (CONFIG.party.days). Every 10 minutes this
+   page reads them again, and also reloads itself when it or party-config.js has been edited; ?party=1 keeps it on any day. */
+if (location.protocol.startsWith("http")) {
+  const fetchText = url => fetch(url, { cache: "no-store" }).then(r => r.ok ? r.text() : null).catch(() => null);
+  let onScreen = null, days = null;
+  // a fresh address, so no old copy is reused; a TV holding a page comes back holding the same page
+  const freshAddress = () => { const p = new URLSearchParams(location.search); p.set("v", Date.now()); if (paused) { p.set("pause", "1"); p.set("slide", idx + 1); } else { p.delete("pause"); p.delete("slide"); } return location.pathname + "?" + p.toString(); };
+  const readDays = async () => { const t = await fetchText("index.html?check=" + Date.now()); if (t === null) return; const m = /\bparty:\s*\{[^}]*?days:\s*\[([^\]]*)\]/.exec(t); days = m ? (m[1].match(/\d{4}-\d{2}-\d{2}/g) || []) : []; };
+  const leaveIfOver = () => { if (Q.get("party") !== "1" && days && !days.includes(nowHere().iso)) location.replace("index.html?v=" + Date.now()); };
+  const live = async () => { const a = await fetchText(location.pathname + "?check=" + Date.now()), b = await fetchText("party-config.js?check=" + Date.now()); return a === null || b === null ? null : a + b; };
+  live().then(t => { onScreen = t; });
+  readDays().then(leaveIfOver);
+  setInterval(leaveIfOver, 60000);
+  setInterval(async () => {
+    await readDays(); leaveIfOver();
+    const latest = await live();
+    if (latest && onScreen !== null && latest !== onScreen) location.replace(freshAddress());
+  }, 10 * 60000);
+  // and a fresh start once a day, after 3 AM, like the usual TV
+  const loadedDay = nowHere().iso;
+  setInterval(() => { const t = nowHere(); if (t.iso !== loadedDay && t.hh >= 3 && performance.now() > 120000) location.replace(freshAddress()); }, 60000);
+}
+</script>
+</body>
+</html>

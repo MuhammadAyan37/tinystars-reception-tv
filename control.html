@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0B1F18">
+<title>Tiny Stars awards remote</title>
+<!--
+  The phone remote for the staff Christmas celebration (party.html on the reception TV).
+  Tap a name and that person's page comes up on the TV and stays; Next and Back move one person.
+  It only works when opened from its link, which carries the key (after the #): every command is signed
+  with that key, and the TV accepts nothing else. The names come from party-config.js.
+-->
+<script>document.write('<script src="party-config.js?v=' + Date.now() + '"><\/script>');</script>
+<script src="party-relay.js"></script>
+<style>
+@font-face{font-family:"Cormorant Garamond";font-style:normal;font-weight:300 700;font-display:swap;src:url(assets/party-cormorant-garamond-latin-wght-normal.woff2) format("woff2")}
+@font-face{font-family:"Jost";font-style:normal;font-weight:100 900;font-display:swap;src:url(assets/party-jost-latin-wght-normal.woff2) format("woff2")}
+:root{--bg:#0B1F18;--panel:#12382B;--line:rgba(230,203,132,.28);--gold:#E6CB84;--ivory:#FBF6EA;--cream:#D9CFB8;--wine:#7A1B2D}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ivory);font-family:"Jost",-apple-system,"Segoe UI",Roboto,Arial,sans-serif;-webkit-text-size-adjust:100%}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;margin:0;cursor:pointer;touch-action:manipulation}
+header{position:sticky;top:0;z-index:2;padding:calc(12px + env(safe-area-inset-top)) 14px 14px;background:#0B1F18;border-bottom:1px solid var(--line);box-shadow:0 12px 22px rgba(0,0,0,.4)}
+h1{margin:0;font:600 13px/1.2 "Jost",sans-serif;letter-spacing:.26em;text-transform:uppercase;color:var(--gold)}
+#now{margin-top:6px;display:flex;align-items:center;gap:10px;min-height:44px}
+#dot{flex:none;width:12px;height:12px;border-radius:50%;background:#8C8C7A}
+#now.ok #dot{background:#5FD08A;box-shadow:0 0 0 4px rgba(95,208,138,.18)}
+#now.wait #dot{background:#E6CB84}
+#now.bad #dot{background:#E2574C;box-shadow:0 0 0 4px rgba(226,87,76,.18)}
+#say{font:600 25px/1.15 "Cormorant Garamond",Georgia,serif;font-variant-numeric:lining-nums}
+#say small{display:block;margin-top:2px;font:400 14px/1.3 "Jost",sans-serif;color:var(--cream)}
+.row{display:flex;gap:10px;margin-top:10px}
+.row button{flex:1;min-height:60px;border-radius:14px;border:1px solid var(--line);background:var(--panel);font-weight:500;font-size:19px;letter-spacing:.02em}
+.row button:active{transform:scale(.98)}
+.row .pri{background:var(--gold);color:#17251E;border-color:var(--gold);font-weight:600;flex:1.5}
+.row.sm button{min-height:46px;font-size:15px;border-radius:12px}
+button:disabled{opacity:.45}
+ol{list-style:none;margin:8px 0 0;padding:0 14px 8px}
+li button{display:flex;align-items:center;gap:14px;width:100%;min-height:62px;padding:8px 14px;margin-top:8px;text-align:left;border-radius:14px;border:1px solid var(--line);background:rgba(18,56,43,.55)}
+li b{flex:none;width:34px;font:500 15px/1 "Jost",sans-serif;color:var(--gold);text-align:center}
+li .n{display:block;font:600 24px/1.1 "Cormorant Garamond",Georgia,serif}
+li .a{display:block;margin-top:3px;font:400 13px/1.25 "Jost",sans-serif;letter-spacing:.04em;color:var(--cream)}
+li .tick{margin-left:auto;flex:none;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--gold);opacity:0}
+li.done .tick{opacity:.75}
+li.done button{background:rgba(18,56,43,.25)}
+li.on button{background:var(--wine);border-color:var(--gold);box-shadow:0 0 0 2px rgba(230,203,132,.35)}
+li.on .tick{opacity:1}
+footer{padding:10px 18px calc(26px + env(safe-area-inset-bottom));font-size:14px;line-height:1.45;color:var(--cream)}
+</style>
+</head>
+<body>
+<header>
+  <h1>Tiny Stars awards remote</h1>
+  <div id="now" class="wait"><i id="dot"></i><div id="say">Looking for the TV…</div></div>
+  <div class="row"><button id="bPrev" type="button">Back</button><button id="bNext" class="pri" type="button">Next person</button></div>
+  <div class="row sm"><button id="bWelcome" type="button">Welcome</button><button id="bThanks" type="button">Thank you</button><button id="bPlay" type="button">Play by itself</button></div>
+</header>
+<ol id="list"></ol>
+<footer>Tap a name and that person's page comes up on the TV and stays there. If the TV does not follow, use the TV remote instead: Up for the first person, then Right for each next one.</footer>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const esc = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const CFG = typeof PARTY !== "undefined" ? PARTY : {};      // party-config.js
+const STAFF = (CFG.staff || []).map((p, i) => ({ name: p[0], title: p[1], n: i + 1 }));
+const RM = CFG.remote || {};
+const bytesToB64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+
+/* the list of names */
+$("list").innerHTML = STAFF.map((p, i) => `<li data-i="${i}"><button type="button"><b>${p.n}</b><span><span class="n">${esc(p.name)}</span><span class="a">${esc(p.title)}</span></span><span class="tick"></span></button></li>`).join("");
+const rows = [...$("list").children];
+
+/* what the page says at the top */
+let tv = null, lastAnswer = 0, waiting = 0, waitT = 0;
+const called = new Set();
+function say(cls, text, small) { $("now").className = cls; $("say").innerHTML = esc(text) + (small ? `<small>${esc(small)}</small>` : ""); }
+function draw() {
+  rows.forEach((li, i) => {
+    const on = tv && tv.k === "award" && tv.i === i;
+    li.classList.toggle("on", !!on); li.classList.toggle("done", called.has(i) && !on);
+    li.querySelector(".tick").textContent = on ? "On the TV" : called.has(i) ? "Shown" : "";
+  });
+  if (!tv) return;
+  const names = { welcome: "the welcome page", photos: "photos", letterA: "the thank-you letter", letterB: "the second letter", thanksA: "the thank-you page", thanksB: "the thank-you page", roll: "the list of all awards", wishes: "Christmas wishes" };
+  const what = tv.k === "award" && STAFF[tv.i] ? `${STAFF[tv.i].name} (${tv.i + 1} of ${STAFF.length})` : names[tv.k] || "the slideshow";
+  say("ok", "On the TV: " + what, tv.held ? "Staying on this page until you choose another." : "Playing by itself.");
+}
+
+/* the key: it is in the link, after the # (kept on this phone so the page still works when reopened) */
+let key = null;
+async function loadKey() {
+  let d = (/[#&]k=([A-Za-z0-9_-]{20,})/.exec(location.hash) || [])[1] || "";
+  try { if (d) localStorage.setItem("tsPartyRemoteKey", d); else d = localStorage.getItem("tsPartyRemoteKey") || ""; } catch (e) {}
+  if (!d || !RM.x || !(window.crypto && crypto.subtle)) return false;
+  try { key = await crypto.subtle.importKey("jwk", { kty: "EC", crv: "P-256", x: RM.x, y: RM.y, d, ext: true }, { name: "ECDSA", namedCurve: "P-256" }, false, ["sign"]); } catch (e) { key = null; }
+  return !!key;
+}
+
+/* send one command to the TV, signed */
+let relay = null, lastT = 0;
+async function send(c, n = -1) {
+  if (!key || !relay) return;
+  const t = Math.max(Date.now(), lastT + 1); lastT = t;
+  const s = bytesToB64u(await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, key, new TextEncoder().encode(`${c}|${n}|${t}`)));
+  waiting = t; clearTimeout(waitT);
+  if (!relay.publish(RM.topic + "/cmd", JSON.stringify({ c, n, t, s }))) { waiting = 0; say("bad", "Could not send", "This phone is not connected. Check its internet and tap again."); return; }
+  waitT = setTimeout(() => { if (waiting === t) say("bad", "No answer from the TV", "Check that the TV is on the party slideshow and has internet, then tap again."); }, 6000);
+}
+function go(i) { called.add(i); tv = { k: "award", i, held: true }; draw(); say("wait", "Sending " + STAFF[i].name + " to the TV…"); send("go", i); }
+
+/* the TV's answers: what is on it now (the second copy of an answer, from the other broker, is dropped) */
+function heard(text) {
+  try {
+    const m = JSON.parse(text); if (typeof m.t !== "number" || m.t <= lastAnswer) return;
+    lastAnswer = m.t; waiting = 0; clearTimeout(waitT);
+    tv = { k: m.k, i: m.i, held: !!m.held }; if (m.k === "award" && m.i >= 0 && m.held) called.add(m.i);
+    draw();
+    const li = rows[tv.k === "award" ? tv.i : -1]; if (li) li.scrollIntoView({ block: "center", behavior: "smooth" });
+  } catch (err) {}
+}
+
+/* buttons */
+$("list").addEventListener("click", e => { const li = e.target.closest("li"); if (li) go(+li.dataset.i); });
+$("bNext").onclick = () => { say("wait", "Next…"); send("next"); };
+$("bPrev").onclick = () => { say("wait", "Back…"); send("prev"); };
+$("bWelcome").onclick = () => { say("wait", "Sending the welcome page…"); send("welcome"); };
+$("bThanks").onclick = () => { say("wait", "Sending the thank-you page…"); send("thanks"); };
+$("bPlay").onclick = () => { say("wait", "Letting it play by itself…"); send("play"); };
+
+/* start */
+(async () => {
+  const ok = STAFF.length && RM.topic && typeof partyRelay === "function" && await loadKey();
+  if (!ok) {
+    document.querySelectorAll("button").forEach(b => { b.disabled = true; });
+    say("bad", "This link has no key", "Open the remote from the full link you were sent (it ends with #k= and a long code).");
+    return;
+  }
+  let wasUp = 0;
+  relay = partyRelay(RM.brokers || [], [RM.topic + "/tv"], (topic, text) => heard(text), up => {
+    if (up && !wasUp) setTimeout(() => send("hello"), 400);                 // connected (again): ask the TV what is on
+    if (!up) say("wait", "Connecting…", "Waiting for this phone's internet.");
+    wasUp = up;
+  });
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && relay.up()) send("hello"); });
+  try { if ("wakeLock" in navigator) { const hold = () => navigator.wakeLock.request("screen").catch(() => {}); hold(); document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") hold(); }); } } catch (e) {}
+})();
+</script>
+</body>
+</html>
