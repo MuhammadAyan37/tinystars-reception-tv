@@ -14,6 +14,7 @@
      Up      the first person's page comes up and stays
      Right   the next person        Left   the one before
      Select  play by itself again (or hold the page that is up)
+     Down    the page a little smaller (when the TV cuts off its edges)
 
    From a phone: open the remote's link (control.html with its key),
    tap a name and that person's page comes up on the TV.
@@ -27,6 +28,11 @@ const PARTY = {
   // seconds each kind of slide stays up when it plays by itself (the whole loop is a little under an hour)
   seconds: { welcome: 26, award: 45, photos: 22, letter: 30, thanks: 20, wishes: 24, roll: 34 },
   photoSlides: 70,                     // how many photo slides in a loop
+
+  // The size of the page on the TV, in percent of the screen (70 to 100). 100 fills the screen. The party TV
+  // enlarges its picture and cuts off the edges, so the page is drawn smaller to fit. A TV can also be set
+  // by itself: the Down key on its remote, or Smaller / Bigger on the phone remote (the TV remembers it).
+  fit: 84,
 
   // Photos come from the same Google Drive feed as the usual TV ("All tinystars"), so nothing
   // is stored here. On a day the feed is not showing the Christmas photo shoot, the party asks

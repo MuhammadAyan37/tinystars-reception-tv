@@ -35,6 +35,9 @@ h1{margin:0;font:600 13px/1.2 "Jost",sans-serif;letter-spacing:.26em;text-transf
 .row button:active{transform:scale(.98)}
 .row .pri{background:var(--gold);color:#17251E;border-color:var(--gold);font-weight:600;flex:1.5}
 .row.sm button{min-height:46px;font-size:15px;border-radius:12px}
+.row.fit{align-items:center}
+.row.fit span{flex:1.3;font-size:14px;line-height:1.25;color:var(--cream)}
+.row.fit b{color:var(--ivory);font-weight:600}
 button:disabled{opacity:.45}
 ol{list-style:none;margin:8px 0 0;padding:0 14px 8px}
 li button{display:flex;align-items:center;gap:14px;width:100%;min-height:62px;padding:8px 14px;margin-top:8px;text-align:left;border-radius:14px;border:1px solid var(--line);background:rgba(18,56,43,.55)}
@@ -55,9 +58,10 @@ footer{padding:10px 18px calc(26px + env(safe-area-inset-bottom));font-size:14px
   <div id="now" class="wait"><i id="dot"></i><div id="say">Looking for the TV…</div></div>
   <div class="row"><button id="bPrev" type="button">Back</button><button id="bNext" class="pri" type="button">Next person</button></div>
   <div class="row sm"><button id="bWelcome" type="button">Welcome</button><button id="bThanks" type="button">Thank you</button><button id="bPlay" type="button">Play by itself</button></div>
+  <div class="row sm fit"><span>Picture on the TV <b id="fitSay"></b></span><button id="bSmaller" type="button">− Smaller</button><button id="bBigger" type="button">Bigger +</button></div>
 </header>
 <ol id="list"></ol>
-<footer>Tap a name and that person's page comes up on the TV and stays there. If the TV does not follow, use the TV remote instead: Up for the first person, then Right for each next one.</footer>
+<footer>Tap a name and that person's page comes up on the TV and stays there. If the TV does not follow, use the TV remote instead: Up for the first person, then Right for each next one. If the edges of the page are cut off on the TV, tap Smaller until the gold frame shows on all four sides.</footer>
 <script>
 "use strict";
 const $ = id => document.getElementById(id);
@@ -115,6 +119,7 @@ function heard(text) {
     const m = JSON.parse(text); if (typeof m.t !== "number" || m.t <= lastAnswer) return;
     lastAnswer = m.t; waiting = 0; clearTimeout(waitT);
     tv = { k: m.k, i: m.i, held: !!m.held }; if (m.k === "award" && m.i >= 0 && m.held) called.add(m.i);
+    if (m.f) $("fitSay").textContent = m.f + "%";
     draw();
     const li = rows[tv.k === "award" ? tv.i : -1]; if (li) li.scrollIntoView({ block: "center", behavior: "smooth" });
   } catch (err) {}
@@ -127,6 +132,8 @@ $("bPrev").onclick = () => { say("wait", "Back…"); send("prev"); };
 $("bWelcome").onclick = () => { say("wait", "Sending the welcome page…"); send("welcome"); };
 $("bThanks").onclick = () => { say("wait", "Sending the thank-you page…"); send("thanks"); };
 $("bPlay").onclick = () => { say("wait", "Letting it play by itself…"); send("play"); };
+$("bSmaller").onclick = () => { say("wait", "Making the picture smaller…"); send("smaller"); };
+$("bBigger").onclick = () => { say("wait", "Making the picture bigger…"); send("bigger"); };
 
 /* start */
 (async () => {

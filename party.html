@@ -20,11 +20,13 @@
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:#040706;overflow:hidden;cursor:none}
 body{font-family:"EB Garamond",Georgia,serif;color:var(--ivory);-webkit-font-smoothing:antialiased}
-#fit{position:absolute;left:50%;top:50%;width:1920px;height:1080px;overflow:hidden;transform:translate(-50%,-50%)}
+#fit{position:absolute;left:50%;top:50%;width:1920px;height:1080px;transform:translate(-50%,-50%)}
 
 /* ---------- the room: warm ambient light, soft bokeh, a string of lights that twinkles ---------- */
-#amb,#stage{position:absolute;left:0;top:0;width:1920px;height:1080px}
-#amb img{position:absolute;display:block}
+#amb,#deco,#stage{position:absolute;left:0;top:0;width:1920px;height:1080px}
+#amb,#stage{overflow:hidden}
+#deco{pointer-events:none}
+#amb img,#deco img{position:absolute;display:block}
 .bg{left:0;top:0;width:1920px;height:1080px;transition:opacity 1.8s ease}
 #bgWine{opacity:0}
 body.wine #bgWine{opacity:1}
@@ -111,6 +113,9 @@ body.shot *{animation:none!important;transition:none!important}
 #paused{position:absolute;right:40px;top:40px;padding:12px 22px;border-radius:40px;background:rgba(0,0,0,.6);font:500 20px/1 "Jost",Arial,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--cream);opacity:0;transition:opacity .4s}
 #paused.up{opacity:1}
 body.shot #paused{display:none}
+/* the gold frame that shows the edge of the page while its size is being set */
+#edge{position:absolute;left:6px;top:6px;right:6px;bottom:6px;border:5px solid var(--gold);border-radius:10px;box-shadow:0 0 0 2px rgba(0,0,0,.55),inset 0 0 0 2px rgba(0,0,0,.55);opacity:0;transition:opacity .4s;pointer-events:none}
+#edge.up{opacity:1}
 </style>
 </head>
 <body>
@@ -121,6 +126,8 @@ body.shot #paused{display:none}
     <img class="gl g1" src="assets/party-glow.png" alt="">
     <img class="gl g2" src="assets/party-glow.png" alt="">
     <img class="gl g3" src="assets/party-glow.png" alt="">
+  </div>
+  <div id="deco" aria-hidden="true">
     <img id="lights" src="assets/party-lights.png" alt="">
     <img class="tw t1" src="assets/party-twinkle-1.png" alt="">
     <img class="tw t2" src="assets/party-twinkle-2.png" alt="">
@@ -128,6 +135,7 @@ body.shot #paused{display:none}
   </div>
   <div id="stage"></div>
   <div id="paused"></div>
+  <div id="edge"></div>
 </div>
 <script>
 "use strict";
@@ -137,9 +145,28 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;",
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 if (Q.get("shot") === "1") document.body.classList.add("shot");   // no motion (for screenshots)
 
-/* fit the 1920 x 1080 page to the screen */
-function fitScreen() { $("fit").style.transform = `translate(-50%,-50%) scale(${Math.min(innerWidth / 1920, innerHeight / 1080)})`; }
+/* fit the 1920 x 1080 page to the screen. Some TVs enlarge the picture and cut off its edges; for those the page
+   can be made smaller. PARTY.fit (party-config.js) is its size in percent of the screen; the Down key on the TV
+   remote and the phone remote change it on this TV only (it is remembered), and ?fit=90 in the address sets it too.
+   The room's light still fills the whole screen behind the page. */
+const FIT_KEY = "tinystars-party-fit";
+const fitOf = v => { const n = Math.round(Number(v)); return n >= 70 && n <= 100 ? n : 0; };
+const kept = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+const keep = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+let fitPct = fitOf(Q.get("fit")) || fitOf(kept(FIT_KEY)) || fitOf(PARTY.fit) || 100;
+if (fitOf(Q.get("fit"))) keep(FIT_KEY, fitPct);
+function fitScreen() {
+  const f = fitPct / 100;
+  $("fit").style.transform = `translate(-50%,-50%) scale(${Math.min(innerWidth / 1920, innerHeight / 1080) * f})`;
+  $("amb").style.transform = `scale(${1 / f})`;
+}
 addEventListener("resize", fitScreen); fitScreen();
+let edgeT = 0;
+function setFit(pct) {   // a new size: a gold frame marks the edge of the page for a few seconds, so it is easy to see when it fits
+  fitPct = fitOf(pct) || 100; keep(FIT_KEY, fitPct); fitScreen();
+  $("edge").classList.add("up"); clearTimeout(edgeT); edgeT = setTimeout(() => $("edge").classList.remove("up"), 8000);
+  note(`Picture size ${fitPct}%`); remoteTell();
+}
 
 /* the date in Grande Prairie */
 const dateFmt = new Intl.DateTimeFormat("en-US", { timeZone: PARTY.timeZone, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", hourCycle: "h23" });
@@ -422,6 +449,7 @@ addEventListener("keydown", e => {   // the TV remote (the same keys as the usua
   if (["ArrowRight", "MediaTrackNext", "MediaFastForward"].includes(e.key)) { show(idx + 1); e.preventDefault(); }
   else if (["ArrowLeft", "MediaTrackPrevious", "MediaRewind"].includes(e.key)) { show(idx - 1, -1); e.preventDefault(); }
   else if (e.key === "ArrowUp") { paused = true; show(firstAward); note("Holding each page: Right for the next person"); e.preventDefault(); }   // the ceremony: the first person's page, held
+  else if (e.key === "ArrowDown") { setFit(fitPct <= 70 ? 100 : fitPct - 2); e.preventDefault(); }   // the edges are cut off on this TV: a little smaller each press (after 70% it is 100% again)
   else if ([" ", "Enter", "MediaPlayPause", "k", "K"].includes(e.key) || e.keyCode === 179) { setPaused(!paused); e.preventDefault(); }
 });
 
@@ -434,7 +462,7 @@ const b64uToBytes = t => Uint8Array.from(atob(String(t).replace(/-/g, "+").repla
 let rmKey = null, rmLast = 0, relay = null;
 function remoteTell() {
   if (!relay) return; const sl = playlist[idx] || {};
-  relay.publish(RM.topic + "/tv", JSON.stringify({ k: sl.k || "", i: sl.i == null ? -1 : sl.i, held: paused, t: Date.now() }));
+  relay.publish(RM.topic + "/tv", JSON.stringify({ k: sl.k || "", i: sl.i == null ? -1 : sl.i, held: paused, f: fitPct, t: Date.now() }));
 }
 async function remoteGot(m) {
   if (!rmKey || !m || typeof m.t !== "number" || m.t <= rmLast || Math.abs(Date.now() - m.t) > 10 * 60000) return;   // old, a second copy, or from a wrong clock
@@ -447,6 +475,8 @@ async function remoteGot(m) {
   else if (m.c === "welcome") { paused = true; show(0); }
   else if (m.c === "thanks" && at("thanksA") >= 0) { paused = true; show(at("thanksA")); }
   else if (m.c === "play") setPaused(false);
+  else if (m.c === "smaller") setFit(Math.max(70, fitPct - 2));                    // the size of the page on this TV
+  else if (m.c === "bigger") setFit(Math.min(100, fitPct + 2));
   else remoteTell();                                                               // "hello": just say what is on
 }
 async function remoteStart() {

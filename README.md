@@ -78,6 +78,8 @@ Left alone, the slideshow plays for about 55 minutes before it repeats:
 
 **At the ceremony, with the TV remote:** press **Up** and the first person's page comes up and stays. **Right** shows the next person, **Left** the one before, so each page can go up as the name is called. **Select** (or Play/Pause) lets it play by itself again, or holds whatever page is up. A page that is being held stays held when the TV reloads itself for an update.
 
+**If the TV cuts off the edges of the page** (some TVs enlarge their picture): press **Down** on the TV remote, or tap **Smaller** on the phone remote. The page gets 2% smaller each time and a gold frame shows its edge for a few seconds; stop when the frame is visible on all four sides. The TV remembers its size (after 70% the Down key goes back to 100%; **Bigger** on the phone undoes a step). The size every TV starts from is `fit` in `party-config.js` (84 for the party TV, 100 fills the screen), and `?fit=90` in the address sets it too.
+
 The look is a dark room lit by warm lamps (deep green and deep burgundy take turns), with a string of fairy lights that twinkles. `tools/party_backdrop.py` draws those pictures (the `assets/party-…` files); nothing in them is a photo.
 
 Everything you can change is in `party-config.js`: the names, award titles and messages (`staff`, first names only), how many seconds each kind of slide stays up (`seconds`) and how many photo slides there are (`photoSlides`). The TV and the phone remote both read that file.
