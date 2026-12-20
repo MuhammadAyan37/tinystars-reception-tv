@@ -25,8 +25,9 @@ const PARTY = {
   centre: "Tiny Stars Daycare & OSC",
   timeZone: "America/Regina",          // Alberta time (see index.html)
 
-  // seconds each kind of slide stays up when it plays by itself (the whole loop is a little under an hour)
-  seconds: { welcome: 26, award: 45, photos: 22, letter: 30, thanks: 20, wishes: 24, roll: 34 },
+  // seconds each kind of slide stays up when it plays by itself. The photo slides change every 7 seconds;
+  // the pages with words to read stay longer. The whole loop is about 38 minutes, the 70 photo slides 8 of them.
+  seconds: { welcome: 26, award: 45, photos: 7, letter: 30, thanks: 20, wishes: 24, roll: 34 },
   photoSlides: 70,                     // how many photo slides in a loop
 
   // Photos of the team (the "Tiny Stars team memory" cards in the Drive folder "Christmas photo cards for the TV":

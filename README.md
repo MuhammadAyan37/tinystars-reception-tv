@@ -68,7 +68,7 @@ Change which design goes with which day in `design` in CONFIG (`index.html`), or
 
 On the days in `party.days` in CONFIG (`index.html`) the TV shows `party.html` instead of the usual slides, and goes back to the usual TV by itself the day after the last date. Delete the `party` line to end it early; running TVs follow within about 10 minutes. Add `?party=1` to the address to see the party on any other day, or `?party=0` to see the usual TV on a party day.
 
-Left alone, the slideshow plays for about 55 minutes before it repeats:
+Left alone, the slideshow plays for about 38 minutes before it repeats (each photo slide stays up 7 seconds, the pages with words to read longer):
 
 1. **Welcome**, with four of the Christmas class photos.
 2. **One page per staff member**, in the order of the list in `party-config.js` (the same order as the printed certificates): their name, their award title, the lines written for them, and their certificate beside it (the printed certificate's layout; burgundy and forest green take turns, and so does the side the certificate is on).
