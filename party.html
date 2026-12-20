@@ -116,6 +116,11 @@ body.shot #paused{display:none}
 /* the gold frame that shows the edge of the page while its size is being set */
 #edge{position:absolute;left:6px;top:6px;right:6px;bottom:6px;border:5px solid var(--gold);border-radius:10px;box-shadow:0 0 0 2px rgba(0,0,0,.55),inset 0 0 0 2px rgba(0,0,0,.55);opacity:0;transition:opacity .4s;pointer-events:none}
 #edge.up{opacity:1}
+/* the memories video, over the whole screen while it plays */
+#film{position:absolute;left:0;top:0;width:1920px;height:1080px;background:#000;box-shadow:0 0 0 3000px #000;opacity:0;visibility:hidden;transition:opacity .9s,visibility 0s .9s;pointer-events:none}
+#film.on{opacity:1;visibility:visible;transition:opacity .9s}
+#film video{position:absolute;left:0;top:0;width:1920px;height:1080px;background:#000}
+#filmMsg{position:absolute;left:0;right:0;bottom:150px;text-align:center;font:500 40px/1.3 "Jost",Arial,sans-serif;letter-spacing:.06em;color:var(--ivory);text-shadow:0 2px 18px #000}
 </style>
 </head>
 <body>
@@ -134,6 +139,7 @@ body.shot #paused{display:none}
     <img class="tw t3" src="assets/party-twinkle-3.png" alt="">
   </div>
   <div id="stage"></div>
+  <div id="film"><video id="filmV" playsinline preload="auto"></video><div id="filmMsg"></div></div>
   <div id="paused"></div>
   <div id="edge"></div>
 </div>
@@ -445,7 +451,82 @@ function setPaused(p) {
   remoteTell();
 }
 const firstAward = playlist.findIndex(s => s.k === "award");
+
+/* ---------- the memories video (started from the phone remote) ----------
+   The film shows the children and this repository is public, so it is here only as encrypted pieces
+   (assets/memories/m-01.bin and so on). The key is in no file: the phone remote makes it from its own private
+   key and, when Play is tapped, sends it wrapped for this TV alone. The TV fetches the pieces ahead of time
+   (the browser keeps them), so the film starts a few seconds after the tap. */
+const VID = PARTY.video && PARTY.video.parts ? PARTY.video : null;
+const film = { state: VID ? "idle" : "none", have: 0, busy: false, on: false, url: "", pair: null, pub: "" };
+const bytesToB64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const filmPart = i => `${VID.path}${String(i + 1).padStart(2, "0")}.bin?v=${VID.v || 1}`;
+const filmStore = () => (window.caches ? caches.open("tinystars-party-film-" + (VID.v || 1)).catch(() => null) : Promise.resolve(null));
+async function filmFetch(i, onlyKeep) {   // one piece: from the browser's store when it is there, else from the site (and into the store)
+  const url = filmPart(i), store = await filmStore();
+  if (store) { const hit = await store.match(url).catch(() => null); if (hit) return onlyKeep ? true : hit.arrayBuffer(); }
+  const r = await fetch(url); if (!r.ok) throw new Error("piece " + (i + 1));
+  if (store) { try { await store.put(url, r.clone()); } catch (e) {} }
+  const buf = await r.arrayBuffer(); return onlyKeep ? true : buf;
+}
+async function filmAhead() {   // the pieces, one after another, before anyone asks for the film
+  if (!VID || film.busy || film.url) return;
+  for (let i = film.have; i < VID.parts; i++) {
+    if (film.busy || film.url) return;
+    try { await filmFetch(i, true); film.have = Math.max(film.have, i + 1); if (i % 6 === 5) remoteTell(); } catch (e) { setTimeout(filmAhead, 30000); return; }
+  }
+  if (film.state === "idle") film.state = "ready";
+  remoteTell();
+}
+async function filmKey(wrapped) {   // the film's key, as the phone wrapped it for this TV
+  const raw = b64uToBytes(wrapped), remote = await crypto.subtle.importKey("jwk", { kty: "EC", crv: "P-256", x: RM.x, y: RM.y, ext: true }, { name: "ECDH", namedCurve: "P-256" }, false, []);
+  const shared = await crypto.subtle.digest("SHA-256", await crypto.subtle.deriveBits({ name: "ECDH", public: remote }, film.pair.privateKey, 256));
+  const k = await crypto.subtle.decrypt({ name: "AES-GCM", iv: raw.slice(0, 12) }, await crypto.subtle.importKey("raw", shared, "AES-GCM", false, ["decrypt"]), raw.slice(12));
+  return crypto.subtle.importKey("raw", k, "AES-GCM", false, ["decrypt"]);
+}
+async function filmPlay(key) {
+  if (!VID || film.busy) return;
+  if (film.url) { filmStart(); return; }                      // opened before: it starts again from the beginning
+  film.busy = true; film.state = "loading"; note("Getting the memories video ready"); remoteTell();
+  try {
+    const parts = [];
+    for (let i = 0; i < VID.parts; i++) {
+      const buf = await filmFetch(i, false);
+      parts.push(new Blob([await crypto.subtle.decrypt({ name: "AES-GCM", iv: new Uint8Array(buf, 0, 12) }, key, new Uint8Array(buf, 12))]));
+      film.have = Math.max(film.have, i + 1); if (i % 6 === 5) remoteTell();
+    }
+    film.url = URL.createObjectURL(new Blob(parts, { type: "video/mp4" }));
+    film.busy = false; filmStart();
+  } catch (e) { film.busy = false; film.state = "error"; note("The video could not be opened"); remoteTell(); }
+}
+function filmStart() {
+  const v = $("filmV"); clearTimeout(timer); film.on = true;
+  if (v.getAttribute("src") !== film.url) v.setAttribute("src", film.url);
+  try { v.currentTime = 0; } catch (e) {}
+  v.muted = false; v.volume = 1; $("filmMsg").textContent = ""; $("film").classList.add("on"); film.state = "playing";
+  // a browser that won't start sound by itself: OK on the TV remote starts it
+  const p = v.play(); if (p && p.catch) p.catch(() => { if (!film.on) return; film.state = "needsOK"; $("filmMsg").textContent = "Press OK on the TV remote to start the video"; remoteTell(); });
+  remoteTell();
+}
+function filmStop(carryOn) {   // back to the slideshow (it goes on by itself if it was playing)
+  if (!film.on) return; film.on = false;
+  try { $("filmV").pause(); } catch (e) {}
+  $("film").classList.remove("on"); $("filmMsg").textContent = ""; film.state = "ready";
+  if (carryOn && !paused) { clearTimeout(timer); timer = setTimeout(() => show(idx + 1), 3000); }
+  remoteTell();
+}
+$("filmV").addEventListener("ended", () => filmStop(true));
+function filmKeys(e) {   // the TV remote while the film is on: OK pauses and plays, Left (or Back) returns to the slideshow
+  const v = $("filmV");
+  if ([" ", "Enter", "MediaPlayPause", "k", "K"].includes(e.key) || e.keyCode === 179) {
+    if (v.paused) v.play().then(() => { film.state = "playing"; $("filmMsg").textContent = ""; remoteTell(); }).catch(() => {});
+    else { v.pause(); film.state = "paused"; remoteTell(); }
+  } else if (["Escape", "Backspace", "MediaStop", "ArrowLeft"].includes(e.key)) filmStop(true);
+  e.preventDefault();
+}
+
 addEventListener("keydown", e => {   // the TV remote (the same keys as the usual TV, plus Up for the ceremony)
+  if (film.on) { filmKeys(e); return; }
   if (["ArrowRight", "MediaTrackNext", "MediaFastForward"].includes(e.key)) { show(idx + 1); e.preventDefault(); }
   else if (["ArrowLeft", "MediaTrackPrevious", "MediaRewind"].includes(e.key)) { show(idx - 1, -1); e.preventDefault(); }
   else if (e.key === "ArrowUp") { paused = true; show(firstAward); note("Holding each page: Right for the next person"); e.preventDefault(); }   // the ceremony: the first person's page, held
@@ -462,19 +543,26 @@ const b64uToBytes = t => Uint8Array.from(atob(String(t).replace(/-/g, "+").repla
 let rmKey = null, rmLast = 0, relay = null;
 function remoteTell() {
   if (!relay) return; const sl = playlist[idx] || {};
-  relay.publish(RM.topic + "/tv", JSON.stringify({ k: sl.k || "", i: sl.i == null ? -1 : sl.i, held: paused, f: fitPct, t: Date.now() }));
+  relay.publish(RM.topic + "/tv", JSON.stringify({ k: sl.k || "", i: sl.i == null ? -1 : sl.i, held: paused, f: fitPct, v: VID ? [film.state, film.have, VID.parts] : 0, e: film.pub, t: Date.now() }));
 }
 async function remoteGot(m) {
   if (!rmKey || !m || typeof m.t !== "number" || m.t <= rmLast || Math.abs(Date.now() - m.t) > 10 * 60000) return;   // old, a second copy, or from a wrong clock
   const ok = await crypto.subtle.verify({ name: "ECDSA", hash: "SHA-256" }, rmKey, b64uToBytes(m.s), new TextEncoder().encode(`${m.c}|${m.n}|${m.t}`)).catch(() => false);
   if (!ok || m.t <= rmLast) return; rmLast = m.t;
   const at = k => playlist.findIndex(x => x.k === k);
+  if (film.on && ["go", "next", "prev", "welcome", "thanks", "play", "other"].includes(m.c)) filmStop(false);   // a page is asked for: the film ends
   if (m.c === "go" && STAFF[m.n]) { paused = true; show(firstAward + m.n); }      // this person's page, held
   else if (m.c === "next") { paused = true; show(idx + 1); }
   else if (m.c === "prev") { paused = true; show(idx - 1, -1); }
   else if (m.c === "welcome") { paused = true; show(0); }
   else if (m.c === "thanks" && at("thanksA") >= 0) { paused = true; show(at("thanksA")); }
   else if (m.c === "play") setPaused(false);
+  else if (m.c === "other") {   // the next (or the one before) of the other pages: photos, letters, wishes; not a person, the welcome or a thank-you page
+    const other = s => !["award", "welcome", "thanksA", "thanksB"].includes(s.k), n = playlist.length, dir = m.n < 0 ? -1 : 1;
+    for (let k = 1; k <= n; k++) { const i = (((idx + dir * k) % n) + n) % n; if (other(playlist[i])) { paused = true; show(i, dir); break; } }
+  }
+  else if (m.c === "video" && VID && film.pair) { let key = null; try { key = await filmKey(m.n); } catch (e) {} if (key) filmPlay(key); else remoteTell(); }   // (wrapped for another TV: nothing to do here)
+  else if (m.c === "stopvideo") filmStop(true);
   else if (m.c === "smaller") setFit(Math.max(70, fitPct - 2));                    // the size of the page on this TV
   else if (m.c === "bigger") setFit(Math.min(100, fitPct + 2));
   else remoteTell();                                                               // "hello": just say what is on
@@ -482,7 +570,9 @@ async function remoteGot(m) {
 async function remoteStart() {
   if (!RM.topic || !RM.x || !RM.y || !(RM.brokers || []).length || !window.WebSocket || !(window.crypto && crypto.subtle) || typeof partyRelay !== "function") return;
   try { rmKey = await crypto.subtle.importKey("jwk", { kty: "EC", crv: "P-256", x: RM.x, y: RM.y, ext: true }, { name: "ECDSA", namedCurve: "P-256" }, false, ["verify"]); } catch (e) { return; }
+  if (VID) { try { film.pair = await crypto.subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, false, ["deriveBits"]); film.pub = bytesToB64u(await crypto.subtle.exportKey("raw", film.pair.publicKey)); } catch (e) { film.pair = null; } }
   relay = partyRelay(RM.brokers, [RM.topic + "/cmd"], (topic, text) => { try { remoteGot(JSON.parse(text)); } catch (e) {} }, up => { if (up) remoteTell(); });
+  if (VID && film.pair && Q.get("shot") !== "1") setTimeout(filmAhead, 12000);
 }
 remoteStart();
 
@@ -511,11 +601,11 @@ if (location.protocol.startsWith("http")) {
   setInterval(async () => {
     await readDays(); leaveIfOver();
     const latest = await live();
-    if (latest && onScreen !== null && latest !== onScreen) location.replace(freshAddress());
+    if (latest && onScreen !== null && latest !== onScreen && !film.on && !film.busy) location.replace(freshAddress());   // (never in the middle of the film: at the next look)
   }, 10 * 60000);
   // and a fresh start once a day, after 3 AM, like the usual TV
   const loadedDay = nowHere().iso;
-  setInterval(() => { const t = nowHere(); if (t.iso !== loadedDay && t.hh >= 3 && performance.now() > 120000) location.replace(freshAddress()); }, 60000);
+  setInterval(() => { const t = nowHere(); if (t.iso !== loadedDay && t.hh >= 3 && performance.now() > 120000 && !film.on && !film.busy) location.replace(freshAddress()); }, 60000);
 }
 </script>
 </body>

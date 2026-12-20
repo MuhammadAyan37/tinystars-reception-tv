@@ -35,6 +35,9 @@ h1{margin:0;font:600 13px/1.2 "Jost",sans-serif;letter-spacing:.26em;text-transf
 .row button:active{transform:scale(.98)}
 .row .pri{background:var(--gold);color:#17251E;border-color:var(--gold);font-weight:600;flex:1.5}
 .row.sm button{min-height:46px;font-size:15px;border-radius:12px}
+#more{padding:2px 14px 0}
+.hint{margin:6px 2px 0;font-size:13px;line-height:1.35;color:var(--cream)}
+.row.vid .pri{flex:2.2}
 .row.fit{align-items:center}
 .row.fit span{flex:1.3;font-size:14px;line-height:1.25;color:var(--cream)}
 .row.fit b{color:var(--ivory);font-weight:600}
@@ -58,8 +61,14 @@ footer{padding:10px 18px calc(26px + env(safe-area-inset-bottom));font-size:14px
   <div id="now" class="wait"><i id="dot"></i><div id="say">Looking for the TV…</div></div>
   <div class="row"><button id="bPrev" type="button">Back</button><button id="bNext" class="pri" type="button">Next person</button></div>
   <div class="row sm"><button id="bWelcome" type="button">Welcome</button><button id="bThanks" type="button">Thank you</button><button id="bPlay" type="button">Play by itself</button></div>
-  <div class="row sm fit"><span>Picture on the TV <b id="fitSay"></b></span><button id="bSmaller" type="button">− Smaller</button><button id="bBigger" type="button">Bigger +</button></div>
 </header>
+<section id="more">
+  <div class="row sm vid"><button id="bVideo" class="pri" type="button">▶ Play memories video</button><button id="bVStop" type="button">Stop video</button></div>
+  <p class="hint" id="vidSay">Memories video: waiting for the TV…</p>
+  <div class="row sm"><button id="bOPrev" type="button">‹ Slide before</button><button id="bONext" type="button">Next slide ›</button></div>
+  <p class="hint">Steps through the other pages: photos, letters and wishes (not a person's page).</p>
+  <div class="row sm fit"><span>Picture on the TV <b id="fitSay"></b></span><button id="bSmaller" type="button">− Smaller</button><button id="bBigger" type="button">Bigger +</button></div>
+</section>
 <ol id="list"></ol>
 <footer>Tap a name and that person's page comes up on the TV and stays there. If the TV does not follow, use the TV remote instead: Up for the first person, then Right for each next one. If the edges of the page are cut off on the TV, tap Smaller until the gold frame shows on all four sides.</footer>
 <script>
@@ -88,14 +97,17 @@ function draw() {
   if (!tv) return;
   const names = { welcome: "the welcome page", photos: "photos", letterA: "the thank-you letter", letterB: "the second letter", thanksA: "the thank-you page", thanksB: "the thank-you page", roll: "the list of all awards", wishes: "Christmas wishes" };
   const what = tv.k === "award" && STAFF[tv.i] ? `${STAFF[tv.i].name} (${tv.i + 1} of ${STAFF.length})` : names[tv.k] || "the slideshow";
-  say("ok", "On the TV: " + what, tv.held ? "Staying on this page until you choose another." : "Playing by itself.");
+  const filmOn = vid && ["playing", "paused", "needsOK"].includes(vid[0]);
+  say("ok", "On the TV: " + (filmOn ? "the memories video" : what), filmOn ? "The slideshow comes back when it ends." : tv.held ? "Staying on this page until you choose another." : "Playing by itself.");
 }
 
 /* the key: it is in the link, after the # (kept on this phone so the page still works when reopened) */
 let key = null;
+let keyD = "", tvPub = "", vid = null;
 async function loadKey() {
   let d = (/[#&]k=([A-Za-z0-9_-]{20,})/.exec(location.hash) || [])[1] || "";
   try { if (d) localStorage.setItem("tsPartyRemoteKey", d); else d = localStorage.getItem("tsPartyRemoteKey") || ""; } catch (e) {}
+  keyD = d;
   if (!d || !RM.x || !(window.crypto && crypto.subtle)) return false;
   try { key = await crypto.subtle.importKey("jwk", { kty: "EC", crv: "P-256", x: RM.x, y: RM.y, d, ext: true }, { name: "ECDSA", namedCurve: "P-256" }, false, ["sign"]); } catch (e) { key = null; }
   return !!key;
@@ -118,8 +130,11 @@ function heard(text) {
   try {
     const m = JSON.parse(text); if (typeof m.t !== "number" || m.t <= lastAnswer) return;
     lastAnswer = m.t; waiting = 0; clearTimeout(waitT);
+    if (Array.isArray(m.v)) { vid = m.v; drawVid(); }
     tv = { k: m.k, i: m.i, held: !!m.held }; if (m.k === "award" && m.i >= 0 && m.held) called.add(m.i);
     if (m.f) $("fitSay").textContent = m.f + "%";
+    if (m.e) tvPub = m.e;
+
     draw();
     const li = rows[tv.k === "award" ? tv.i : -1]; if (li) li.scrollIntoView({ block: "center", behavior: "smooth" });
   } catch (err) {}
@@ -132,6 +147,30 @@ $("bPrev").onclick = () => { say("wait", "Back…"); send("prev"); };
 $("bWelcome").onclick = () => { say("wait", "Sending the welcome page…"); send("welcome"); };
 $("bThanks").onclick = () => { say("wait", "Sending the thank-you page…"); send("thanks"); };
 $("bPlay").onclick = () => { say("wait", "Letting it play by itself…"); send("play"); };
+/* the memories video. Its key is made here from the remote's own key, and goes to the TV wrapped for that TV alone. */
+const b64uToBytes = t => Uint8Array.from(atob(String(t).replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
+function drawVid() {
+  const [s, have, parts] = vid || [], pct = parts ? Math.round(100 * have / parts) : 0;
+  $("vidSay").textContent = "Memories video: " + (s === "playing" ? "playing on the TV now." : s === "paused" ? "paused on the TV." : s === "needsOK" ? "press OK on the TV remote to start it." : s === "error" ? "the TV could not open it. Tap Play again."
+    : s === "loading" ? `the TV is getting it ready (${pct}%). It starts by itself.` : pct >= 100 ? "ready on the TV. Tap Play." : `the TV is fetching it (${pct}%). You can tap Play already; it starts when it is all there.`);
+}
+async function playVideo() {
+  if (!tvPub) { say("bad", "The TV has not answered yet", "Check that the TV is on the party slideshow, then tap again."); send("hello"); return; }
+  try {
+    const K = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("tinystars-memories-video|" + keyD));
+    const mine = await crypto.subtle.importKey("jwk", { kty: "EC", crv: "P-256", x: RM.x, y: RM.y, d: keyD, ext: true }, { name: "ECDH", namedCurve: "P-256" }, false, ["deriveBits"]);
+    const theirs = await crypto.subtle.importKey("raw", b64uToBytes(tvPub), { name: "ECDH", namedCurve: "P-256" }, false, []);
+    const shared = await crypto.subtle.digest("SHA-256", await crypto.subtle.deriveBits({ name: "ECDH", public: theirs }, mine, 256));
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await crypto.subtle.importKey("raw", shared, "AES-GCM", false, ["encrypt"]), K));
+    const out = new Uint8Array(12 + ct.length); out.set(iv); out.set(ct, 12);
+    say("wait", "Starting the memories video…"); send("video", bytesToB64u(out));
+  } catch (e) { say("bad", "Could not start the video", "Open the remote again from its full link and try once more."); }
+}
+$("bVideo").onclick = playVideo;
+$("bVStop").onclick = () => { say("wait", "Stopping the video…"); send("stopvideo"); };
+$("bONext").onclick = () => { say("wait", "Next slide…"); send("other", 1); };
+$("bOPrev").onclick = () => { say("wait", "The slide before…"); send("other", -1); };
 $("bSmaller").onclick = () => { say("wait", "Making the picture smaller…"); send("smaller"); };
 $("bBigger").onclick = () => { say("wait", "Making the picture bigger…"); send("bigger"); };
 

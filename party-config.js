@@ -29,6 +29,11 @@ const PARTY = {
   seconds: { welcome: 26, award: 45, photos: 22, letter: 30, thanks: 20, wishes: 24, roll: 34 },
   photoSlides: 70,                     // how many photo slides in a loop
 
+  // The memories video. It plays on the TV when "Play memories video" is tapped on the phone remote.
+  // It is kept in this (public) repository only as encrypted pieces; only the phone remote's link can open it.
+  // parts: how many pieces (assets/memories/m-01.bin ...). A new film: new pieces and v one higher.
+  video: { path: "assets/memories/m-", parts: 36, v: 1 },
+
   // The size of the page on the TV, in percent of the screen (70 to 100). 100 fills the screen. The party TV
   // enlarges its picture and cuts off the edges, so the page is drawn smaller to fit. A TV can also be set
   // by itself: the Down key on its remote, or Smaller / Bigger on the phone remote (the TV remembers it).
