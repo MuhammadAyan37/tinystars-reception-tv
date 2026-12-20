@@ -29,6 +29,21 @@ const PARTY = {
   seconds: { welcome: 26, award: 45, photos: 22, letter: 30, thanks: 20, wishes: 24, roll: 34 },
   photoSlides: 70,                     // how many photo slides in a loop
 
+  // Photos of the team (the "Tiny Stars team memory" cards in the Drive folder "Christmas photo cards for the TV":
+  // team day, Halloween, field trips, the first snow). The photo slides show mostly the team: these cards and the
+  // class photos with their educators, about four pictures in every five. To add one: a wide card in the same
+  // size in that folder, and its file id here.
+  teamPhotos: [
+    "1J6L_mbEifX3l3zPRmm1CTx0BJxm5eecE", "1AAyUd3vsvKxOJRDmTGQH4BfKIV3Y_rrI", "1LIa4043dwjRH2gPwYH2NlzTBJOIw31HW",
+    "1led5LdN7nusHlQW8zkcrY6CEuKFuL84o", "1huzwh0pmSZryWfSPGZ7zyNFUSbitp_SQ", "1L6FIIuiEp6ezJl8HiSq_1bG0Y_icTEHp",
+    "1Tx_uKQteicMvYECDgSwoiF9eu8y0wCq8", "1sW_2CzxytxNc_6cSUpxvyT21NpjflxRf", "1zZjOBdEeCJGcZoHGYmPLZkMvcCHqtBHB",
+    "1CYuGYPQ_eDjdEg_FvH-IR1HFKN6gh37Q", "1OYfgYiTXEF3tatX-wSUCVGS1wcps5_Oe", "1GC-RjAMsZV4m4NYPrLbf5FRUs5LvOnnf",
+    "1giZVCx05AyTrpI1UDUme5WHelyarlusH", "193MGrJzL-mmwX-AAjk6_nEu1F-7qed64", "1a504isZ-kUROtFUUsT8gaNV8J3FeyzDE",
+    "1D2rSNDtl0xvLjXyKzoXeXsIm2D2soELT", "1cW1HotuEHc0gYAloHrulE6vhWK7zh2pW", "1MPaxGM6ZZV73umni0KHQ2GynoxR-GOe4",
+    "1QTX2Jv4nIR_bn7-DKzMDEh9K5ZWhnEuI", "1vuT2ZfuodwXtWMT7AK-UywB5-EBk_Hme", "19nC8qZktqsrq9NI_pO5qIbaLmbC7jMiH",
+    "1EC_pWvxHnDXDPsbLoA84EEVz-N3EaaMh", "1p1421mSu0xPMGtcImCRdiRrwBjJlbrtV"
+  ],
+
   // The memories video. It plays on the TV when "Play memories video" is tapped on the phone remote.
   // It is kept in this (public) repository only as encrypted pieces; only the phone remote's link can open it.
   // parts: how many pieces (assets/memories/m-01.bin ...). A new film: new pieces and v one higher.

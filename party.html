@@ -212,7 +212,9 @@ async function addPhoto(id) {
     const url = await b64Blob(p.data, p.type || "image/jpeg"), s = await sizeOf(url);
     if (!seen.has(id)) { URL.revokeObjectURL(url); return; }
     const ph = { id, url, w: s.w, h: s.h, card: CARD_SIZES.includes(s.w + "x" + s.h) };
-    seen.set(id, ph); pool[s.w > s.h ? "wide" : "tall"].push(ph);
+    seen.set(id, ph);
+    if (s.w > s.h) { const list = pool.wide, k = at.wide % (list.length + 1); list.splice(k + Math.floor(Math.random() * (list.length - k + 1)), 0, ph); }   // wide ones (the team, the classes) go in at a random place still to come, so the kinds mix
+    else pool.tall.push(ph);
   } catch (e) { seen.delete(id); }
 }
 function dropPhoto(id) {
@@ -239,7 +241,8 @@ async function loadPhotos() {
     if (!got || !got.day || !Array.isArray(got.day.photos) || !got.day.photos.length) return;
     photoDay = got.d;
     // new ones come in two at a time; photos the feed no longer sends (moved on, hidden or deleted) leave as they do
-    const want = new Set(got.day.photos), fresh = got.day.photos.filter(id => !seen.has(id)), gone = [...seen.keys()].filter(id => !want.has(id));
+    const team = PARTY.teamPhotos || [], all = [...team, ...got.day.photos];          // the team's cards first, so they are on from the start
+    const want = new Set(all), fresh = all.filter((id, k) => !seen.has(id) && all.indexOf(id) === k), gone = [...seen.keys()].filter(id => !want.has(id));
     for (let k = 0; k < fresh.length; k += 2) {
       await Promise.all(fresh.slice(k, k + 2).map(addPhoto));
       gone.splice(0, 2).forEach(dropPhoto);
@@ -324,11 +327,11 @@ const HEADS = [
   ["Our educators", "The hearts behind", "every little star", "Steady hands, big hugs and endless patience, every single day."],
   ["Christmas " + PARTY.year, "Our Tiny Stars", "family", "Every classroom, every smile, one big family."],
   ["Because of you", "Little stars,", "big smiles", "Behind every one of these smiles is one of you."],
-  ["Picture day", "All dressed up", "for Santa", "Thank you for the patience behind every single photo."],
+  ["Our team", "The people", "behind the magic", "Thank you for the patience, the laughter and the heart you bring."],
   ["In your care", "Safe, seen", "and so loved", "That is what families feel when they walk through our doors."],
   ["Moments of " + PARTY.year, "A year of", "firsts", "First steps, first words, first friends. You were there for all of them."],
   ["From our classrooms", "Made with love,", "every day", "Songs, stories, snacks and a hundred little kindnesses."],
-  ["Our little stars", "The reason", "we are here", "And the reason every day at Tiny Stars is worth it."],
+  ["Memories of " + PARTY.year, "The days", "we will remember", "Team days, field trips, costumes and first snow."],
   ["Thank you, team", "It takes", "a village", "One team, one big heart."],
   ["Merry Christmas", "Joy looks", "like this", "Santa hats, sparkly trees and the people who made it happen."]
 ];
@@ -343,18 +346,32 @@ const topHead = (h, top) => `<div class="col c" style="left:0;right:0;top:${top 
     <div class="kicker in">${esc(h[0])}</div>
     <div class="in" style="--i:1;margin-top:2px"><span class="script fitw" data-max="1500" style="font-size:128px;line-height:1.22">${esc(h[1] + " " + h[2])}</span></div>
   </div>`;
+const LAYOUTS_MIXED = h => { const w = take("wide", 1), t = w && take("tall", 2); return t && topHead(h, 150) + card(w[0], { cx: 630, cy: 706, w: 756, r: -1.6, i: 2 }) + card(t[0], { cx: 1282, cy: 712, h: 548, r: 3, i: 3 }) + card(t[1], { cx: 1650, cy: 702, h: 548, r: -3, i: 4 }); };
+const LAYOUTS_TWO = h => { const w = take("wide", 2); return w && topHead(h, 150) + card(w[0], { cx: 520, cy: 712, w: 762, r: -2.4, i: 2 }) + card(w[1], { cx: 1400, cy: 712, w: 762, r: 2, i: 3 }); };
 const LAYOUTS = [
   h => { const t = take("tall", 3); return t && foot() + sideHead(h, 108, 250, 640) + card(t[0], { cx: 966, cy: 596, h: 520, r: -5, i: 2 }) + card(t[1], { cx: 1708, cy: 606, h: 520, r: 5, i: 3 }) + card(t[2], { cx: 1337, cy: 566, h: 640, r: 1.5, i: 4 }); },
-  h => { const w = take("wide", 1), t = w && take("tall", 2); return t && topHead(h, 150) + card(w[0], { cx: 630, cy: 706, w: 756, r: -1.6, i: 2 }) + card(t[0], { cx: 1282, cy: 712, h: 548, r: 3, i: 3 }) + card(t[1], { cx: 1650, cy: 702, h: 548, r: -3, i: 4 }); },
+  h => LAYOUTS_MIXED(h),
   h => { const t = take("tall", 5), rs = [-4, 2.5, -1.5, 3, -3.5]; return t && topHead(h, 150) + t.map((ph, k) => card(ph, { cx: 258 + k * 351, cy: 700 + (k % 2 ? 14 : 0), h: 492, r: rs[k], i: k + 2 })).join(""); },
   h => { const t = take("tall", 2); return t && card(t[1], { cx: 1010, cy: 716, h: 470, r: 5, i: 3 }) + card(t[0], { cx: 520, cy: 588, h: 800, r: -2.5, i: 2 }) + sideHead(h, 1230, 250, 600); },
-  h => { const w = take("wide", 2); return w && topHead(h, 150) + card(w[0], { cx: 520, cy: 712, w: 762, r: -2.4, i: 2 }) + card(w[1], { cx: 1400, cy: 712, w: 762, r: 2, i: 3 }); },
+  h => LAYOUTS_TWO(h),
   h => { const t = take("tall", 2); return t && foot() + sideHead(h, 108, 250, 640) + card(t[0], { cx: 1050, cy: 590, h: 700, r: -3, i: 2 }) + card(t[1], { cx: 1560, cy: 600, h: 700, r: 3, i: 3 }); }
+];
+// Mostly the team: wide cards are the team's photos and the classes with their educators, tall ones the children's
+// portraits. In every eight photo slides, fourteen pictures are wide and three tall (four in five are the team).
+const TEAM_FIRST = [
+  h => { const w = take("wide", 1); return w && sideHead(h, 108, 250, 640) + card(w[0], { cx: 1340, cy: 574, w: 960, maxH: 800, r: 1.6, i: 2 }); },
+  LAYOUTS_TWO,
+  h => { const w = take("wide", 3), rs = [-2.5, 1.5, -1.5]; return w && topHead(h, 150) + w.map((ph, k) => card(ph, { cx: 330 + k * 630, cy: 716 + (k === 1 ? 10 : 0), w: 580, r: rs[k], i: k + 2 })).join(""); },
+  h => { const w = take("wide", 1); return w && card(w[0], { cx: 580, cy: 574, w: 960, maxH: 800, r: -1.6, i: 2 }) + sideHead(h, 1140, 250, 660); },
+  LAYOUTS_MIXED,
+  LAYOUTS_TWO,
+  h => { const w = take("wide", 3), rs = [2, -1.5, 2.5]; return w && topHead(h, 150) + w.map((ph, k) => card(ph, { cx: 330 + k * 630, cy: 716 + (k === 1 ? -8 : 0), w: 580, r: rs[k], i: k + 2 })).join(""); },
+  h => { const w = take("wide", 1), t = w && take("tall", 1); return t && topHead(h, 150) + card(w[0], { cx: 640, cy: 712, w: 800, maxH: 640, r: -1.6, i: 2 }) + card(t[0], { cx: 1420, cy: 712, h: 620, r: 3, i: 3 }); }
 ];
 SLIDES.photos = ({ n }) => {
   const h = HEADS[n % HEADS.length];
-  // a layout that needs group photos falls back to one that doesn't while none are in yet
-  const html = LAYOUTS[n % LAYOUTS.length](h) || LAYOUTS[[0, 5, 2, 3][n % 4]](h);
+  // a layout that needs wide photos falls back to one that doesn't while none are in yet
+  const html = TEAM_FIRST[n % TEAM_FIRST.length](h) || LAYOUTS[n % LAYOUTS.length](h) || LAYOUTS[[0, 5, 2, 3][n % 4]](h);
   return html ? { mood: n % 2 ? "wine" : "pine", html } : null;
 };
 
