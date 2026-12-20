@@ -29,6 +29,13 @@ const PARTY = {
   // the pages with words to read stay longer. The whole loop is about 38 minutes, the 70 photo slides 8 of them.
   seconds: { welcome: 26, award: 45, photos: 7, letter: 30, thanks: 20, wishes: 24, roll: 34 },
   photoSlides: 70,                     // how many photo slides in a loop
+  photoSwap: 3.5,                      // on the welcome page the photos keep changing while it stays up: one photo every so many seconds
+
+  // The look of the welcome page and of the thank-you pages, "A" to "D".
+  // Welcome: A photos at the sides, B a row of team photos below, C an invitation card, D everyone's name.
+  // Thank you: A the words alone, B with team photos, C with the many reasons, D with everyone's name.
+  welcomeStyle: "A",
+  thanksStyle: "A",
 
   // Photos of the team (the "Tiny Stars team memory" cards in the Drive folder "Christmas photo cards for the TV":
   // team day, Halloween, field trips, the first snow). The photo slides show mostly the team: these cards and the

@@ -82,6 +82,8 @@ Left alone, the slideshow plays for about 38 minutes before it repeats (each pho
 
 **Mostly the team:** about four pictures in every five on the photo slides are the team: the "Tiny Stars team memory" cards (team day, Halloween, field trips, the first snow; they are in the private Drive folder "Christmas photo cards for the TV" and listed in `party-config.js` as `teamPhotos`) and the class photos with their educators. The rest are the children's Christmas portraits.
 
+**The welcome page stays alive:** while it is up (held for a long time before the ceremony, for instance) its photos keep changing, one every 3.5 seconds (`photoSwap`). The welcome and thank-you pages each have four looks, `welcomeStyle` and `thanksStyle` in `party-config.js` ("A" to "D"); `?welcome=B&thanks=C` in the address shows a look without changing the file.
+
 **If the TV cuts off the edges of the page** (some TVs enlarge their picture): press **Down** on the TV remote, or tap **Smaller** on the phone remote. The page gets 2% smaller each time and a gold frame shows its edge for a few seconds; stop when the frame is visible on all four sides. The TV remembers its size (after 70% the Down key goes back to 100%; **Bigger** on the phone undoes a step). The size every TV starts from is `fit` in `party-config.js` (84 for the party TV, 100 fills the screen), and `?fit=90` in the address sets it too.
 
 The look is a dark room lit by warm lamps (deep green and deep burgundy take turns), with a string of fairy lights that twinkles. `tools/party_backdrop.py` draws those pictures (the `assets/party-…` files); nothing in them is a photo.

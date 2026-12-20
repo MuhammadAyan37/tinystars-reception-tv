@@ -73,6 +73,10 @@ body.shot *{animation:none!important;transition:none!important}
 /* photo cards: a Christmas keepsake card is shown whole; any other photo goes in an ivory frame */
 .pc{position:absolute;transform:rotate(var(--r,0deg));border-radius:5px;background:var(--ivory);box-shadow:0 34px 70px rgba(0,0,0,.55),0 0 110px rgba(255,190,110,.2)}
 .pc img{display:block;width:100%;height:100%;border-radius:5px}
+.slide.on .pc.swap{animation:swapin 1s ease both;animation-delay:0s}
+.slide.on .pc.out{animation:swapout 1s ease both;animation-delay:0s}
+@keyframes swapin{from{opacity:0;transform:rotate(var(--r,0deg)) scale(.96)}to{opacity:1;transform:rotate(var(--r,0deg))}}
+@keyframes swapout{from{opacity:1}to{opacity:0}}
 .pc.raw{padding:18px}
 .pc.raw img{object-fit:cover;border-radius:2px}
 .pc.raw::after{content:"";position:absolute;left:8px;top:8px;right:8px;bottom:8px;border:1px solid rgba(201,164,76,.7);border-radius:3px}
@@ -107,6 +111,17 @@ body.shot *{animation:none!important;transition:none!important}
 /* roll of honour */
 .roll{position:absolute;left:90px;right:90px;top:376px;display:grid;grid-template-columns:repeat(7,1fr);gap:24px 8px}
 .roll div{text-align:center}
+/* other looks for the welcome and thank-you pages (welcomeStyle and thanksStyle in party-config.js) */
+.names{display:grid;grid-template-columns:repeat(7,1fr);gap:22px 6px;text-align:center;font:600 46px/1.1 "Cormorant Garamond",Georgia,serif;color:var(--ivory)}
+.flow{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:14px 0;font:600 44px/1.1 "Cormorant Garamond",Georgia,serif;color:var(--ivory)}
+.flow span{display:inline-flex;align-items:center}
+.flow span + span::before{content:"";display:inline-block;width:7px;height:7px;margin:0 22px;border-radius:50%;background:var(--gold2)}
+.why{display:grid;grid-template-columns:repeat(3,auto);justify-content:center;gap:26px 90px;font:italic 500 46px/1.1 "Cormorant Garamond",Georgia,serif;color:var(--cream)}
+.why div{display:flex;align-items:center;gap:16px;white-space:nowrap}
+.inv{position:absolute;background:var(--ivory);border-radius:6px;box-shadow:0 40px 90px rgba(0,0,0,.6),0 0 140px rgba(255,190,110,.22);display:flex;flex-direction:column;align-items:center;text-align:center;color:var(--ink)}
+.inv::before{content:"";position:absolute;left:24px;top:24px;right:24px;bottom:24px;border:3px solid var(--wine);border-radius:3px}
+.inv::after{content:"";position:absolute;left:36px;top:36px;right:36px;bottom:36px;border:1px solid var(--gold2);border-radius:2px}
+.inv .rule i{background:linear-gradient(90deg,rgba(176,141,60,0),#B08D3C)}
 .roll b{display:block;font:600 42px/1.1 "Cormorant Garamond",Georgia,serif;color:var(--ivory)}
 .roll span{display:block;margin:7px auto 0;max-width:236px;font:500 14.5px/1.35 "Jost",Arial,sans-serif;letter-spacing:.15em;text-transform:uppercase;color:var(--gold);text-wrap:balance}
 
@@ -268,13 +283,51 @@ function card(ph, o) {
 /* ---------- the slides ---------- */
 const SLIDES = {};
 
-SLIDES.welcome = () => {
+/* The welcome page has four looks; welcomeStyle in party-config.js picks one ("A" to "D"; ?welcome=B in the address to try one). */
+const STYLE = { welcome: String(Q.get("welcome") || PARTY.welcomeStyle || "A").toUpperCase(), thanks: String(Q.get("thanks") || PARTY.thanksStyle || "A").toUpperCase() };
+const LEAD = PARTY.event.replace(/\s*Christmas Celebration$/i, "") || "Staff";
+const WELCOME = {};
+// B: the words above, the team's photos in a row below
+WELCOME.B = () => {
+  const ph = take("wide", 5); if (!ph) return null;
+  const xs = [250, 605, 960, 1315, 1670], ys = [836, 818, 808, 818, 836], rs = [-6, -3, 0.6, 3, 6];
+  return { mood: "pine", cards: xs.map((x, k) => ({ o: { cx: xs[k], cy: ys[k], w: 400, r: rs[k] }, kind: "wide" })), html: `<div class="col c" style="left:0;right:0;top:118px">
+      <div class="in">${logoBadge(104)}</div>
+      <div class="script in" style="--i:1;margin-top:-8px;font-size:216px;line-height:1.12;text-shadow:0 8px 40px rgba(0,0,0,.5),0 0 100px rgba(255,196,120,.28)">Welcome</div>
+      <div class="kicker in" style="--i:2;margin-top:-18px;font-size:28px">to our ${esc(LEAD)}</div>
+      <div class="rule in" style="--i:3;margin-top:12px"><i></i><span class="serif" style="font-weight:600;font-size:82px;line-height:1.02;white-space:nowrap">Christmas Celebration <span style="font:600 50px/1 'Cinzel',serif;letter-spacing:.16em;color:var(--gold);padding-left:.18em">${esc(PARTY.year)}</span></span><i></i></div>
+    </div>${ph.map((x, k) => card(x, { cx: xs[k], cy: ys[k], w: 400, r: rs[k], i: k + 4 })).join("")}` };
+};
+// C: an invitation card, with two photos tucked behind it
+WELCOME.C = () => {
+  const ph = take("wide", 2);
+  return { mood: "wine", cards: ph ? [{ o: { cx: 352, cy: 580, w: 560, r: -7 }, kind: "wide" }, { o: { cx: 1568, cy: 580, w: 560, r: 7 }, kind: "wide" }] : [], html: `${ph ? card(ph[0], { cx: 352, cy: 580, w: 560, r: -7, i: 1 }) + card(ph[1], { cx: 1568, cy: 580, w: 560, r: 7, i: 2 }) : ""}
+    <div class="inv tilt" style="left:480px;top:156px;width:960px;height:790px;padding:0 80px 6px;justify-content:center;--r:0deg;--i:3">
+      <img src="assets/party-logo.webp" alt="Tiny Stars Daycare" style="height:104px">
+      <div style="margin-top:18px;font:600 29px/1.3 'Cinzel',serif;letter-spacing:.2em;color:var(--wine);white-space:nowrap">${esc(PARTY.event)}</div>
+      <div style="font:400 196px/1.14 'Pinyon Script',cursive;color:var(--wine);margin-top:0;white-space:nowrap">Welcome</div>
+      <div style="margin-top:-8px;font:italic 500 39px/1.28 'Cormorant Garamond',serif;max-width:700px;text-wrap:balance">An evening for the people who make Tiny Stars shine</div>
+      <div class="rule" style="margin-top:22px"><i></i>${star(26, "#B08D3C")}<i></i></div>
+      <div style="margin-top:22px;font:500 22px/1 'Jost',sans-serif;letter-spacing:.34em;text-transform:uppercase;color:#8A6D25">Awards &nbsp;·&nbsp; Memories &nbsp;·&nbsp; Thank you</div>
+      <div style="margin-top:20px;font:600 25px/1 'Cinzel',serif;letter-spacing:.3em;color:var(--ink)">December ${esc(PARTY.year)}</div>
+    </div>` };
+};
+// D: everyone's name, the stars of the evening
+WELCOME.D = () => ({ mood: "pine", html: `<div class="col c" style="left:0;right:0;top:120px">
+      <div class="script in" style="font-size:188px;line-height:1.14;text-shadow:0 8px 40px rgba(0,0,0,.5),0 0 100px rgba(255,196,120,.28)">Welcome</div>
+      <div class="in" style="--i:1;margin-top:-10px"><span class="serif" style="font-weight:600;font-size:62px;line-height:1.05;white-space:nowrap">to our ${esc(PARTY.event)} ${esc(PARTY.year)}</span></div>
+      ${rule("in", "--i:2;margin-top:22px")}
+      <div class="kicker in" style="--i:3;margin-top:26px;font-size:25px">Tonight we celebrate</div>
+    </div>
+    <div class="names" style="position:absolute;left:120px;right:120px;top:566px">${STAFF.map((p, k) => `<div class="in" style="--i:${4 + Math.floor(k / 7)}">${esc(p.name)}</div>`).join("")}</div>
+    <div class="col c" style="left:0;right:0;top:958px"><div class="serif in" style="--i:9;font-style:italic;font-weight:500;font-size:40px;color:var(--cream)">Awards &nbsp;·&nbsp; Memories &nbsp;·&nbsp; Thank you</div></div>` });
+WELCOME.A = () => {
   // two class photos on each side (single photo cards while no class photo has arrived yet)
   const ph = take("wide", 4) || take("tall", 4);
   const spots = ph && ph[0].w > ph[0].h ? [{ cx: 244, cy: 446, w: 384, r: -6 }, { cx: 268, cy: 806, w: 384, r: 4 }, { cx: 1676, cy: 446, w: 384, r: 6 }, { cx: 1652, cy: 806, w: 384, r: -4 }]
     : [{ cx: 236, cy: 440, h: 390, r: -6 }, { cx: 276, cy: 812, h: 390, r: 5 }, { cx: 1684, cy: 440, h: 390, r: 6 }, { cx: 1644, cy: 812, h: 390, r: -5 }];
   const lead = PARTY.event.replace(/\s*Christmas Celebration$/i, "");
-  return { mood: "pine", html: `${ph ? ph.map((x, k) => card(x, { ...spots[k], i: k + 5 })).join("") : ""}
+  return { mood: "pine", cards: ph ? spots.map(o => ({ o, kind: ph[0].w > ph[0].h ? "wide" : "tall" })) : [], html: `${ph ? ph.map((x, k) => card(x, { ...spots[k], i: k + 5 })).join("") : ""}
     <div class="col c" style="left:440px;right:440px;top:140px">
       <div class="in" style="position:relative;width:250px;height:250px">${wreath(250)}<div style="position:absolute;left:62px;top:60px">${logoBadge(126)}</div></div>
       <div class="script in" style="--i:1;margin-top:-22px;font-size:236px;line-height:1.14;text-shadow:0 8px 40px rgba(0,0,0,.5),0 0 100px rgba(255,196,120,.28)">Welcome</div>
@@ -284,6 +337,7 @@ SLIDES.welcome = () => {
       <div class="serif in" style="--i:5;margin-top:22px;font-style:italic;font-weight:500;font-size:44px;color:var(--cream)">Awards &nbsp;·&nbsp; Memories &nbsp;·&nbsp; Thank you</div>
     </div>` };
 };
+SLIDES.welcome = () => (WELCOME[STYLE.welcome] || WELCOME.A)() || WELCOME.A();
 
 function certCard(i) {
   const p = STAFF[i], acc = accentOf(i);
@@ -395,7 +449,37 @@ SLIDES.letterB = () => letter("pine", "Dear team,", [
   "This celebration is for you. Behind every calm drop-off, every painted handprint and every proud parent at pick-up there is one of you, quietly doing something kind.",
   "We see it, and we are so grateful. Enjoy the party, enjoy each other, and know how much you mean to every child and family at this centre."], "With love and thanks,");
 
-const thanks = (mood, kick, big, line) => ({ mood, html: `<div class="col c" style="left:0;right:0;top:232px">
+/* The thank-you pages have four looks too (thanksStyle in party-config.js, ?thanks=B to try one). */
+const THANKS = {};
+// B: the words above, four photos of the team below
+THANKS.B = (mood, kick, big, line) => {
+  const ph = take("wide", 4); if (!ph) return null; const xs = [318, 746, 1174, 1602], rs = [-4, 2, -2, 4];
+  return { mood, cards: xs.map((x, k) => ({ o: { cx: xs[k], cy: 824 + (k % 2 ? -10 : 8), w: 388, r: rs[k] }, kind: "wide" })), html: `<div class="col c" style="left:0;right:0;top:142px">
+      <div class="kicker in">${esc(kick)}</div>
+      <div class="script in" style="--i:1;margin-top:-6px;font-size:226px;line-height:1.1;text-shadow:0 8px 40px rgba(0,0,0,.5),0 0 110px rgba(255,196,120,.3)">${esc(big)}</div>
+      <div class="serif in" style="--i:2;margin-top:30px;max-width:1500px;font-style:italic;font-weight:500;font-size:48px;line-height:1.2;white-space:nowrap">${esc(line)}</div>
+    </div>${ph.map((x, k) => card(x, { cx: xs[k], cy: 824 + (k % 2 ? -10 : 8), w: 388, r: rs[k], i: k + 3 })).join("")}` };
+};
+// C: the many reasons
+const WHY = { pine: ["for every hug", "for every story read twice", "for every song and silly dance", "for every scraped knee", "for every shoelace tied", "for every snowsuit zipped", "for every early morning", "for every tear dried", "for every little moment"],
+  wine: ["for your patience", "for your laughter", "for your teamwork", "for the early starts", "for the late pick-ups", "for the extra mile", "for your kindness", "for your big ideas", "for the heart you bring"] };
+THANKS.C = (mood, kick, big, line) => ({ mood, html: `<div class="col c" style="left:0;right:0;top:150px">
+      <div class="kicker in">${esc(kick)}</div>
+      <div class="script in" style="--i:1;margin-top:0;font-size:262px;line-height:1.14;text-shadow:0 8px 40px rgba(0,0,0,.5),0 0 110px rgba(255,196,120,.3)">${esc(big)}</div>
+      ${rule("in", "--i:2;margin-top:4px")}
+      <div class="why" style="margin-top:40px">${(WHY[mood] || WHY.pine).map((w, k) => `<div class="in" style="--i:${3 + (k % 3)}">${star(20)}${esc(w)}</div>`).join("")}</div>
+      <div class="serif in" style="--i:7;margin-top:46px;font-weight:600;font-size:54px;line-height:1.2">You make Tiny Stars feel like home.</div>
+    </div>${foot()}` });
+// D: to each and every one, by name
+THANKS.D = (mood, kick, big, line) => ({ mood, html: `<div class="col c" style="left:0;right:0;top:142px">
+      <div class="kicker in">${esc(kick)}</div>
+      <div class="script in" style="--i:1;margin-top:-2px;font-size:236px;line-height:1.14;text-shadow:0 8px 40px rgba(0,0,0,.5),0 0 110px rgba(255,196,120,.3)">${esc(big)}</div>
+      <div class="serif in" style="--i:2;margin-top:-8px;font-style:italic;font-weight:500;font-size:50px;line-height:1.2;color:var(--cream)">to each and every one of you</div>
+      ${rule("in", "--i:3;margin-top:22px")}
+      <div style="margin-top:34px">${Array.from({ length: Math.ceil(STAFF.length / 7) }, (_, r) => `<div class="flow in" style="--i:${4 + r};margin-top:${r ? 16 : 0}px;flex-wrap:nowrap">${STAFF.slice(r * 7, r * 7 + 7).map(p => `<span>${esc(p.name)}</span>`).join("")}</div>`).join("")}</div>
+    </div>${foot()}` });
+const thanks = (mood, kick, big, line) => (THANKS[STYLE.thanks] && THANKS[STYLE.thanks](mood, kick, big, line)) || THANKS.A(mood, kick, big, line);
+THANKS.A = (mood, kick, big, line) => ({ mood, html: `<div class="col c" style="left:0;right:0;top:232px">
     <div class="kicker in">${esc(kick)}</div>
     <div class="script in" style="--i:1;margin-top:6px;font-size:330px;line-height:1.16;text-shadow:0 8px 40px rgba(0,0,0,.5),0 0 110px rgba(255,196,120,.3)">${esc(big)}</div>
     ${rule("in", "--i:2;margin-top:30px")}
@@ -449,7 +533,7 @@ function show(i, dir = 1) {
     if (!made) continue;   // nothing to show yet (photos still on their way): the next one
     idx = i;
     const node = document.createElement("section"); node.className = "slide"; node.innerHTML = made.html; $("stage").appendChild(node);
-    fitText(node);
+    fitText(node); liveCards(node, made.cards);
     document.body.classList.toggle("wine", made.mood === "wine");
     const old = cur; cur = node;
     requestAnimationFrame(() => requestAnimationFrame(() => { node.classList.add("on"); if (old) old.classList.remove("on"); }));
@@ -458,6 +542,22 @@ function show(i, dir = 1) {
     remoteTell();
     return;
   }
+}
+// On a page that says where its photo cards are (the welcome page), the photos keep changing for as long as the page
+// stays up: one card at a time, every PARTY.photoSwap seconds, never a photo that is already on the page.
+let swapT = 0;
+function liveCards(node, specs) {
+  clearInterval(swapT); if (!specs || !specs.length || document.body.classList.contains("shot")) return;
+  let k = 0; const every = Math.max(2, Number(PARTY.photoSwap) || 3.5) * 1000;
+  swapT = setInterval(() => {
+    if (!node.isConnected || node !== cur) { clearInterval(swapT); return; }
+    const els = [...node.querySelectorAll(".pc:not(.out)")], j = k++ % specs.length, old = els[j]; if (!old) return;
+    const onPage = new Set(els.map(e => (e.querySelector("img") || {}).src)); let ph = null;
+    for (let tries = 0; tries < 8 && !ph; tries++) { const t = take(specs[j].kind, 1); if (t && !onPage.has(t[0].url)) ph = t[0]; }
+    if (!ph) return;
+    old.insertAdjacentHTML("afterend", card(ph, { ...specs[j].o, i: 0 })); old.nextElementSibling.classList.add("swap"); old.classList.add("out");
+    setTimeout(() => old.remove(), 1050);
+  }, every);
 }
 // The label in the corner says what the remote just did, then goes away (so it is not on screen at the ceremony)
 let noteT = 0;
