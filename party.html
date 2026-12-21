@@ -627,7 +627,7 @@ function filmStart() {
   try { v.currentTime = 0; } catch (e) {}
   v.muted = false; v.volume = 1; $("filmMsg").textContent = ""; $("film").classList.add("on"); film.state = "playing";
   // a browser that won't start sound by itself: OK on the TV remote starts it
-  const p = v.play(); if (p && p.catch) p.catch(() => { if (!film.on) return; film.state = "needsOK"; $("filmMsg").textContent = "Press OK on the TV remote to start the video"; remoteTell(); });
+  const p = v.play(); if (p && p.catch) p.catch(() => { if (!film.on) return; film.state = "needsOK"; $("filmMsg").textContent = "Press OK on the remote to start the video"; remoteTell(); });
   remoteTell();
 }
 function filmStop(carryOn) {   // back to the slideshow (it goes on by itself if it was playing)
@@ -647,6 +647,9 @@ function filmKeys(e) {   // the TV remote while the film is on: OK pauses and pl
   e.preventDefault();
 }
 
+// Where the remote moves a pointer and its middle button clicks (a Fire TV stick's browser), or on a laptop: a click
+// anywhere does what OK does while the film is on (it starts a film that is waiting for OK; else pauses and plays).
+addEventListener("click", () => { if (film.on) filmKeys({ key: "Enter", preventDefault() {} }); });
 addEventListener("keydown", e => {   // the TV remote (the same keys as the usual TV, plus Up for the ceremony)
   if (film.on) { filmKeys(e); return; }
   if (["ArrowRight", "MediaTrackNext", "MediaFastForward"].includes(e.key)) { show(idx + 1); e.preventDefault(); }
