@@ -251,13 +251,14 @@ const CONFIG = {
   // The video page ("film" in slides above): every time round, one of these videos plays on the whole screen
   // (they take turns), then the slides go on. The videos are in this repository only as encrypted pieces,
   // because the memories video shows the children and this repository is public. A TV can open them once
-  // "Play memories video" has been tapped on the phone remote (control.html with its key) while that TV is
-  // on: the TV keeps the key from then on, and the video page joins its slides. A TV without the key simply
+  // a video has been tapped on the phone remote (control.html with its key) while that TV is on: the TV
+  // keeps the key from then on, and the video page joins its slides. The phone remote has a button for each
+  // video (id "memories" and id "party"): the one tapped plays at once. A TV without the key simply
   // leaves the page out. sound: false plays the videos silently (a browser that will not start sound by
   // itself plays them silently anyway; OK on the TV remote turns the sound on). Delete the block to switch it off.
   films: { sound: true, list: [
-    { title: "Our 2026 memories", path: "assets/memories2/m-", parts: 36, v: 2 },            // 3 min 20
-    { title: "Staff Christmas celebration", path: "assets/partyfilm/m-", parts: 11, v: 1 }   // 1 min, made for the TV from the party film
+    { id: "memories", title: "Our 2026 memories", path: "assets/memories2/m-", parts: 36, v: 2 },          // 3 min 20
+    { id: "party", title: "Staff Christmas party", path: "assets/partyfilm/m-", parts: 11, v: 1 }          // 1 min, made for the TV from the party film
   ] },
   holidayStories: [
     { animal: "penguin", hero: "Pip the Penguin", title: "Pip's Letter to Santa",
@@ -2134,13 +2135,13 @@ let idx = -1, startAt = 0, before = 0, paused = false;
 /* ---------- the video page (CONFIG.films): the memories video and the party video, on the whole screen ----------
    The videos are in this public repository only as encrypted pieces (the memories video shows the children). The key
    is in no file. The phone remote makes it from its own private key and sends it wrapped for this TV alone when
-   "Play memories video" is tapped; the TV keeps it (in this browser's own storage) and from then on plays the videos
+   a video is tapped there (Memories video or Party video); the TV keeps it (in this browser's own storage) and from then on plays the videos
    by itself: before its turn, a video's pieces are fetched (the browser keeps them), opened with the key and put
    together in memory, and only then does the video page join the slides. One video is in memory at a time. */
 const FILMS = ((C.films && C.films.list) || []).filter(f => f && f.path && f.parts > 0);
 const filmSlide = slides.find(s => s.dataset.key === "film");
 const RM = (typeof PARTY !== "undefined" && PARTY.remote) || {};
-const film = { key: null, turn: 0, url: "", made: -1, busy: false, on: false, state: "none", have: 0, fails: 0, pair: null, pub: "", now: false };
+const film = { key: null, turn: 0, url: "", made: -1, busy: false, on: false, state: "none", have: 0, fails: 0, pair: null, pub: "", now: false, gen: 0, want: -1 };
 const nap = ms => new Promise(r => setTimeout(r, ms));
 const b64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 const unb64u = t => Uint8Array.from(atob(String(t).replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
@@ -2158,23 +2159,27 @@ async function filmFetch(f, i) {   // one piece: from the browser's store when i
 }
 function filmReady(yes) { if (!filmSlide) return; if (yes) delete filmSlide.dataset.skip; else filmSlide.dataset.skip = "1"; syncDots(); }
 function filmTell() {   // what the phone remote hears from this TV (the same message as the party page sends)
-  if (!film.relay) return; const n = film.turn % (FILMS.length || 1), parts = FILMS.length ? FILMS[n].parts : 0;
-  film.relay.publish(RM.topic + "/tv", JSON.stringify({ k: "tv", i: -1, held: paused, f: 100, u: 1, has: film.key ? 1 : 0, v: [film.state, film.state === "loading" ? film.have : film.key ? parts : 0, parts], e: film.pub, t: Date.now() }));
+  if (!film.relay) return;
+  const n = film.state !== "loading" && film.made >= 0 && film.url ? film.made : film.turn % (FILMS.length || 1), parts = FILMS.length ? FILMS[n].parts : 0;   // the video on, or the one being got ready
+  film.relay.publish(RM.topic + "/tv", JSON.stringify({ k: "tv", i: -1, held: paused, f: 100, u: 1, has: film.key ? 1 : 0, v: [film.state, film.state === "loading" ? film.have : film.key ? parts : 0, parts],
+    vt: FILMS.length ? FILMS[n].title : "", vi: FILMS.length ? FILMS[n].id || "" : "", ask: film.now ? 1 : 0, e: film.pub, t: (film.lastT = Math.max(Date.now(), (film.lastT || 0) + 1)) }));   // (each message a later time: the phone drops one that is not newer than the last)
 }
 async function filmPrepare() {   // the next video, ready ahead of its turn
   if (!filmSlide || !FILMS.length || !film.key || film.busy || film.on) return;
-  const n = film.turn % FILMS.length, f = FILMS[n];
+  const n = film.turn % FILMS.length, f = FILMS[n], gen = film.gen;
   if (film.made === n && film.url) { filmReady(true); if (film.now) filmNow(); return; }
   film.busy = true; film.state = "loading"; film.have = 0; filmTell();
   try {
     const parts = [];
     for (let i = 0; i < f.parts; i++) {
+      if (film.gen !== gen) { film.busy = false; setTimeout(filmPrepare, 0); return; }   // another video was asked for: that one instead
       const buf = await filmFetch(f, i);
       parts.push(new Blob([await crypto.subtle.decrypt({ name: "AES-GCM", iv: new Uint8Array(buf, 0, 12) }, film.key, new Uint8Array(buf, 12))]));
       film.have = i + 1; if (i % 6 === 5) filmTell();
       await nap(150);   // a breath between pieces, so the slides keep moving smoothly
     }
     if (film.url) URL.revokeObjectURL(film.url);
+    if (film.gen !== gen) { film.busy = false; setTimeout(filmPrepare, 0); return; }
     film.url = URL.createObjectURL(new Blob(parts, { type: "video/mp4" })); film.made = n; film.fails = 0; film.state = "ready";
     const v = $("filmV"); v.src = film.url; v.load();
     film.busy = false; filmReady(true); filmTell();
@@ -2201,10 +2206,23 @@ function filmStop() {   // the slides have moved on (the video ended, or someone
   const v = $("filmV"); try { v.pause(); } catch (e) {}
   $("film").classList.remove("on"); film.state = "idle";
   if (FILMS.length > 1) {   // this one leaves the memory and the next one is got ready, while the other slides are up
-    film.turn++; filmReady(false);
+    film.turn = film.want >= 0 ? film.want : film.turn + 1; film.want = -1; filmReady(false);   // the next one, or the one asked for on the phone
     setTimeout(() => { if (film.on) return; try { v.removeAttribute("src"); v.load(); } catch (e) {} if (film.url) { URL.revokeObjectURL(film.url); film.url = ""; film.made = -1; } filmPrepare(); }, 1500);
   }
   filmTell();
+}
+function filmAsk(n) {   // a video tapped on the phone remote: that one plays now, from the beginning
+  if (!(n >= 0 && n < FILMS.length) || !film.key) { filmTell(); return; }
+  film.now = true; film.fails = 0;
+  if (film.on) {
+    if (film.made === n) { const v = $("filmV"); try { v.currentTime = 0; } catch (e) {} v.play().catch(() => {}); film.now = false; filmTell(); return; }   // already on: again from the start
+    film.want = n; show(idx + 1); return;   // the other one is on: it stops, the slides go on while the one asked for is got ready, then it comes up
+  }
+  if (film.made === n && film.url) { filmNow(); return; }   // ready in memory
+  film.turn = n;
+  if (film.busy) { film.gen++; return; }   // busy getting the other one ready: it switches
+  if (film.url) { const v = $("filmV"); try { v.removeAttribute("src"); v.load(); } catch (e) {} URL.revokeObjectURL(film.url); film.url = ""; film.made = -1; filmReady(false); }
+  filmPrepare();
 }
 $("filmV").addEventListener("ended", () => { if (film.on) show(idx + 1); });
 $("filmV").addEventListener("error", () => { if (film.on) show(idx + 1); });
@@ -2219,15 +2237,13 @@ async function remoteGot(m) {   // a message from the phone remote: signed with 
   if (!rmKey || !m || typeof m.t !== "number" || m.t <= rmLast || Math.abs(Date.now() - m.t) > 10 * 60000) return;
   const ok = await crypto.subtle.verify({ name: "ECDSA", hash: "SHA-256" }, rmKey, unb64u(m.s), new TextEncoder().encode(`${m.c}|${m.n}|${m.t}`)).catch(() => false);
   if (!ok || m.t <= rmLast) return; rmLast = m.t;
-  if (m.c === "video" && film.pair && FILMS.length) {   // the key (kept from now on), and the first video plays now
+  if ((m.c === "video" || m.c === "partyvideo") && film.pair && FILMS.length) {   // the key (kept from now on), and the video tapped plays now
     let raw = null; try { raw = await filmUnwrap(m.n); } catch (e) {}
     if (!raw || raw.byteLength !== 32) { filmTell(); return; }   // (wrapped for another TV)
     try { film.key = await crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["decrypt"]); } catch (e) { filmTell(); return; }
     try { localStorage.setItem("tsFilmKey", b64u(raw)); } catch (e) {}
-    if (film.on) { filmTell(); return; }
-    film.now = true; film.fails = 0;
-    if (!film.busy) { if (film.made !== 0) { film.turn = 0; } filmPrepare(); }
-    filmTell();
+    const want = FILMS.findIndex(f => f.id === (m.c === "partyvideo" ? "party" : "memories"));
+    filmAsk(want >= 0 ? want : 0);
   }
   else if (m.c === "stopvideo") { if (film.on) show(idx + 1); else filmTell(); }
   else filmTell();   // "hello", and the party page's own commands: just say what is on

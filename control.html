@@ -63,8 +63,9 @@ footer{padding:10px 18px calc(26px + env(safe-area-inset-bottom));font-size:14px
   <div class="row sm"><button id="bWelcome" type="button">Welcome</button><button id="bThanks" type="button">Thank you</button><button id="bPlay" type="button">Play by itself</button></div>
 </header>
 <section id="more">
-  <div class="row sm vid"><button id="bVideo" class="pri" type="button">▶ Play memories video</button><button id="bVStop" type="button">Stop video</button></div>
-  <p class="hint" id="vidSay">Memories video: waiting for the TV…</p>
+  <div class="row sm vid"><button id="bVideo" class="pri" type="button">▶ Memories video</button><button id="bParty" class="pri" type="button">▶ Party video</button></div>
+  <div class="row sm"><button id="bVStop" type="button">■ Stop video</button></div>
+  <p class="hint" id="vidSay">Videos: waiting for the TV…</p>
   <div class="row sm"><button id="bOPrev" type="button">‹ Slide before</button><button id="bONext" type="button">Next slide ›</button></div>
   <p class="hint">Steps through the other pages: photos, letters and wishes (not a person's page).</p>
   <div class="row sm fit"><span>Picture on the TV <b id="fitSay"></b></span><button id="bSmaller" type="button">− Smaller</button><button id="bBigger" type="button">Bigger +</button></div>
@@ -98,12 +99,12 @@ function draw() {
   const names = { welcome: "the welcome page", photos: "photos", letterA: "the thank-you letter", letterB: "the second letter", thanksA: "the thank-you page", thanksB: "the thank-you page", roll: "the list of all awards", wishes: "Christmas wishes", tv: "the usual slides" };
   const what = tv.k === "award" && STAFF[tv.i] ? `${STAFF[tv.i].name} (${tv.i + 1} of ${STAFF.length})` : names[tv.k] || "the slideshow";
   const filmOn = vid && ["playing", "paused", "needsOK"].includes(vid[0]);
-  say("ok", "On the TV: " + (filmOn ? "the memories video" : what), filmOn ? "The slideshow comes back when it ends." : tv.held ? "Staying on this page until you choose another." : "Playing by itself.");
+  say("ok", "On the TV: " + (filmOn ? (vidName ? "the video “" + vidName + "”" : "the memories video") : what), filmOn ? "The slideshow comes back when it ends." : tv.held ? "Staying on this page until you choose another." : "Playing by itself.");
 }
 
 /* the key: it is in the link, after the # (kept on this phone so the page still works when reopened) */
 let key = null;
-let keyD = "", tvPub = "", vid = null;
+let keyD = "", tvPub = "", vid = null, vidName = "";
 async function loadKey() {
   let d = (/[#&]k=([A-Za-z0-9_-]{20,})/.exec(location.hash) || [])[1] || "";
   try { if (d) localStorage.setItem("tsPartyRemoteKey", d); else d = localStorage.getItem("tsPartyRemoteKey") || ""; } catch (e) {}
@@ -131,9 +132,10 @@ function heard(text) {
     const m = JSON.parse(text); if (typeof m.t !== "number" || m.t <= lastAnswer) return;
     lastAnswer = m.t; waiting = 0; clearTimeout(waitT);
     if (Array.isArray(m.v)) vid = m.v;
-    tv = { k: m.k, i: m.i, held: !!m.held, usual: !!m.u, has: !!m.has }; if (m.k === "award" && m.i >= 0 && m.held) called.add(m.i);
+    tv = { k: m.k, i: m.i, held: !!m.held, usual: !!m.u, has: !!m.has, ask: !!m.ask }; if (m.k === "award" && m.i >= 0 && m.held) called.add(m.i);
     if (m.f) $("fitSay").textContent = m.f + "%";
     if (m.e) tvPub = m.e;
+    vidName = m.vt || "";
     if (vid) drawVid();
 
     draw();
@@ -153,11 +155,12 @@ const b64uToBytes = t => Uint8Array.from(atob(String(t).replace(/-/g, "+").repla
 function drawVid() {
   const [s, have, parts] = vid || [], pct = parts ? Math.round(100 * have / parts) : 0;
   // the usual reception slides: the TV keeps the videos' key after one tap, and then plays them by itself in its slides
-  if (tv && tv.usual && !["playing", "loading", "error"].includes(s)) { $("vidSay").textContent = tv.has ? "Videos on the reception TV: switched on. They play by themselves in the slides. Tap Play to show the memories video now." : "Videos on the reception TV: tap Play once to switch them on. After that the TV plays them by itself."; return; }
-  $("vidSay").textContent = "Memories video: " + (s === "playing" ? "playing on the TV now." : s === "paused" ? "paused on the TV." : s === "needsOK" ? "press OK on the TV remote to start it." : s === "error" ? "the TV could not open it. Tap Play again."
-    : s === "loading" ? `the TV is getting it ready (${pct}%). It starts by itself.` : pct >= 100 ? "ready on the TV. Tap Play." : `the TV is fetching it (${pct}%). You can tap Play already; it starts when it is all there.`);
+  // (a video being got ready for its turn in the slides, not asked for on the phone: the usual words)
+  if (tv && tv.usual && !["playing", "paused", "needsOK", "error"].includes(s) && !(s === "loading" && tv.ask)) { $("vidSay").textContent = tv.has ? "Videos on the reception TV: switched on. They take turns in the slides by themselves. Tap a video to show it now." : "Videos on the reception TV: tap a video once to switch them on. After that the TV plays them by itself."; return; }
+  $("vidSay").textContent = (vidName || "Memories video") + ": " + (s === "playing" ? "playing on the TV now." : s === "paused" ? "paused on the TV." : s === "needsOK" ? "press OK on the TV remote to start it." : s === "error" ? "the TV could not open it. Tap the video again."
+    : s === "loading" ? `the TV is getting it ready (${pct}%). It starts by itself.` : pct >= 100 ? "ready on the TV. Tap Memories video." : `the TV is fetching it (${pct}%). You can tap Memories video already; it starts when it is all there.`);
 }
-async function playVideo() {
+async function playVideo(c = "video", name = "memories video") {
   if (!tvPub) { say("bad", "The TV has not answered yet", "Check that the TV is on and showing the Tiny Stars slides, then tap again."); send("hello"); return; }
   try {
     const K = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("tinystars-memories-video|" + keyD));
@@ -167,10 +170,11 @@ async function playVideo() {
     const iv = crypto.getRandomValues(new Uint8Array(12));
     const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await crypto.subtle.importKey("raw", shared, "AES-GCM", false, ["encrypt"]), K));
     const out = new Uint8Array(12 + ct.length); out.set(iv); out.set(ct, 12);
-    say("wait", "Starting the memories video…"); send("video", bytesToB64u(out));
+    say("wait", "Starting the " + name + "…"); send(c, bytesToB64u(out));
   } catch (e) { say("bad", "Could not start the video", "Open the remote again from its full link and try once more."); }
 }
-$("bVideo").onclick = playVideo;
+$("bVideo").onclick = () => playVideo("video", "memories video");
+$("bParty").onclick = () => playVideo("partyvideo", "party video");
 $("bVStop").onclick = () => { say("wait", "Stopping the video…"); send("stopvideo"); };
 $("bONext").onclick = () => { say("wait", "Next slide…"); send("other", 1); };
 $("bOPrev").onclick = () => { say("wait", "The slide before…"); send("other", -1); };
