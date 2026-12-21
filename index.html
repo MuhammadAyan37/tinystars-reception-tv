@@ -25,7 +25,7 @@ const CONFIG = {
   timeZone: "America/Regina",
   slideSeconds: 15,                // how long each slide stays up
   slideSecondsFor: { story: 30, moments: 36, christmas: 20, holidays: 25 },  // slides that need longer (the story gets 30 seconds so kids can finish reading; moments plays 9 clips of 4 s)
-  slides: ["welcome", "sweater", "christmas", "birthday", "menu", "about", "countdown", "moments", "dates", "holidays", "learning"], // order; remove one to hide it ("christmas" and "holidays" only show in the Christmas season, and "holidays" takes the place of "learning" then; "countdown" only until Christmas Eve). Story time is switched off: add "story" after "menu" to bring it back
+  slides: ["welcome", "sweater", "christmas", "birthday", "menu", "about", "countdown", "moments", "film", "dates", "holidays", "learning"], // order; remove one to hide it ("christmas" and "holidays" only show in the Christmas season, and "holidays" takes the place of "learning" then; "countdown" only until Christmas Eve). Story time is switched off: add "story" after "menu" to bring it back
   showSampleNotes: true,           // small "sample content" line on sections marked sample: true
   autoReloadHour: 3,               // reloads once a day at 3 AM to pick up your edits (null = off)
 
@@ -247,6 +247,18 @@ const CONFIG = {
   // back by itself. Delete the line to end it early. The names, titles and messages are in party-config.js;
   // control.html is the phone remote for the ceremony (tap a name and that person's page comes up).
   party: { days: ["2026-12-20"] },   // the party was on Sunday, December 20; the usual TV is back from Monday the 21st
+  // ---------- Videos ----------
+  // The video page ("film" in slides above): every time round, one of these videos plays on the whole screen
+  // (they take turns), then the slides go on. The videos are in this repository only as encrypted pieces,
+  // because the memories video shows the children and this repository is public. A TV can open them once
+  // "Play memories video" has been tapped on the phone remote (control.html with its key) while that TV is
+  // on: the TV keeps the key from then on, and the video page joins its slides. A TV without the key simply
+  // leaves the page out. sound: false plays the videos silently (a browser that will not start sound by
+  // itself plays them silently anyway; OK on the TV remote turns the sound on). Delete the block to switch it off.
+  films: { sound: true, list: [
+    { title: "Our 2026 memories", path: "assets/memories2/m-", parts: 36, v: 2 },            // 3 min 20
+    { title: "Staff Christmas celebration", path: "assets/partyfilm/m-", parts: 11, v: 1 }   // 1 min, made for the TV from the party film
+  ] },
   holidayStories: [
     { animal: "penguin", hero: "Pip the Penguin", title: "Pip's Letter to Santa",
       text: "Pip sat down with his crayons to write to Santa. He thought about toys, then he thought about Tilly, whose mittens had a big hole. \"Dear Santa,\" he wrote, \"please bring Tilly cozy mittens.\" On Christmas morning, Tilly's paws were warm, and so was Pip's heart.",
@@ -459,6 +471,10 @@ header{position:absolute;left:64px;right:64px;top:40px;height:112px;display:flex
 #slides{position:absolute;left:64px;right:64px;top:184px;height:800px;z-index:2}
 .slide{position:absolute;inset:0;opacity:0;visibility:hidden;transition:opacity 1.1s ease,visibility 0s linear 1.1s}
 .slide.on{opacity:1;visibility:visible;transition:opacity 1.1s ease}
+/* the video page: the whole screen of the TV, over everything (not inside the 1920x1080 stage, so the video is shown at the TV's own size) */
+#film{position:fixed;inset:0;z-index:60;background:#000;opacity:0;visibility:hidden;transition:opacity .9s ease,visibility 0s linear .9s}
+#film.on{opacity:1;visibility:visible;transition:opacity .9s ease}
+#filmV{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}
 .slide .rise{transform:translateY(14px);transition:transform 1.2s cubic-bezier(.2,.7,.2,1)}
 .slide.on .rise{transform:none}
 .kick{font-size:22px;font-weight:600;color:var(--gold);display:flex;align-items:center;gap:10px}
@@ -1429,6 +1445,9 @@ body.xmas.d-spotlight :is(.s1top .photo,.mt,.abr .photo){box-shadow:0 22px 50px 
       </div>
     </section>
 
+    <!-- Videos: the memories video and the party video take turns, on the whole screen (CONFIG.films) -->
+    <section class="slide" data-key="film" data-skip="1" aria-label="Video"></section>
+
     <section class="slide" data-key="dates">
       <div class="s5">
         <div class="card hero-edu rise" id="spot"></div>
@@ -1454,6 +1473,10 @@ body.xmas.d-spotlight :is(.s1top .photo,.mt,.abr .photo){box-shadow:0 22px 50px 
   </footer>
 </div>
 
+<div id="film" aria-hidden="true"><video id="filmV" playsinline preload="auto"></video></div>
+
+<script src="party-config.js"></script>
+<script src="party-relay.js"></script>
 <script>
 {
 const C = CONFIG;
@@ -2105,8 +2128,125 @@ const slides = C.slides.filter(k => (k !== "sweater" || SWDAY) && (k !== "christ
 all.forEach(s => { if (!slides.includes(s)) s.remove(); });
 $("dots").innerHTML = slides.map((s, i) => `<button tabindex="-1" aria-label="Show slide ${i + 1}"><i></i></button>`).join("");
 const dots = [...$("dots").children];
-const durFor = i => Math.max(5, (C.slideSecondsFor || {})[slides[i].dataset.key] || C.slideSeconds) * 1000;
+const durFor = i => slides[i].dataset.key === "film" ? filmSecs() * 1000 : Math.max(5, (C.slideSecondsFor || {})[slides[i].dataset.key] || C.slideSeconds) * 1000;
 let idx = -1, startAt = 0, before = 0, paused = false;
+
+/* ---------- the video page (CONFIG.films): the memories video and the party video, on the whole screen ----------
+   The videos are in this public repository only as encrypted pieces (the memories video shows the children). The key
+   is in no file. The phone remote makes it from its own private key and sends it wrapped for this TV alone when
+   "Play memories video" is tapped; the TV keeps it (in this browser's own storage) and from then on plays the videos
+   by itself: before its turn, a video's pieces are fetched (the browser keeps them), opened with the key and put
+   together in memory, and only then does the video page join the slides. One video is in memory at a time. */
+const FILMS = ((C.films && C.films.list) || []).filter(f => f && f.path && f.parts > 0);
+const filmSlide = slides.find(s => s.dataset.key === "film");
+const RM = (typeof PARTY !== "undefined" && PARTY.remote) || {};
+const film = { key: null, turn: 0, url: "", made: -1, busy: false, on: false, state: "none", have: 0, fails: 0, pair: null, pub: "", now: false };
+const nap = ms => new Promise(r => setTimeout(r, ms));
+const b64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const unb64u = t => Uint8Array.from(atob(String(t).replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
+const filmPart = (f, i) => `${f.path}${String(i + 1).padStart(2, "0")}.bin?v=${f.v || 1}`;
+// the browser's store for a video's pieces (the memories video: the same store the party page filled, so nothing is fetched twice)
+const filmStoreName = f => typeof PARTY !== "undefined" && PARTY.video && PARTY.video.path === f.path ? "tinystars-party-film-" + (f.v || 1) : "tinystars-film-" + f.path.replace(/\W+/g, "-") + (f.v || 1);
+const filmStore = f => (window.caches ? caches.open(filmStoreName(f)).catch(() => null) : Promise.resolve(null));
+const filmSecs = () => { const d = $("filmV").duration; return isFinite(d) && d > 0 ? d + 6 : 900; };   // the page stays as long as its video (the slides move on when it ends)
+async function filmFetch(f, i) {   // one piece: from the browser's store when it is there, else from the site (and into the store)
+  const url = filmPart(f, i), store = await filmStore(f);
+  if (store) { const hit = await store.match(url).catch(() => null); if (hit) return hit.arrayBuffer(); }
+  const r = await fetch(url); if (!r.ok) throw new Error("piece " + (i + 1));
+  if (store) { try { await store.put(url, r.clone()); } catch (e) {} }
+  return r.arrayBuffer();
+}
+function filmReady(yes) { if (!filmSlide) return; if (yes) delete filmSlide.dataset.skip; else filmSlide.dataset.skip = "1"; syncDots(); }
+function filmTell() {   // what the phone remote hears from this TV (the same message as the party page sends)
+  if (!film.relay) return; const n = film.turn % (FILMS.length || 1), parts = FILMS.length ? FILMS[n].parts : 0;
+  film.relay.publish(RM.topic + "/tv", JSON.stringify({ k: "tv", i: -1, held: paused, f: 100, u: 1, has: film.key ? 1 : 0, v: [film.state, film.state === "loading" ? film.have : film.key ? parts : 0, parts], e: film.pub, t: Date.now() }));
+}
+async function filmPrepare() {   // the next video, ready ahead of its turn
+  if (!filmSlide || !FILMS.length || !film.key || film.busy || film.on) return;
+  const n = film.turn % FILMS.length, f = FILMS[n];
+  if (film.made === n && film.url) { filmReady(true); if (film.now) filmNow(); return; }
+  film.busy = true; film.state = "loading"; film.have = 0; filmTell();
+  try {
+    const parts = [];
+    for (let i = 0; i < f.parts; i++) {
+      const buf = await filmFetch(f, i);
+      parts.push(new Blob([await crypto.subtle.decrypt({ name: "AES-GCM", iv: new Uint8Array(buf, 0, 12) }, film.key, new Uint8Array(buf, 12))]));
+      film.have = i + 1; if (i % 6 === 5) filmTell();
+      await nap(150);   // a breath between pieces, so the slides keep moving smoothly
+    }
+    if (film.url) URL.revokeObjectURL(film.url);
+    film.url = URL.createObjectURL(new Blob(parts, { type: "video/mp4" })); film.made = n; film.fails = 0; film.state = "ready";
+    const v = $("filmV"); v.src = film.url; v.load();
+    film.busy = false; filmReady(true); filmTell();
+    if (film.now) filmNow();
+  } catch (e) {   // a piece missing or damaged: this video's store is emptied and it is tried again later (a few times)
+    film.busy = false; film.state = "error"; film.fails++; filmReady(false); filmTell();
+    try { if (window.caches) await caches.delete(filmStoreName(f)); } catch (e2) {}
+    if (film.fails <= 4) setTimeout(filmPrepare, film.fails * 5 * 60000);
+  }
+}
+function filmNow() { film.now = false; if (filmSlide && film.url && !film.on) { setPaused(false); show(slides.indexOf(filmSlide)); } }   // asked for from the phone: its page comes up now
+function filmStart() {   // the slides have arrived at the video page
+  const v = $("filmV");
+  if (!film.url) { filmReady(false); setTimeout(() => show(idx + 1), 0); return; }
+  film.on = true; film.state = "playing"; $("film").classList.add("on");
+  try { v.currentTime = 0; } catch (e) {}
+  v.muted = !(C.films && C.films.sound !== false); v.volume = 1;
+  const p = v.play();   // a browser that will not start sound by itself plays it silently
+  if (p && p.catch) p.catch(() => { if (!film.on) return; v.muted = true; const q = v.play(); if (q && q.catch) q.catch(() => { if (film.on) show(idx + 1); }); });
+  filmTell();
+}
+function filmStop() {   // the slides have moved on (the video ended, or someone pressed a key): the next video's turn
+  if (!film.on) return; film.on = false;
+  const v = $("filmV"); try { v.pause(); } catch (e) {}
+  $("film").classList.remove("on"); film.state = "idle";
+  if (FILMS.length > 1) {   // this one leaves the memory and the next one is got ready, while the other slides are up
+    film.turn++; filmReady(false);
+    setTimeout(() => { if (film.on) return; try { v.removeAttribute("src"); v.load(); } catch (e) {} if (film.url) { URL.revokeObjectURL(film.url); film.url = ""; film.made = -1; } filmPrepare(); }, 1500);
+  }
+  filmTell();
+}
+$("filmV").addEventListener("ended", () => { if (film.on) show(idx + 1); });
+$("filmV").addEventListener("error", () => { if (film.on) show(idx + 1); });
+addEventListener("click", () => { if (film.on && C.films && C.films.sound !== false) $("filmV").muted = false; });   // OK on a Fire TV stick's remote, or a click: the sound on
+async function filmUnwrap(wrapped) {   // the key, as the phone wrapped it for this TV
+  const raw = unb64u(wrapped), remote = await crypto.subtle.importKey("jwk", { kty: "EC", crv: "P-256", x: RM.x, y: RM.y, ext: true }, { name: "ECDH", namedCurve: "P-256" }, false, []);
+  const shared = await crypto.subtle.digest("SHA-256", await crypto.subtle.deriveBits({ name: "ECDH", public: remote }, film.pair.privateKey, 256));
+  return crypto.subtle.decrypt({ name: "AES-GCM", iv: raw.slice(0, 12) }, await crypto.subtle.importKey("raw", shared, "AES-GCM", false, ["decrypt"]), raw.slice(12));
+}
+let rmKey = null, rmLast = 0;
+async function remoteGot(m) {   // a message from the phone remote: signed with its private key, checked here with the public one
+  if (!rmKey || !m || typeof m.t !== "number" || m.t <= rmLast || Math.abs(Date.now() - m.t) > 10 * 60000) return;
+  const ok = await crypto.subtle.verify({ name: "ECDSA", hash: "SHA-256" }, rmKey, unb64u(m.s), new TextEncoder().encode(`${m.c}|${m.n}|${m.t}`)).catch(() => false);
+  if (!ok || m.t <= rmLast) return; rmLast = m.t;
+  if (m.c === "video" && film.pair && FILMS.length) {   // the key (kept from now on), and the first video plays now
+    let raw = null; try { raw = await filmUnwrap(m.n); } catch (e) {}
+    if (!raw || raw.byteLength !== 32) { filmTell(); return; }   // (wrapped for another TV)
+    try { film.key = await crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["decrypt"]); } catch (e) { filmTell(); return; }
+    try { localStorage.setItem("tsFilmKey", b64u(raw)); } catch (e) {}
+    if (film.on) { filmTell(); return; }
+    film.now = true; film.fails = 0;
+    if (!film.busy) { if (film.made !== 0) { film.turn = 0; } filmPrepare(); }
+    filmTell();
+  }
+  else if (m.c === "stopvideo") { if (film.on) show(idx + 1); else filmTell(); }
+  else filmTell();   // "hello", and the party page's own commands: just say what is on
+}
+async function filmBoot() {
+  if (!filmSlide || !FILMS.length || !(window.crypto && crypto.subtle)) return;
+  try { const k = localStorage.getItem("tsFilmKey"); if (k) film.key = await crypto.subtle.importKey("raw", unb64u(k), "AES-GCM", false, ["decrypt"]); } catch (e) { film.key = null; }
+  if (film.key) film.state = "idle";
+  if (RM.topic && RM.x && RM.y && (RM.brokers || []).length && window.WebSocket && typeof partyRelay === "function") {
+    try {
+      rmKey = await crypto.subtle.importKey("jwk", { kty: "EC", crv: "P-256", x: RM.x, y: RM.y, ext: true }, { name: "ECDSA", namedCurve: "P-256" }, false, ["verify"]);
+      film.pair = await crypto.subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, false, ["deriveBits"]); film.pub = b64u(await crypto.subtle.exportKey("raw", film.pair.publicKey));
+      film.relay = partyRelay(RM.brokers, [RM.topic + "/cmd"], (topic, text) => { try { remoteGot(JSON.parse(text)); } catch (e) {} }, up => { if (up) filmTell(); });
+    } catch (e) {}
+  }
+  // stores of videos that are no longer in the list are emptied
+  try { if (window.caches) { const keep = new Set(FILMS.map(filmStoreName)); (await caches.keys()).filter(k => /^tinystars-(party-)?film-/.test(k) && !keep.has(k)).forEach(k => caches.delete(k)); } } catch (e) {}
+  if (film.key) setTimeout(filmPrepare, new URLSearchParams(location.search).get("filmsoon") === "1" ? 1500 : 20000);   // once the page has settled
+}
 function show(n, dir = 1) {
   // skip slides that have nothing to show yet (e.g. moments before today's photos arrive)
   for (let k = 0; k < slides.length; k++) {
@@ -2128,11 +2268,13 @@ function show(n, dir = 1) {
   const mv = $("moVid");
   if (mv) { if (curKey === "moments") mv.play().catch(() => {}); else mv.pause(); }
   before = 0; startAt = performance.now();
+  if (curKey === "film") filmStart(); else filmStop();   // the video page: its video starts; leaving it, the video stops
 }
 function setPaused(p) {
   if (p === paused) return;
   paused = p;
   if (p) before += performance.now() - startAt; else startAt = performance.now();
+  if (film.on) { const v = $("filmV"); if (p) v.pause(); else v.play().catch(() => {}); }   // the video pauses and plays with the slides
   $("ctrls").classList.toggle("paused", p);
   const b = $("bPause"); b.setAttribute("aria-label", p ? "Play" : "Pause"); b.innerHTML = ico(p ? "play" : "pause");
 }
@@ -2581,7 +2723,7 @@ setInterval(async () => {
   fetchText(location.href).then(t => { onScreen = t; });
   setInterval(async () => {
     const latest = await fetchText(location.pathname + "?check=" + Date.now());
-    if (!latest || onScreen === null || latest === onScreen) return;
+    if (!latest || onScreen === null || latest === onScreen || film.on) return;   // (never in the middle of a video: at the next look)
     const p = new URLSearchParams(location.search); p.set("v", Date.now());
     if (paused) { p.set("pause", "1"); p.set("slide", idx + 1); } else p.delete("pause");   // a TV paused on a slide stays on it
     location.replace(location.pathname + "?" + p.toString());   // fresh address so no old copy is reused
@@ -2799,6 +2941,7 @@ tick(); setInterval(tick, 1000);
 loadMoments();
 renderWeather(); loadWeather(); setInterval(loadWeather, Math.max(3, C.weather.refreshMinutes) * 60000);   // every 3 minutes at most
 show(Math.max(0, (+q.get("slide") || 1) - 1));
+filmBoot();
 if (q.get("pause") === "1") setPaused(true);
 requestAnimationFrame(frame);
 }

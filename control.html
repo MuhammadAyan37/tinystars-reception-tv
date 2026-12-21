@@ -95,7 +95,7 @@ function draw() {
     li.querySelector(".tick").textContent = on ? "On the TV" : called.has(i) ? "Shown" : "";
   });
   if (!tv) return;
-  const names = { welcome: "the welcome page", photos: "photos", letterA: "the thank-you letter", letterB: "the second letter", thanksA: "the thank-you page", thanksB: "the thank-you page", roll: "the list of all awards", wishes: "Christmas wishes" };
+  const names = { welcome: "the welcome page", photos: "photos", letterA: "the thank-you letter", letterB: "the second letter", thanksA: "the thank-you page", thanksB: "the thank-you page", roll: "the list of all awards", wishes: "Christmas wishes", tv: "the usual slides" };
   const what = tv.k === "award" && STAFF[tv.i] ? `${STAFF[tv.i].name} (${tv.i + 1} of ${STAFF.length})` : names[tv.k] || "the slideshow";
   const filmOn = vid && ["playing", "paused", "needsOK"].includes(vid[0]);
   say("ok", "On the TV: " + (filmOn ? "the memories video" : what), filmOn ? "The slideshow comes back when it ends." : tv.held ? "Staying on this page until you choose another." : "Playing by itself.");
@@ -121,7 +121,7 @@ async function send(c, n = -1) {
   const s = bytesToB64u(await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, key, new TextEncoder().encode(`${c}|${n}|${t}`)));
   waiting = t; clearTimeout(waitT);
   if (!relay.publish(RM.topic + "/cmd", JSON.stringify({ c, n, t, s }))) { waiting = 0; say("bad", "Could not send", "This phone is not connected. Check its internet and tap again."); return; }
-  waitT = setTimeout(() => { if (waiting === t) say("bad", "No answer from the TV", "Check that the TV is on the party slideshow and has internet, then tap again."); }, 6000);
+  waitT = setTimeout(() => { if (waiting === t) say("bad", "No answer from the TV", "Check that the TV is on, showing the Tiny Stars slides, and has internet, then tap again."); }, 6000);
 }
 function go(i) { called.add(i); tv = { k: "award", i, held: true }; draw(); say("wait", "Sending " + STAFF[i].name + " to the TV…"); send("go", i); }
 
@@ -130,10 +130,11 @@ function heard(text) {
   try {
     const m = JSON.parse(text); if (typeof m.t !== "number" || m.t <= lastAnswer) return;
     lastAnswer = m.t; waiting = 0; clearTimeout(waitT);
-    if (Array.isArray(m.v)) { vid = m.v; drawVid(); }
-    tv = { k: m.k, i: m.i, held: !!m.held }; if (m.k === "award" && m.i >= 0 && m.held) called.add(m.i);
+    if (Array.isArray(m.v)) vid = m.v;
+    tv = { k: m.k, i: m.i, held: !!m.held, usual: !!m.u, has: !!m.has }; if (m.k === "award" && m.i >= 0 && m.held) called.add(m.i);
     if (m.f) $("fitSay").textContent = m.f + "%";
     if (m.e) tvPub = m.e;
+    if (vid) drawVid();
 
     draw();
     const li = rows[tv.k === "award" ? tv.i : -1]; if (li) li.scrollIntoView({ block: "center", behavior: "smooth" });
@@ -151,11 +152,13 @@ $("bPlay").onclick = () => { say("wait", "Letting it play by itself…"); send("
 const b64uToBytes = t => Uint8Array.from(atob(String(t).replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
 function drawVid() {
   const [s, have, parts] = vid || [], pct = parts ? Math.round(100 * have / parts) : 0;
+  // the usual reception slides: the TV keeps the videos' key after one tap, and then plays them by itself in its slides
+  if (tv && tv.usual && !["playing", "loading", "error"].includes(s)) { $("vidSay").textContent = tv.has ? "Videos on the reception TV: switched on. They play by themselves in the slides. Tap Play to show the memories video now." : "Videos on the reception TV: tap Play once to switch them on. After that the TV plays them by itself."; return; }
   $("vidSay").textContent = "Memories video: " + (s === "playing" ? "playing on the TV now." : s === "paused" ? "paused on the TV." : s === "needsOK" ? "press OK on the TV remote to start it." : s === "error" ? "the TV could not open it. Tap Play again."
     : s === "loading" ? `the TV is getting it ready (${pct}%). It starts by itself.` : pct >= 100 ? "ready on the TV. Tap Play." : `the TV is fetching it (${pct}%). You can tap Play already; it starts when it is all there.`);
 }
 async function playVideo() {
-  if (!tvPub) { say("bad", "The TV has not answered yet", "Check that the TV is on the party slideshow, then tap again."); send("hello"); return; }
+  if (!tvPub) { say("bad", "The TV has not answered yet", "Check that the TV is on and showing the Tiny Stars slides, then tap again."); send("hello"); return; }
   try {
     const K = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("tinystars-memories-video|" + keyD));
     const mine = await crypto.subtle.importKey("jwk", { kty: "EC", crv: "P-256", x: RM.x, y: RM.y, d: keyD, ext: true }, { name: "ECDH", namedCurve: "P-256" }, false, ["deriveBits"]);

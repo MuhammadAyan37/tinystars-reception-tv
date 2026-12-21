@@ -92,6 +92,16 @@ The look is a dark room lit by warm lamps (deep green and deep burgundy take tur
 
 Everything you can change is in `party-config.js`: the names, award titles and messages (`staff`, first names only), how many seconds each kind of slide stays up (`seconds`) and how many photo slides there are (`photoSlides`). The TV and the phone remote both read that file.
 
+## The video page (the memories video and the party video)
+
+The usual slides have a video page (`"film"` in `slides`, the videos in `films` in CONFIG): every time round, one video plays on the whole screen of the TV, then the slides go on. The videos take turns: the memories video (3 minutes 20) and the staff Christmas celebration (1 minute, a version of the party film made for a wide TV screen). The page is drawn at the TV's own size, outside the 1920x1080 stage, so a video is as sharp as the TV allows.
+
+**Switching it on, once per TV:** the videos are in this repository only as encrypted pieces (`assets/memories2`, `assets/partyfilm`), because the memories video shows the children and this repository is public; the key is in no file. With the TV on and showing the slides, open the phone remote (`control.html` with its key) and tap **Play memories video**. The phone sends the key wrapped for that TV alone; the TV keeps it in its own browser, the memories video plays, and from then on the video page is in that TV's slides without the phone. A TV that has not been given the key simply leaves the page out. Clearing the TV browser's data removes the key: tap once again.
+
+**On the TV remote:** OK pauses and plays, Right or Left goes on to the other slides. A video plays with its music where the TV's browser allows sound to start by itself; where it does not, the video plays silently, and OK (a click, on a Fire TV stick) turns the sound on. `sound: false` in `films` plays them silently always. **Stop video** on the phone remote ends the one that is on.
+
+Before its turn, a video's pieces are fetched (the browser keeps them, about 160 MB for both), opened with the key and put together in memory; only then does the page join the slides, so a slow connection only delays it. One video is in memory at a time. To add a video: encrypted pieces in a new folder under `assets/`, and a line in `films` (path, how many pieces, `v`). To take the page out, remove `"film"` from `slides`.
+
 ## Christmas look (on from Dec 1 to Jan 3)
 
 From `christmas.from` to `christmas.to` in CONFIG (Dec 1 – Jan 3). It adds a pine garland with lights and hanging baubles, falling snow, snow on the cards, trees, Santa's sleigh, a "sleeps until Christmas" countdown and the Christmas stories in `holidayStories`. Each weekday design gets Christmas colours too: Tuesday becomes a red-and-green Christmas card, Thursday turns to Christmas pastels, and Friday turns from blue to Christmas red.
@@ -136,6 +146,7 @@ Adding `?slide=2` to the address opens that slide first, and `?pause=1` starts t
 
 - `index.html`: the whole app (CONFIG at the top)
 - `party.html`, `party-config.js`, `party-relay.js`, `control.html` and the `assets/party-…` files: the staff Christmas celebration slideshow (the TV page, its settings, the message relay and the phone remote), with its backgrounds, fairy lights, certificate border, seal and fonts (the fonts are open-source, under the SIL Open Font License)
+- `assets/memories2/`, `assets/partyfilm/`: the videos of the video page, as encrypted pieces (see "The video page")
 - `feed/Code.gs`: the Google Apps Script for daily photos, videos and food photos
 - `tools/convert_clips.py` and `.github/workflows/tv-clips.yml`: the nightly converter that makes short clips (and, if switched on, still photos) from videos
 - `tools/find_faces.py` and `tools/yunet.onnx`: the face finder that can tell the feed where the faces are in each photo, so the TV crops around them when it has to crop
