@@ -44,9 +44,10 @@ const ONLY_TODAY_PHOTOS = 150;   // on a day of only that day's uploads, the TV 
 // The staff Christmas party (see today_): on these days the TV shows only the photo cards and clips named
 // "Tiny Stars staff party ..." in the folder (certificates, Secret Santa, the group photos, moments from the
 // party videos), and none of the children's photos. The day after "to", the usual mix comes back by itself.
-// Cards named "... featured ..." (the hosts on the mic, their own photos) and the speech clips are featured: they
+// The hosts on the mic (the cards "featured IMG_1876" to "featured IMG_1879") and the speech clips are featured: they
 // load first, and the TV shows them more often than the others (see renderCards and setVideoCard in index.html).
-const STAFF_SHOW = { from: '2026-12-22', to: '2026-12-24', name: /^Tiny Stars staff party /i, feature: /featured|IMG_(1868|1875|1889) clip/i };
+// The host's solo cards ("featured IMG_2085", "featured IMG_2086") are not: she was on screen too much.
+const STAFF_SHOW = { from: '2026-12-22', to: '2026-12-24', name: /^Tiny Stars staff party /i, feature: /featured IMG_187\d|IMG_(1868|1875|1889) clip/i };
 const GROUP_CARDS_AT_ONCE = 30;  // ...and on a photo-card day, up to this many group cards besides (one goes on every slide)
 const MAX_AGE_DAYS = 90;   // photos and clips taken longer ago than this are left out
 // Holiday photos and clips are shown until a few days after the holiday, then left out until next year.
@@ -125,7 +126,7 @@ const tvOf_ = f => {
   return m ? { src: m[1], still: m[4] === 'jpg', n: +(m[3] || 1) } : null;
 };
 const tvName_ = (src, still, n) => 'tv_' + src + (still ? '~f' + n + '.jpg' : n > 1 ? '~' + n + '.mp4' : '.mp4');
-const LIB_KEY = 'lib19', WORK_KEY = 'work2';
+const LIB_KEY = 'lib20', WORK_KEY = 'work2';
 
 // The library can be bigger than one cache entry (100 KB) once a photo shoot keeps every photo: it is
 // kept in pieces then. dropLib_ empties it, so the next request reads the folder again.
