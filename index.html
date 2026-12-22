@@ -2390,7 +2390,15 @@ let moClips = [], moClipIdx = 0, moTimer = 0, moVideosOff = false;
 let moStaff = false, moBigTurns = 0, moFeatIdx = 0, moTotal = 0, moLoadDone = 0;
 const moFeatLast = new Map();   // the big-card turn a featured photo last had, so it doesn't come back too soon
 const moFeatIds = new Set(), moFeat = new Set(), moFeatClipIds = new Set(), moFeatClips = new Set(), moClipCount = new Map();
-const noteStaff = day => { moStaff = !!day.staff; moTotal = (day.photos || []).length; (day.feature || []).forEach(id => moFeatIds.add(id)); (day.featureVideos || []).forEach(id => moFeatClipIds.add(id)); };
+// (each time the feed is read again, the featured lists are the feed's latest: one taken off is no longer featured)
+const noteStaff = day => {
+  moStaff = !!day.staff; moTotal = (day.photos || []).length;
+  moFeatIds.clear(); (day.feature || []).forEach(id => moFeatIds.add(id));
+  moFeatClipIds.clear(); (day.featureVideos || []).forEach(id => moFeatClipIds.add(id));
+  moFeat.clear(); moFeatClips.clear();
+  moPhotoIds.forEach((u, id) => { if (u && moFeatIds.has(id)) moFeat.add(u); });
+  moClipIds.forEach((u, id) => { if (u && moFeatClipIds.has(id)) moFeatClips.add(u); });
+};
 /* moments-picks:start (tests/moments.test.js runs this part on its own) */
 // Photos are used in turn, so every visit to the slide shows ones that weren't just on screen.
 // The feed says which photos show the same child (groups): the collage never has the same child in
@@ -2586,7 +2594,7 @@ function renderCards() {
     if (!f.length) return null;
     const u = f[moFeatIdx++ % f.length]; moFeatLast.set(u, moBigTurns); return u;
   };
-  const featTurn = () => moFeat.size > 0 && moBigTurns++ % 3 === 2;
+  const featTurn = () => moFeat.size > 0 && moBigTurns++ % 4 === 3;   // every fourth big card
   // on the staff party days nothing comes round again while some photos haven't been on screen yet: until the
   // rest have loaded, a card stays up rather than show one that was just there
   const allIn = () => !moStaff || moLoadDone >= moTotal;
