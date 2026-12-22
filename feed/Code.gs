@@ -44,7 +44,9 @@ const ONLY_TODAY_PHOTOS = 150;   // on a day of only that day's uploads, the TV 
 // The staff Christmas party (see today_): on these days the TV shows only the photo cards and clips named
 // "Tiny Stars staff party ..." in the folder (certificates, Secret Santa, the group photos, moments from the
 // party videos), and none of the children's photos. The day after "to", the usual mix comes back by itself.
-const STAFF_SHOW = { from: '2026-12-22', to: '2026-12-24', name: /^Tiny Stars staff party /i };
+// Cards named "... featured ..." (the hosts on the mic, their own photos) and the speech clips are featured: they
+// load first, and the TV shows them more often than the others (see renderCards and setVideoCard in index.html).
+const STAFF_SHOW = { from: '2026-12-22', to: '2026-12-24', name: /^Tiny Stars staff party /i, feature: /featured|IMG_(1868|1875|1889) clip/i };
 const GROUP_CARDS_AT_ONCE = 30;  // ...and on a photo-card day, up to this many group cards besides (one goes on every slide)
 const MAX_AGE_DAYS = 90;   // photos and clips taken longer ago than this are left out
 // Holiday photos and clips are shown until a few days after the holiday, then left out until next year.
@@ -318,14 +320,17 @@ function today_(date) {
     const mine = lib.photos.filter(x => x[5] && ss.name.test(String(x[6] || '')));
     const clips = lib.videos.filter(x => ss.name.test(String(x[1] || ''))).map(x => x[0]);
     if (mine.length >= 2) {
-      const mix = list => list.slice().sort((a, b) => hash_(a[0] + n) - hash_(b[0] + n)).map(x => x[0]);
+      const feat = x => ss.feature && ss.feature.test(String(x[6] || x[1] || ''));
+      const mix = list => list.slice().sort((a, b) => (feat(b) - feat(a)) || (hash_(a[0] + n) - hash_(b[0] + n))).map(x => x[0]);
       const wide = mix(mine.filter(x => x[5] === 2)), tall = mix(mine.filter(x => x[5] !== 2));
       const step = wide.length ? Math.max(1, Math.ceil(tall.length / wide.length)) : 0, photos = [];
       let w = 0;
       tall.forEach((id, i) => { if (step && i % step === 0 && w < wide.length) photos.push(wide[w++]); photos.push(id); });
       while (w < wide.length) photos.push(wide[w++]);
-      return { day: n, onlyNew: true, staff: true, photos, group: wide, groups: photos.slice(), focus: focus_(photos), videos: clips.slice(0, CLIPS_AT_ONCE),
-        counts: { files: lib.total, bestPhotos: lib.photos.length, bestVideos: lib.videos.length, newPhotos: photos.length, newClips: clips.length, featuredPhotos: 0, featuredClips: 0, videoSizes: lib.videoSizes } };
+      const vids = lib.videos.filter(x => ss.name.test(String(x[1] || ''))).sort((a, b) => (feat(b) - feat(a)) || (hash_(a[0]) - hash_(b[0])));
+      return { day: n, onlyNew: true, staff: true, photos, group: wide, groups: photos.slice(), focus: focus_(photos), videos: vids.slice(0, CLIPS_AT_ONCE).map(x => x[0]),
+        feature: mine.filter(feat).map(x => x[0]), featureVideos: vids.filter(feat).map(x => x[0]),
+        counts: { files: lib.total, bestPhotos: lib.photos.length, bestVideos: lib.videos.length, newPhotos: photos.length, newClips: clips.length, featuredPhotos: mine.filter(feat).length, featuredClips: vids.filter(feat).length, videoSizes: lib.videoSizes } };
     }
   }
   // a day of only that day's uploads (see showOnlyTodaysUploads): nothing else, no stars, no daily mix;
