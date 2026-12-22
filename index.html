@@ -2387,9 +2387,10 @@ const syncDots = () => dots.forEach((d, i) => { d.hidden = !!slides[i].dataset.s
 let moClips = [], moClipIdx = 0, moTimer = 0, moVideosOff = false;
 // the staff party days (the feed says day.staff): the moments slide stays up longer, the cards change faster, and the
 // photos and clips the feed marks as featured (day.feature, day.featureVideos) come round more often
-let moStaff = false, moBigTurns = 0, moFeatIdx = 0;
+let moStaff = false, moBigTurns = 0, moFeatIdx = 0, moTotal = 0, moLoadDone = 0;
+const moFeatLast = new Map();   // the big-card turn a featured photo last had, so it doesn't come back too soon
 const moFeatIds = new Set(), moFeat = new Set(), moFeatClipIds = new Set(), moFeatClips = new Set(), moClipCount = new Map();
-const noteStaff = day => { moStaff = !!day.staff; (day.feature || []).forEach(id => moFeatIds.add(id)); (day.featureVideos || []).forEach(id => moFeatClipIds.add(id)); };
+const noteStaff = day => { moStaff = !!day.staff; moTotal = (day.photos || []).length; (day.feature || []).forEach(id => moFeatIds.add(id)); (day.featureVideos || []).forEach(id => moFeatClipIds.add(id)); };
 /* moments-picks:start (tests/moments.test.js runs this part on its own) */
 // Photos are used in turn, so every visit to the slide shows ones that weren't just on screen.
 // The feed says which photos show the same child (groups): the collage never has the same child in
@@ -2579,8 +2580,18 @@ function renderCards() {
   // With today's clips (the staff party), the card on the right plays them, one after another
   const vid = moClips.length > 0 && !moVideosOff;
   // on the staff party days every third big card is a featured photo (the next one in turn, not one already on screen)
-  const featured = on => { const f = moPhotos.filter(u => moFeat.has(u) && !on.includes(u)); return f.length ? f[moFeatIdx++ % f.length] : null; };
+  // (one that had a featured turn in the last 12 big cards waits, so the same photo never comes back soon)
+  const featured = on => {
+    const f = moPhotos.filter(u => moFeat.has(u) && !on.includes(u) && !(moFeatLast.has(u) && moBigTurns - moFeatLast.get(u) < 12));
+    if (!f.length) return null;
+    const u = f[moFeatIdx++ % f.length]; moFeatLast.set(u, moBigTurns); return u;
+  };
   const featTurn = () => moFeat.size > 0 && moBigTurns++ % 3 === 2;
+  // on the staff party days nothing comes round again while some photos haven't been on screen yet: until the
+  // rest have loaded, a card stays up rather than show one that was just there
+  const allIn = () => !moStaff || moLoadDone >= moTotal;
+  const freshTall = on => allIn() || moPhotos.some(u => !on.includes(u) && !moCount.get(u));
+  const freshWide = on => allIn() || moWide.some(u => !on.includes(u) && !moWideCount.get(u));
   const grp = nextGroupCard(), nSmall = grp || vid ? 1 : 2, fb = featTurn() ? featured([]) : null;
   const shown = fb ? [fb, ...collagePicks(nSmall, false).filter(u => u !== fb)] : collagePicks(nSmall, true);
   const slots = (grp ? [[grp, "l grp"], [shown[0], "big"], [vid ? "video" : shown[1], vid ? "r vid" : "r"]]
@@ -2600,15 +2611,17 @@ function renderCards() {
     if (curKey !== "moments") return;
     tick++;
     if (big && tick % bigEvery === 0) {
-      const f = featTurn() ? featured(els.filter(el => el.querySelector("img.mph")).map(src)) : null;
+      const on = els.filter(el => el.querySelector("img.mph")).map(src);
+      const f = featTurn() ? featured(on) : null;
+      if (!f && !freshTall(on)) return;
       const r = f ? { big: f, swaps: {} } : bigSwap(small.map(src));
       if (!r || r.big === src(big)) return;
       fade(big, r.big);
       Object.entries(r.swaps).forEach(([i, u]) => fade(small[i], u));
     } else if (small.length && tick % smallEvery === smallAt) {
       const el = small[slot++ % small.length], leaving = src(el);
-      if (el.classList.contains("grp")) { if (moWide.length > 1) { const next = nextGroupCard(); if (next && next !== leaving) fade(el, next); } }   // the next group photo
-      else if (moPhotos.length > els.length * 2) {
+      if (el.classList.contains("grp")) { if (moWide.length > 1 && freshWide([leaving])) { const next = nextGroupCard(); if (next && next !== leaving) fade(el, next); } }   // the next group photo
+      else if (moPhotos.length > els.length * 2 && freshTall(els.filter(x => x.querySelector("img.mph")).map(src))) {
         const next = swapPick(els.filter(x => x !== el).map(src), leaving, big ? nextBigGroup() : null);
         if (next) fade(el, next);
       }
@@ -2776,7 +2789,7 @@ async function addMoPhoto(id, next) {
     if (cardDay() && moGroupCards.has(id)) { if (next && moWide.length) moWide.splice(moWideShown % moWide.length, 0, url); else moWide.push(url); return; }   // a class group photo: its own turns
     // a new upload goes next in line, so it's on screen the next time the slide comes round
     if (next && moPhotos.length) moPhotos.splice(moShown % moPhotos.length + next - 1, 0, url); else moPhotos.push(url);
-  } catch (e) {}
+  } catch (e) {} finally { moLoadDone++; }
 }
 // clips start playing as soon as the first one arrives; the rest join the montage as they load
 async function loadClips(ids, next) {
