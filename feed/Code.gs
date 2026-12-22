@@ -41,6 +41,10 @@ const MIN_CLIP_SECS = 1;    // shorter videos are not shown as clips (accidental
 const MIN_STILL_SECS = 1;   // ...but a new one of at least this long still gives a still photo (if VIDEO_STILLS)
 const GROUP_GAP_SECS = 30;   // on a day of only that day's uploads, photos taken less than this far apart count as one child (see groups_)
 const ONLY_TODAY_PHOTOS = 150;   // on a day of only that day's uploads, the TV gets all of them (up to this many)
+// The staff Christmas party (see today_): on these days the TV shows only the photo cards and clips named
+// "Tiny Stars staff party ..." in the folder (certificates, Secret Santa, the group photos, moments from the
+// party videos), and none of the children's photos. The day after "to", the usual mix comes back by itself.
+const STAFF_SHOW = { from: '2026-12-22', to: '2026-12-24', name: /^Tiny Stars staff party /i };
 const GROUP_CARDS_AT_ONCE = 30;  // ...and on a photo-card day, up to this many group cards besides (one goes on every slide)
 const MAX_AGE_DAYS = 90;   // photos and clips taken longer ago than this are left out
 // Holiday photos and clips are shown until a few days after the holiday, then left out until next year.
@@ -119,7 +123,7 @@ const tvOf_ = f => {
   return m ? { src: m[1], still: m[4] === 'jpg', n: +(m[3] || 1) } : null;
 };
 const tvName_ = (src, still, n) => 'tv_' + src + (still ? '~f' + n + '.jpg' : n > 1 ? '~' + n + '.mp4' : '.mp4');
-const LIB_KEY = 'lib18', WORK_KEY = 'work2';
+const LIB_KEY = 'lib19', WORK_KEY = 'work2';
 
 // The library can be bigger than one cache entry (100 KB) once a photo shoot keeps every photo: it is
 // kept in pieces then. dropLib_ empties it, so the next request reads the folder again.
@@ -259,7 +263,7 @@ function library_() {
   try { hand = JSON.parse(PropertiesService.getScriptProperties().getProperty('PHOTO_GROUPS') || '{}') || {}; } catch (e) { hand = {}; }
   const handOf = f => { const m = (f.burst || [f]).find(x => hand[x.id] !== undefined); return m ? hand[m.id] : null; };
   const photos = bestOf(all.filter(f => isPhoto_(f) && (f.tvCopy ? stillOk(f) : (cameraShot_(f) || tvCard_(f)) && !(f.imageMediaMetadata && Math.max(f.imageMediaMetadata.width || 0, f.imageMediaMetadata.height || 0) < 1200))),
-    f => (f.starred ? 1e12 : 0) + Number(f.size || 0)).map(f => [f.id, added(f), f.starred ? 1 : 0, taken[f.id] || 0, handOf(f), tvCard_(f) ? (groupCard_(f) ? 2 : 1) : 0]);
+    f => (f.starred ? 1e12 : 0) + Number(f.size || 0)).map(f => [f.id, added(f), f.starred ? 1 : 0, taken[f.id] || 0, handOf(f), tvCard_(f) ? (groupCard_(f) ? 2 : 1) : 0, f.name || '']);
   // featured clips (see above): starred, from a starred video, or shot between two starred photos
   const imgNo = f => { const m = /IMG_(\d{3,})/i.exec(f.name || ''); return m ? +m[1] : null; };
   const starSet = all.filter(f => isPhoto_(f) && !f.tvCopy && f.starred && imgNo(f) !== null && taken[f.id]).map(f => [imgNo(f), taken[f.id]]).sort((a, b) => a[0] - b[0]);
@@ -308,6 +312,22 @@ function today_(date) {
   const turn = hour * 2 + (min >= 30 ? 1 : 0);         // a new turn every half hour
   // among new clips, every video's first clip comes before the extra clips of long videos
   const extra = x => /~\d\.mp4$/.test(String(x[1] || '')) ? 1 : 0;
+  // the staff party (STAFF_SHOW): its cards, every one of them, mixed, with a group card every few cards, and its clips
+  const iso = Utilities.formatDate(new Date(n * 86400000), 'UTC', 'yyyy-MM-dd'), ss = STAFF_SHOW;
+  if (ss && iso >= ss.from && iso <= ss.to) {
+    const mine = lib.photos.filter(x => x[5] && ss.name.test(String(x[6] || '')));
+    const clips = lib.videos.filter(x => ss.name.test(String(x[1] || ''))).map(x => x[0]);
+    if (mine.length >= 2) {
+      const mix = list => list.slice().sort((a, b) => hash_(a[0] + n) - hash_(b[0] + n)).map(x => x[0]);
+      const wide = mix(mine.filter(x => x[5] === 2)), tall = mix(mine.filter(x => x[5] !== 2));
+      const step = wide.length ? Math.max(1, Math.ceil(tall.length / wide.length)) : 0, photos = [];
+      let w = 0;
+      tall.forEach((id, i) => { if (step && i % step === 0 && w < wide.length) photos.push(wide[w++]); photos.push(id); });
+      while (w < wide.length) photos.push(wide[w++]);
+      return { day: n, onlyNew: true, staff: true, photos, group: wide, groups: photos.slice(), focus: focus_(photos), videos: clips.slice(0, CLIPS_AT_ONCE),
+        counts: { files: lib.total, bestPhotos: lib.photos.length, bestVideos: lib.videos.length, newPhotos: photos.length, newClips: clips.length, featuredPhotos: 0, featuredClips: 0, videoSizes: lib.videoSizes } };
+    }
+  }
   // a day of only that day's uploads (see showOnlyTodaysUploads): nothing else, no stars, no daily mix;
   // or of the uploads of other days (ONLY_UPLOADS "yyyy-MM-dd..yyyy-MM-dd": see showChristmasPhotoshoot)
   // ONLY_NEW_DAY can name several days, comma-separated ("2026-12-18,2026-12-21": a Friday and the Monday after)
