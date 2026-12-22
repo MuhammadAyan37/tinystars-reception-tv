@@ -589,6 +589,9 @@ h1 em{font-style:normal;color:var(--gold)}
 .mcard img{position:absolute;display:block;transition:opacity .6s}
 .mcard .mfr{left:0;top:0;width:100%;height:100%}
 .mcard .mph{object-fit:cover}
+/* the party clips play in a card of their own (renderCards); kept square to the screen, so the TV plays it smoothly */
+.mcard video{position:absolute;display:block;object-fit:cover;background:#2a1f26;transition:opacity .3s}
+.mcard.vid{transform:none}
 /* slide 3 */
 .s3{display:grid;grid-template-rows:auto 1fr;gap:28px;height:100%}
 /* about */
@@ -2548,16 +2551,19 @@ function layoutCards() {
 function renderCards() {
   const g = $("moGrid"); clearInterval(moTimer);
   moSlide.querySelector(".s8").classList.add("cards"); g.classList.add("cards"); g.classList.remove("vid");
-  // the big card (each child in turn) and the two beside it; with group photos, one of those two is a group photo
-  const grp = nextGroupCard(), shown = collagePicks(grp ? 1 : 2, true);
-  const slots = (grp ? [[grp, "l grp"], [shown[0], "big"], [shown[1], "r"]] : [[shown[1], "l"], [shown[0], "big"], [shown[2], "r"]]).filter(x => x[0]);
-  g.innerHTML = slots.map(([, c]) => `<div class="mcard ${c}"><img class="mfr" alt=""><img class="mph" alt=""></div>`).join("");
+  // the big card (each child in turn) and the two beside it; with group photos, one of those two is a group photo.
+  // With today's clips (the staff party), the card on the right plays them, one after another
+  const vid = moClips.length > 0 && !moVideosOff;
+  const grp = nextGroupCard(), shown = collagePicks(grp || vid ? 1 : 2, true);
+  const slots = (grp ? [[grp, "l grp"], [shown[0], "big"], [vid ? "video" : shown[1], vid ? "r vid" : "r"]]
+    : [[shown[1], "l"], [shown[0], "big"], [vid ? "video" : shown[2], vid ? "r vid" : "r"]]).filter(x => x[0]);
+  g.innerHTML = slots.map(([, c]) => `<div class="mcard ${c}"><img class="mfr" alt="">${/vid/.test(c) ? `<video class="mph" id="moVid" muted playsinline preload="auto"></video>` : `<img class="mph" alt="">`}</div>`).join("");
   const els = [...g.querySelectorAll(".mcard")];
-  slots.forEach(([u], i) => setCard(els[i], u));
+  slots.forEach(([u], i) => { if (u === "video") setVideoCard(els[i]); else setCard(els[i], u); });
   layoutCards();
   // as on the other days: every 10 seconds the big card goes to the next child, and in between one
   // card beside it changes to the next photo; never the same child twice on screen
-  const big = g.querySelector(".mcard.big"), small = els.filter(el => el !== big);
+  const big = g.querySelector(".mcard.big"), small = els.filter(el => el !== big && !el.classList.contains("vid"));
   const src = el => el.querySelector(".mph").getAttribute("src");
   const fade = (el, u) => { el.style.opacity = 0; setTimeout(() => { setCard(el, u); layoutCards(); el.style.opacity = 1; }, 600); };
   let tick = 0, slot = 0;
@@ -2578,6 +2584,34 @@ function renderCards() {
       }
     }
   }, 1000);
+}
+// the video card: a card frame with the clips playing where the photo goes (up to 8 s each), carrying on where the
+// last visit stopped; like the montage on other days, it gives up on videos for the day if the TV can't play them smoothly
+function setVideoCard(el) {
+  const fr = el.querySelector(".mfr"), v = el.querySelector("video"), w = CARD_WIN.p;
+  el.dataset.k = "p"; el.dataset.a = "";
+  fr.hidden = false; fr.src = "assets/card-frame-party.jpg";
+  Object.assign(v.style, { left: w[0] * 100 + "%", top: w[1] * 100 + "%", width: w[2] * 100 + "%", height: w[3] * 100 + "%" });
+  let switching = false;
+  const next = () => {
+    if (switching) return;
+    if (!moClips.length) { renderMoments(); return; }
+    switching = true; v.style.opacity = 0;
+    setTimeout(() => { v.src = moClips[moClipIdx++ % moClips.length]; if (curKey === "moments") v.play().catch(() => {}); v.style.opacity = 1; switching = false; }, 300);
+  };
+  v.onended = next;
+  v.ontimeupdate = () => { if (v.currentTime > 8) next(); };
+  v.onerror = () => { moClips.splice((moClipIdx - 1 + moClips.length) % Math.max(moClips.length, 1), 1); next(); };   // skip a clip the TV can't play
+  let stalls = 0, waitAt = 0;
+  v.onwaiting = () => { waitAt = performance.now(); };
+  v.onplaying = () => { if (waitAt && curKey === "moments" && performance.now() - waitAt > 700 && ++stalls >= 3) dropVideos(); waitAt = 0; };
+  const watch = setInterval(() => {
+    if (!document.body.contains(v)) { clearInterval(watch); return; }
+    if (curKey !== "moments" || v.paused || !v.getVideoPlaybackQuality) return;
+    const q = v.getVideoPlaybackQuality();
+    if (q.totalVideoFrames > 90 && q.droppedVideoFrames / q.totalVideoFrames > 0.15) { clearInterval(watch); dropVideos(); }
+  }, 2000);
+  next();
 }
 function renderMoments() {
   if (cardDay()) { renderCards(); return; }
@@ -2672,7 +2706,7 @@ async function loadMoments() {
 }
 // photos and clips already on the TV today (so new uploads can be spotted during the day)
 const moPhotoIds = new Map(), moClipIds = new Map();   // file id -> picture/clip on the TV
-function clipOnScreen() { return curKey === "moments" && moClips.length > 0 && !moVideosOff && !cardDay(); }   // no clips on a photo-card day
+function clipOnScreen() { return curKey === "moments" && moClips.length > 0 && !moVideosOff && (!cardDay() || !!document.querySelector(".mcard.vid")); }   // on a photo-card day, the video card
 async function addMoPhoto(id, next) {
   if (moPhotoIds.has(id)) return; moPhotoIds.set(id, "");
   try {
