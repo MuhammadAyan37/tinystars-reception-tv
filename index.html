@@ -24,8 +24,8 @@ const CONFIG = {
   // so "America/Regina" keeps the TV correct even on devices with older time-zone data.
   timeZone: "America/Regina",
   slideSeconds: 15,                // how long each slide stays up
-  slideSecondsFor: { story: 30, moments: 36, christmas: 20, holidays: 25 },  // slides that need longer (the story gets 30 seconds so kids can finish reading; moments plays 9 clips of 4 s)
-  slides: ["welcome", "sweater", "christmas", "birthday", "menu", "about", "countdown", "moments", "film", "dates", "holidays", "learning"], // order; remove one to hide it ("christmas" and "holidays" only show in the Christmas season, and "holidays" takes the place of "learning" then; "countdown" only until Christmas Eve). Story time is switched off: add "story" after "menu" to bring it back
+  slideSecondsFor: { story: 30, moments: 36, christmas: 20, holidays: 25, pajama: 20 },  // slides that need longer (the story gets 30 seconds so kids can finish reading; moments plays 9 clips of 4 s)
+  slides: ["welcome", "sweater", "pajama", "christmas", "birthday", "menu", "about", "countdown", "moments", "film", "dates", "holidays", "learning"], // order; remove one to hide it ("sweater" and "pajama" only show on their days in the holidays list below; "christmas" and "holidays" only show in the Christmas season, and "holidays" takes the place of "learning" then; "countdown" only until Christmas Eve). Story time is switched off: add "story" after "menu" to bring it back
   showSampleNotes: true,           // small "sample content" line on sections marked sample: true
   autoReloadHour: 3,               // reloads once a day at 3 AM to pick up your edits (null = off)
 
@@ -323,6 +323,7 @@ const CONFIG = {
   // From the December 2026 festivities calendar. In the Christmas season (christmas above) this slide
   // takes the place of "Weekly learning & themes". join: true marks the days families are invited.
   // icon: globe, star, curtain, moon, sweater, house, cookie, movie, music, tree, gift, heart.
+  // slide: "pajama" gives that day the Pajama Day slide (flannel and puff print) with the day's words on its label.
   // short: the name on the Christmas countdown's timeline (the countdown slide: big "sleeps until
   // Christmas", these days along the bottom and four of today's photos in gold ornaments).
   holidays: {
@@ -336,7 +337,7 @@ const CONFIG = {
       { date: "2026-12-18", icon: "sweater", short: "Ugly Sweater Day", title: "Ugly Sweater Day",          text: "Wear your silliest sweater!", join: true },
       { date: "2026-12-21", icon: "house",   short: "Gingerbread Houses", title: "Gingerbread House Day",     text: "We’ll build and decorate little gingerbread houses together." },
       { date: "2026-12-22", icon: "cookie",  short: "Cookie Decorating", title: "Holiday Cookie Decorating", text: "", join: true },
-      { date: "2026-12-23", icon: "movie",   short: "Pajama Movie Day", title: "Pajama Movie Day",          text: "Come in your PJs! A short movie for preschoolers and cozy stories for younger rooms." },
+      { date: "2026-12-23", icon: "movie",   short: "Pajama Movie Day", title: "Pajama Movie Day",          text: "Come in your PJs! A short movie for preschoolers and cozy stories for younger rooms.", slide: "pajama" },
       { date: "2026-12-24", icon: "music",   short: "Holiday Party", title: "Holiday Party Day",         text: "Wear a Christmas hat and come ready to dance!" }
     ],
     closed: { from: "2026-12-25", to: "2027-01-01", back: "2027-01-04" },
@@ -1234,6 +1235,21 @@ body.swon .chip.xcount{display:none}
 .swtag b{display:block;margin-top:6px;font-size:40px;font-weight:800;line-height:1.12;letter-spacing:-.01em}
 .swtag span{display:block;margin-top:7px;font-size:23px;font-weight:600;color:#5A3A2E}
 .swtag span:empty{display:none}
+/* ---------- Pajama Day slide (only on that day): the whole screen is flannel pajamas, the words in puff print ---------- */
+#pjbg{position:absolute;inset:0;z-index:0;background:#262B5C url(assets/pajama-day.jpg) center/cover no-repeat;opacity:0;transition:opacity 1.1s ease;pointer-events:none}
+body.pjon #pjbg{opacity:1}
+body.pjon :is(#xground,#xglow){opacity:0}
+body.pjon .chip.xcount{display:none}
+.spj{position:relative;height:100%}
+.pjtag{position:absolute;left:548px;top:430px;width:600px;box-sizing:border-box;padding:22px 32px 24px;color:#262B5C;border-radius:8px;transform:rotate(1.4deg);
+  background:repeating-linear-gradient(90deg,rgba(38,43,92,.035) 0 1px,transparent 1px 3px),repeating-linear-gradient(0deg,rgba(38,43,92,.03) 0 1px,transparent 1px 3px),linear-gradient(180deg,#FBF5E8,#F1E7D2);
+  box-shadow:0 2px 0 rgba(255,255,255,.5) inset,0 16px 28px rgba(8,10,40,.5),0 3px 6px rgba(8,10,40,.35)}
+.slide.on .pjtag.rise{transform:rotate(1.4deg)}
+.pjtag::before{content:"";position:absolute;inset:9px;border:2.5px dashed #C9962B;border-radius:5px;opacity:.75}
+.pjtag .k{font-size:19px;font-weight:800;letter-spacing:.2em;text-transform:uppercase;color:#A8396A}
+.pjtag b{display:block;margin-top:8px;font-size:42px;font-weight:800;line-height:1.1;letter-spacing:-.01em}
+.pjtag span{display:block;margin-top:8px;font-size:23px;font-weight:600;line-height:1.35;color:#4B4A6E}
+.pjtag span:empty{display:none}
 /* baubles hanging from the garland */
 .xbb{position:absolute;z-index:3;display:flex;flex-direction:column;align-items:center;pointer-events:none;transform-origin:50% 0;animation:xsw 5s ease-in-out infinite}
 .xbb i{display:block;width:2px;background:rgba(245,196,81,.85)}
@@ -1281,6 +1297,7 @@ body.xmas.d-spotlight :is(.s1top .photo,.mt,.abr .photo){box-shadow:0 22px 50px 
 <body>
 <div id="stage">
   <div id="swbg" aria-hidden="true"></div>
+  <div id="pjbg" aria-hidden="true"></div>
   <svg id="sky" viewBox="0 0 1920 1080" preserveAspectRatio="none" aria-hidden="true"></svg>
 
   <header>
@@ -1350,6 +1367,11 @@ body.xmas.d-spotlight :is(.s1top .photo,.mt,.abr .photo){box-shadow:0 22px 50px 
     <!-- Ugly Sweater Day (only on that day: the day in CONFIG.holidays whose icon is "sweater") -->
     <section class="slide" data-key="sweater" aria-label="Ugly Sweater Day">
       <div class="ssw"><div class="swtag rise"><div class="k" id="swKick"></div><b id="swText"></b><span id="swJoin"></span></div></div>
+    </section>
+
+    <!-- Pajama Day (only on that day: the day in CONFIG.holidays with slide: "pajama") -->
+    <section class="slide" data-key="pajama" aria-label="Pajama Day">
+      <div class="spj"><div class="pjtag rise"><div class="k" id="pjKick"></div><b id="pjText"></b><span id="pjMore"></span></div></div>
     </section>
 
     <!-- Christmas countdown (only in the Christmas season, until Christmas Eve) -->
@@ -2031,11 +2053,12 @@ function applyDesign(t) {
   if (!asked && curKey === "holidays" && C.holidays && DESIGNS.includes(C.holidays.design)) d = C.holidays.design;
   // the countdown, and the photo cards on the moments slide, have their own red velvet look, with light text;
   // with CONFIG.christmas.look "velvet" every slide has it in the Christmas season
-  const velvet = curKey === "countdown" || curKey === "sweater" || (curKey === "moments" && cardDay()) || (XMAS && C.christmas && C.christmas.look === "velvet");
+  const velvet = curKey === "countdown" || curKey === "sweater" || curKey === "pajama" || (curKey === "moments" && cardDay()) || (XMAS && C.christmas && C.christmas.look === "velvet");
   if (!asked && velvet) d = "night";
   document.body.classList.toggle("velvet", velvet);
   document.body.classList.toggle("cdon", curKey === "countdown");
   document.body.classList.toggle("swon", curKey === "sweater");
+  document.body.classList.toggle("pjon", curKey === "pajama");
   DESIGNS.forEach(n => document.body.classList.toggle("d-" + n, n === d && n !== "night"));
   document.body.dataset.design = d;
 }
@@ -2127,8 +2150,12 @@ const HOLS = XMAS && !!(C.holidays && C.holidays.days && C.holidays.days.length)
 const sweaterDay = t => ((C.holidays && C.holidays.days) || []).find(d => d.icon === "sweater" && d.date === t.iso);
 const SWQ = new URLSearchParams(location.search).get("sweater");
 const SWDAY = SWQ ? SWQ === "1" : !!sweaterDay(now());
+// Pajama Day: its slide shows on that day only (?pajama=1 shows it on any day, for a look)
+const pajamaDay = t => ((C.holidays && C.holidays.days) || []).find(d => d.slide === "pajama" && d.date === t.iso);
+const PJQ = new URLSearchParams(location.search).get("pajama");
+const PJDAY = PJQ ? PJQ === "1" : !!pajamaDay(now());
 const CDOWN = HOLS && cdSleeps(now()) >= 1;   // the countdown: in the Christmas season, until Christmas Eve
-const slides = C.slides.filter(k => (k !== "sweater" || SWDAY) && (k !== "christmas" || XMAS) && (k !== "holidays" || HOLS) && (k !== "countdown" || CDOWN) && (k !== "learning" || !HOLS || !C.slides.includes("holidays"))).map(k => all.find(s => s.dataset.key === k)).filter(Boolean);
+const slides = C.slides.filter(k => (k !== "sweater" || SWDAY) && (k !== "pajama" || PJDAY) && (k !== "christmas" || XMAS) && (k !== "holidays" || HOLS) && (k !== "countdown" || CDOWN) && (k !== "learning" || !HOLS || !C.slides.includes("holidays"))).map(k => all.find(s => s.dataset.key === k)).filter(Boolean);
 all.forEach(s => { if (!slides.includes(s)) s.remove(); });
 $("dots").innerHTML = slides.map((s, i) => `<button tabindex="-1" aria-label="Show slide ${i + 1}"><i></i></button>`).join("");
 const dots = [...$("dots").children];
@@ -2283,6 +2310,7 @@ function show(n, dir = 1) {
   if (curKey === "christmas") { try { renderXmasSlide(now()); } catch (e) {} }   // new photos on every visit
   if (curKey === "countdown") { try { renderCountdown(now()); } catch (e) {} }    // new photos on every visit
   if (curKey === "sweater") { try { renderSweater(now()); } catch (e) {} }
+  if (curKey === "pajama") { try { renderPajama(now()); } catch (e) {} }
   if (curKey === "moments" && moPhotos.length) renderMoments();   // new photos on every visit
   const mv = $("moVid");
   if (mv) { if (curKey === "moments") mv.play().catch(() => {}); else mv.pause(); }
@@ -2938,6 +2966,14 @@ function renderSweater(t) {
   $("swKick").textContent = `Today \u00b7 ${longDate(t)}`;
   $("swText").textContent = d.text || "Wear your silliest sweater!";
   $("swJoin").textContent = d.join ? "Families, you\u2019re invited to join in!" : "";
+}
+// the label of the Pajama Day slide: the date, and that day's words from CONFIG.holidays (the first sentence in bold)
+function renderPajama(t) {
+  const d = pajamaDay(t) || ((C.holidays && C.holidays.days) || []).find(x => x.slide === "pajama") || {};
+  const words = (d.text || "Come in your PJs!").trim(), m = words.match(/^(.+?[!.?])\s+(.+)$/);
+  $("pjKick").textContent = `Today \u00b7 ${longDate(t)}`;
+  $("pjText").textContent = m ? m[1] : words;
+  $("pjMore").textContent = m ? m[2] : "";
 }
 function renderCountdown(t) {
   const n = cdSleeps(t);
