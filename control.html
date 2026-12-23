@@ -99,7 +99,7 @@ function draw() {
   const names = { welcome: "the welcome page", photos: "photos", letterA: "the thank-you letter", letterB: "the second letter", thanksA: "the thank-you page", thanksB: "the thank-you page", roll: "the list of all awards", wishes: "Christmas wishes", tv: "the usual slides" };
   const what = tv.k === "award" && STAFF[tv.i] ? `${STAFF[tv.i].name} (${tv.i + 1} of ${STAFF.length})` : names[tv.k] || "the slideshow";
   const filmOn = vid && ["playing", "paused", "needsOK"].includes(vid[0]);
-  say("ok", "On the TV: " + (filmOn ? (vidName ? "the video “" + vidName + "”" : "the memories video") : what), filmOn ? "The slideshow comes back when it ends." : tv.held ? "Staying on this page until you choose another." : "Playing by itself.");
+  say("ok", "On the TV: " + (filmOn ? (vidName ? "the video “" + vidName + "”" : "the memories video") : what), filmOn ? (tv.rp ? "It is playing on repeat. Stop video shows the other slides once, then it is back." : "The slideshow comes back when it ends.") : tv.held ? "Staying on this page until you choose another." : "Playing by itself.");
 }
 
 /* the key: it is in the link, after the # (kept on this phone so the page still works when reopened) */
@@ -132,7 +132,7 @@ function heard(text) {
     const m = JSON.parse(text); if (typeof m.t !== "number" || m.t <= lastAnswer) return;
     lastAnswer = m.t; waiting = 0; clearTimeout(waitT);
     if (Array.isArray(m.v)) vid = m.v;
-    tv = { k: m.k, i: m.i, held: !!m.held, usual: !!m.u, has: !!m.has, ask: !!m.ask }; if (m.k === "award" && m.i >= 0 && m.held) called.add(m.i);
+    tv = { k: m.k, i: m.i, held: !!m.held, usual: !!m.u, has: !!m.has, ask: !!m.ask, rp: !!m.rp }; if (m.k === "award" && m.i >= 0 && m.held) called.add(m.i);
     if (m.f) $("fitSay").textContent = m.f + "%";
     if (m.e) tvPub = m.e;
     vidName = m.vt || "";
@@ -157,7 +157,7 @@ function drawVid() {
   // the usual reception slides: the TV keeps the videos' key after one tap, and then plays them by itself in its slides
   // (a video being got ready for its turn in the slides, not asked for on the phone: the usual words)
   if (tv && tv.usual && !["playing", "paused", "needsOK", "error"].includes(s) && !(s === "loading" && tv.ask)) { $("vidSay").textContent = tv.has ? "Videos on the reception TV: switched on. They take turns in the slides by themselves. Tap a video to show it now." : "Videos on the reception TV: tap a video once to switch them on. After that the TV plays them by itself."; return; }
-  $("vidSay").textContent = (vidName || "Memories video") + ": " + (s === "playing" ? "playing on the TV now." : s === "paused" ? "paused on the TV." : s === "needsOK" ? "press OK on the TV remote to start it." : s === "error" ? "the TV could not open it. Tap the video again."
+  $("vidSay").textContent = (vidName || "Memories video") + ": " + (s === "playing" ? (tv && tv.rp ? "playing on repeat on the TV." : "playing on the TV now.") : s === "paused" ? "paused on the TV." : s === "needsOK" ? "press OK on the TV remote to start it." : s === "error" ? "the TV could not open it. Tap the video again."
     : s === "loading" ? `the TV is getting it ready (${pct}%). It starts by itself.` : pct >= 100 ? "ready on the TV. Tap Memories video." : `the TV is fetching it (${pct}%). You can tap Memories video already; it starts when it is all there.`);
 }
 async function playVideo(c = "video", name = "memories video") {

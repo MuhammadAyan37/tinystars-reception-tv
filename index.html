@@ -256,9 +256,13 @@ const CONFIG = {
   // video (id "memories" and id "party"): the one tapped plays at once. A TV without the key simply
   // leaves the page out. sound: false plays the videos silently (a browser that will not start sound by
   // itself plays them silently anyway; OK on the TV remote turns the sound on). Delete the block to switch it off.
-  films: { sound: true, list: [
+  // repeat: the id of one video to play over and over, in place of the slides (the TV still needs the key). Right on
+  // the TV remote, or Stop video on the phone, goes once round the slides, then the video is back. To get the usual
+  // slides back for good, delete repeat: "…" (the video then takes its turn on the video page like the others).
+  films: { sound: true, repeat: "news", list: [
     { id: "memories", title: "Our 2026 memories", path: "assets/memories2/m-", parts: 36, v: 2 },          // 3 min 20
-    { id: "party", title: "Staff Christmas party", path: "assets/partyfilm/m-", parts: 11, v: 1 }          // 1 min, made for the TV from the party film
+    { id: "party", title: "Staff Christmas party", path: "assets/partyfilm/m-", parts: 11, v: 1 },         // 1 min, made for the TV from the party film
+    { id: "news", title: "Tiny Stars News: art class", path: "assets/newsfilm/m-", parts: 6, v: 1 }        // 29 s, the painting day told as a news report (no button on the phone remote)
   ] },
   holidayStories: [
     { animal: "penguin", hero: "Pip the Penguin", title: "Pip's Letter to Santa",
@@ -1471,7 +1475,7 @@ body.xmas.d-spotlight :is(.s1top .photo,.mt,.abr .photo){box-shadow:0 22px 50px 
       </div>
     </section>
 
-    <!-- Videos: the memories video and the party video take turns, on the whole screen (CONFIG.films) -->
+    <!-- Videos: one plays on the whole screen every time round, or one plays on repeat (CONFIG.films) -->
     <section class="slide" data-key="film" data-skip="1" aria-label="Video"></section>
 
     <section class="slide" data-key="dates">
@@ -2159,7 +2163,7 @@ const slides = C.slides.filter(k => (k !== "sweater" || SWDAY) && (k !== "pajama
 all.forEach(s => { if (!slides.includes(s)) s.remove(); });
 $("dots").innerHTML = slides.map((s, i) => `<button tabindex="-1" aria-label="Show slide ${i + 1}"><i></i></button>`).join("");
 const dots = [...$("dots").children];
-const durFor = i => slides[i].dataset.key === "film" ? filmSecs() * 1000 : slides[i].dataset.key === "moments" && moStaff && cardDay() ? 60000 : Math.max(5, (C.slideSecondsFor || {})[slides[i].dataset.key] || C.slideSeconds) * 1000;
+const durFor = i => slides[i].dataset.key === "film" ? (filmLoops() ? Infinity : filmSecs() * 1000) : slides[i].dataset.key === "moments" && moStaff && cardDay() ? 60000 : Math.max(5, (C.slideSecondsFor || {})[slides[i].dataset.key] || C.slideSeconds) * 1000;
 let idx = -1, startAt = 0, before = 0, paused = false;
 
 /* ---------- the video page (CONFIG.films): the memories video and the party video, on the whole screen ----------
@@ -2171,7 +2175,9 @@ let idx = -1, startAt = 0, before = 0, paused = false;
 const FILMS = ((C.films && C.films.list) || []).filter(f => f && f.path && f.parts > 0);
 const filmSlide = slides.find(s => s.dataset.key === "film");
 const RM = (typeof PARTY !== "undefined" && PARTY.remote) || {};
-const film = { key: null, turn: 0, url: "", made: -1, busy: false, on: false, state: "none", have: 0, fails: 0, pair: null, pub: "", now: false, gen: 0, want: -1 };
+const REPEAT = FILMS.findIndex(f => f.id && C.films && f.id === C.films.repeat);   // the video on repeat (CONFIG.films.repeat), or -1
+function filmLoops() { return REPEAT >= 0 && film.on && film.made === REPEAT; }      // it is on now, and plays again when it ends
+const film = { key: null, turn: Math.max(0, REPEAT), url: "", made: -1, busy: false, on: false, state: "none", have: 0, fails: 0, pair: null, pub: "", now: false, gen: 0, want: -1 };
 const nap = ms => new Promise(r => setTimeout(r, ms));
 const b64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 const unb64u = t => Uint8Array.from(atob(String(t).replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
@@ -2192,7 +2198,7 @@ function filmTell() {   // what the phone remote hears from this TV (the same me
   if (!film.relay) return;
   const n = film.state !== "loading" && film.made >= 0 && film.url ? film.made : film.turn % (FILMS.length || 1), parts = FILMS.length ? FILMS[n].parts : 0;   // the video on, or the one being got ready
   film.relay.publish(RM.topic + "/tv", JSON.stringify({ k: "tv", i: -1, held: paused, f: 100, u: 1, has: film.key ? 1 : 0, v: [film.state, film.state === "loading" ? film.have : film.key ? parts : 0, parts],
-    vt: FILMS.length ? FILMS[n].title : "", vi: FILMS.length ? FILMS[n].id || "" : "", ask: film.now ? 1 : 0, e: film.pub, t: (film.lastT = Math.max(Date.now(), (film.lastT || 0) + 1)) }));   // (each message a later time: the phone drops one that is not newer than the last)
+    vt: FILMS.length ? FILMS[n].title : "", vi: FILMS.length ? FILMS[n].id || "" : "", rp: filmLoops() ? 1 : 0, ask: film.now ? 1 : 0, e: film.pub, t: (film.lastT = Math.max(Date.now(), (film.lastT || 0) + 1)) }));   // (each message a later time: the phone drops one that is not newer than the last)
 }
 async function filmPrepare() {   // the next video, ready ahead of its turn
   if (!filmSlide || !FILMS.length || !film.key || film.busy || film.on) return;
@@ -2236,7 +2242,7 @@ function filmStop() {   // the slides have moved on (the video ended, or someone
   const v = $("filmV"); try { v.pause(); } catch (e) {}
   $("film").classList.remove("on"); film.state = "idle";
   if (FILMS.length > 1) {   // this one leaves the memory and the next one is got ready, while the other slides are up
-    film.turn = film.want >= 0 ? film.want : film.turn + 1; film.want = -1; filmReady(false);   // the next one, or the one asked for on the phone
+    film.turn = film.want >= 0 ? film.want : REPEAT >= 0 ? REPEAT : film.turn + 1; film.want = -1; filmReady(false);   // the next one, or the one asked for on the phone
     setTimeout(() => { if (film.on) return; try { v.removeAttribute("src"); v.load(); } catch (e) {} if (film.url) { URL.revokeObjectURL(film.url); film.url = ""; film.made = -1; } filmPrepare(); }, 1500);
   }
   filmTell();
@@ -2254,7 +2260,19 @@ function filmAsk(n) {   // a video tapped on the phone remote: that one plays no
   if (film.url) { const v = $("filmV"); try { v.removeAttribute("src"); v.load(); } catch (e) {} URL.revokeObjectURL(film.url); film.url = ""; film.made = -1; filmReady(false); }
   filmPrepare();
 }
-$("filmV").addEventListener("ended", () => { if (film.on) show(idx + 1); });
+$("filmV").addEventListener("ended", () => {
+  if (!film.on) return;
+  if (!filmLoops()) { show(idx + 1); return; }
+  if (film.fresh) { film.fresh(); return; }   // on repeat: an edit to the page is picked up between two plays
+  const v = $("filmV"); try { v.currentTime = 0; } catch (e) {}
+  const p = v.play(); if (p && p.catch) p.catch(() => { if (film.on) show(idx + 1); });
+});
+setInterval(() => {   // on repeat, a video that has stopped moving by itself is started again; if that does not help, it is got ready afresh
+  const v = $("filmV");
+  if (!filmLoops() || paused) { film.seen = -1; film.still = 0; return; }
+  if (v.currentTime !== film.seen) { film.seen = v.currentTime; film.still = 0; return; }
+  if (++film.still >= 2) { film.still = 0; show(idx + 1); } else { const p = v.play(); if (p && p.catch) p.catch(() => {}); }
+}, 30000);
 $("filmV").addEventListener("error", () => { if (film.on) show(idx + 1); });
 addEventListener("click", () => { if (film.on && C.films && C.films.sound !== false) $("filmV").muted = false; });   // OK on a Fire TV stick's remote, or a click: the sound on
 async function filmUnwrap(wrapped) {   // the key, as the phone wrapped it for this TV
@@ -2291,7 +2309,8 @@ async function filmBoot() {
   }
   // stores of videos that are no longer in the list are emptied
   try { if (window.caches) { const keep = new Set(FILMS.map(filmStoreName)); (await caches.keys()).filter(k => /^tinystars-(party-)?film-/.test(k) && !keep.has(k)).forEach(k => caches.delete(k)); } } catch (e) {}
-  if (film.key) setTimeout(filmPrepare, new URLSearchParams(location.search).get("filmsoon") === "1" ? 1500 : 20000);   // once the page has settled
+  if (film.key && REPEAT >= 0 && new URLSearchParams(location.search).get("pause") !== "1") film.now = true;   // on repeat: it comes up as soon as it is ready
+  if (film.key) setTimeout(filmPrepare, new URLSearchParams(location.search).get("filmsoon") === "1" ? 1500 : REPEAT >= 0 ? 6000 : 20000);   // once the page has settled
 }
 function show(n, dir = 1) {
   // skip slides that have nothing to show yet (e.g. moments before today's photos arrive)
@@ -2877,10 +2896,14 @@ setInterval(async () => {
   fetchText(location.href).then(t => { onScreen = t; });
   setInterval(async () => {
     const latest = await fetchText(location.pathname + "?check=" + Date.now());
-    if (!latest || onScreen === null || latest === onScreen || film.on) return;   // (never in the middle of a video: at the next look)
-    const p = new URLSearchParams(location.search); p.set("v", Date.now());
-    if (paused) { p.set("pause", "1"); p.set("slide", idx + 1); } else p.delete("pause");   // a TV paused on a slide stays on it
-    location.replace(location.pathname + "?" + p.toString());   // fresh address so no old copy is reused
+    if (!latest || onScreen === null || latest === onScreen) { film.fresh = null; return; }
+    const fresh = () => {
+      const p = new URLSearchParams(location.search); p.set("v", Date.now());
+      if (paused) { p.set("pause", "1"); p.set("slide", idx + 1); } else p.delete("pause");   // a TV paused on a slide stays on it
+      location.replace(location.pathname + "?" + p.toString());   // fresh address so no old copy is reused
+    };
+    if (film.on) { film.fresh = filmLoops() ? fresh : null; return; }   // never in the middle of a video: at the next look (a video on repeat: when it next ends)
+    fresh();
   }, 10 * 60000);
 }
 
