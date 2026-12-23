@@ -56,7 +56,7 @@ check('light looks fix the light-only text colours', ['he-quote', 'bdkids.n1 p',
 const slidesLine = html.match(/^\s*slides: (\[.*?\]),/m);
 const order = slidesLine ? vm.runInNewContext(slidesLine[1]) : [];
 // (the Ugly Sweater Day slide sits between them in the list, and is on screen on that one day only)
-const usual = order.filter(k => k !== 'sweater');
+const usual = order.filter(k => k !== 'sweater' && k !== 'pajama');
 check('the Christmas slide comes right after the welcome', usual[0] === 'welcome' && usual[1] === 'christmas', order.join(','));
 check('the Christmas slide has its place on the page', /<section class="slide" data-key="christmas">/.test(html));
 check('outside the Christmas season the slide is left out', html.includes('(k !== "christmas" || XMAS)'));
@@ -118,6 +118,23 @@ check('the countdown only shows in the Christmas season until Christmas Eve', ht
   check('the filter leaves the slide out on other days', /k !== "sweater" \|\| SWDAY/.test(html) && /const SWDAY = SWQ \? SWQ === "1" : !!sweaterDay\(now\(\)\)/.test(html));
   const jpg = path.join(__dirname, '..', 'assets', 'sweater-day.jpg');
   check('the knitted backdrop is in assets, and the page uses it', fs.existsSync(jpg) && fs.statSync(jpg).size > 200000 && html.includes('url(assets/sweater-day.jpg)'));
+}
+
+// Pajama Day: its slide comes after the sweater slide, shows on that day only, and has its flannel backdrop
+{
+  const slidesLine = html.match(/^\s*slides: (\[[^\]]*\])/m);
+  const order = slidesLine ? vm.runInNewContext(slidesLine[1]) : [];
+  check('the pajama slide comes right after the sweater slide', order[1] === 'sweater' && order[2] === 'pajama', order.slice(0, 4).join(','));
+  check('the page has the pajama slide and its label', /<section class="slide" data-key="pajama"/.test(html) && ['pjKick', 'pjText', 'pjMore'].every(id => html.includes('id="' + id + '"')));
+  const pick = html.match(/const pajamaDay = (t => .*);\s*$/m);
+  check('the page knows which day is Pajama Day', !!pick);
+  const hol = vm.runInNewContext('(' + html.slice(html.indexOf('holidays: {') + 10, html.indexOf('// ---------- Slide 5')).replace(/,\s*$/, '') + ')');
+  const pajamaDay = vm.runInNewContext('(C => ' + pick[1] + ')')({ holidays: hol });
+  const is = iso => !!pajamaDay({ iso });
+  check('it shows on Wednesday 23 December 2026 and on no other day', is('2026-12-23') && !is('2026-12-22') && !is('2026-12-24') && !is('2026-12-18'));
+  check('the filter leaves the slide out on other days', /k !== "pajama" \|\| PJDAY/.test(html) && /const PJDAY = PJQ \? PJQ === "1" : !!pajamaDay\(now\(\)\)/.test(html));
+  const jpg = path.join(__dirname, '..', 'assets', 'pajama-day.jpg');
+  check('the flannel backdrop is in assets, and the page uses it', fs.existsSync(jpg) && fs.statSync(jpg).size > 150000 && html.includes('url(assets/pajama-day.jpg)'));
 }
 
 console.log(fails ? '\n' + fails + ' failed' : '\nall passed');
